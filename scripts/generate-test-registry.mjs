@@ -1,0 +1,229 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+const checkMode = process.argv.includes('--check');
+
+const SPEC_ROOTS = [
+    { dir: 'DS/specs', domain: 'DS', runner: 'wdio-ios' },
+    { dir: 'DSB/specs', domain: 'DSB', runner: 'wdio-ios' },
+    { dir: 'admin/specs', domain: 'Admin', runner: 'playwright' },
+    { dir: 'e2e/specs', domain: 'E2E', runner: 'wdio-e2e' },
+];
+
+function walkSpecFiles(dirPath) {
+    if (!fs.existsSync(dirPath)) return [];
+    const results = [];
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+        const full = path.join(dirPath, entry.name);
+        if (entry.isDirectory()) {
+            results.push(...walkSpecFiles(full));
+        } else if (entry.isFile() && entry.name.endsWith('.spec.ts')) {
+            results.push(full);
+        }
+    }
+    return results.sort();
+}
+
+function extractTags(text) {
+    const matches = text.match(/@[a-zA-Z0-9_-]+/g) || [];
+    return [...new Set(matches)];
+}
+
+function parseSpecFile(absPath, specRoot) {
+    const relFromRoot = path.relative(root, absPath).split(path.sep).join('/');
+    const relFromSpecs = path.relative(path.join(root, specRoot.dir), absPath).split(path.sep).join('/');
+    const segments = relFromSpecs.split('/');
+    const violations = [];
+
+    if (segments.length < 2) {
+        violations.push(
+            `Spec file must be placed inside a feature subfolder (e.g. ${specRoot.dir}/<feature>/...): ${relFromRoot}`
+        );
+    }
+
+    const feature = segments.length >= 2 ? segments[0] : 'root';
+    let domain = specRoot.domain;
+    if (specRoot.domain === 'Admin') {
+        domain = absPath.endsWith('.web.spec.ts') ? 'Admin Web' : 'Admin API';
+    }
+
+    const content = fs.readFileSync(absPath, 'utf8');
+    const lines = content.split('\n');
+
+    let currentSuite = '';
+    let currentSuiteTags = [];
+    const cases = [];
+
+    const describeRe = /(?:test\.)?describe\(\s*(['"`])(.+?)\1/;
+    const testRe = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1/;
+    const severityRe = /addSeverity\(\s*(['"`])(.+?)\1\s*\)/;
+    const idRe = /^\[([A-Z]+-[A-Z0-9]+-\d{3,})\]\s*(.*)$/;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        const dMatch = line.match(describeRe);
+        if (dMatch) {
+            currentSuite = dMatch[2].trim();
+            currentSuiteTags = extractTags(currentSuite);
+            continue;
+        }
+
+        const tMatch = line.match(testRe);
+        if (tMatch) {
+            const rawTitle = tMatch[2].trim();
+            const idMatch = rawTitle.match(idRe);
+            const id = idMatch ? idMatch[1] : null;
+            const cleanTitle = (idMatch ? idMatch[2] : rawTitle).replace(/@[a-zA-Z0-9_-]+/g, '').trim();
+            const tags = [...new Set([...currentSuiteTags, ...extractTags(rawTitle)])];
+
+            // Look ahead a few lines for allure.addSeverity(...)
+            let severity = 'normal';
+            for (let j = i + 1; j < Math.min(i + 8, lines.length); j++) {
+                const sMatch = lines[j].match(severityRe);
+                if (sMatch) {
+                    severity = sMatch[2];
+                    break;
+                }
+            }
+
+            if (!id) {
+                violations.push(
+                    `Missing Test Case ID (expected "[PREFIX-FEATURE-001] ...") at ${relFromRoot}:${i + 1}`
+                );
+            }
+
+            cases.push({
+                id: id || 'MISSING_ID',
+                domain,
+                runner: specRoot.runner,
+                feature,
+                suite: currentSuite.replace(/@[a-zA-Z0-9_-]+/g, '').trim(),
+                title: cleanTitle,
+                tags,
+                severity,
+                file: relFromRoot,
+                line: i + 1,
+            });
+        }
+    }
+
+    return { cases, violations };
+}
+
+const allCases = [];
+const allViolations = [];
+
+for (const specRoot of SPEC_ROOTS) {
+    const files = walkSpecFiles(path.join(root, specRoot.dir));
+    for (const file of files) {
+        const { cases, violations } = parseSpecFile(file, specRoot);
+        allCases.push(...cases);
+        allViolations.push(...violations);
+    }
+}
+
+// Check duplicate IDs
+const seenIds = new Map();
+for (const tc of allCases) {
+    if (tc.id === 'MISSING_ID') continue;
+    if (seenIds.has(tc.id)) {
+        allViolations.push(`Duplicate Test Case ID "${tc.id}" in ${seenIds.get(tc.id)} and ${tc.file}:${tc.line}`);
+    } else {
+        seenIds.set(tc.id, `${tc.file}:${tc.line}`);
+    }
+}
+
+allCases.sort((a, b) => a.id.localeCompare(b.id));
+
+const byDomain = {};
+const byTag = {};
+for (const tc of allCases) {
+    byDomain[tc.domain] = (byDomain[tc.domain] || 0) + 1;
+    for (const tag of tc.tags) {
+        byTag[tag] = (byTag[tag] || 0) + 1;
+    }
+}
+
+const registryJson = {
+    schemaVersion: 1,
+    summary: {
+        totalTests: allCases.length,
+        byDomain,
+        byTag,
+    },
+    tests: allCases,
+};
+
+const mdLines = [
+    '# APPDS — Test Registry',
+    '',
+    '> Auto-generated from `DS/specs/`, `DSB/specs/`, `admin/specs/`, and `e2e/specs/`. Do not edit manually — run `npm run registry:sync`.',
+    '',
+    '## Summary',
+    '',
+    `- **Total tests:** ${allCases.length}`,
+    `- **By domain:** ${
+        Object.entries(byDomain)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(' | ') || 'none'
+    }`,
+    `- **By tag:** ${
+        Object.entries(byTag)
+            .map(([k, v]) => `\`${k}\`: ${v}`)
+            .join(' | ') || 'none'
+    }`,
+    '',
+];
+
+const domainsOrder = ['DS', 'DSB', 'Admin API', 'Admin Web', 'E2E'];
+for (const domain of domainsOrder) {
+    const group = allCases.filter((c) => c.domain === domain);
+    if (group.length === 0) continue;
+    mdLines.push(
+        `## ${domain} (${group.length})`,
+        '',
+        '| ID | Feature | Test Case | Tags | Severity | Spec |',
+        '| --- | --- | --- | --- | --- | --- |'
+    );
+    for (const tc of group) {
+        const tagStr = tc.tags.map((t) => `\`${t}\``).join(' ');
+        const specLink = `[\`${tc.file}:${tc.line}\`](../${tc.file}#L${tc.line})`;
+        mdLines.push(`| \`${tc.id}\` | \`${tc.feature}\` | ${tc.title} | ${tagStr} | ${tc.severity} | ${specLink} |`);
+    }
+    mdLines.push('');
+}
+
+const jsonPath = path.join(root, 'docs', 'test-registry.json');
+const mdPath = path.join(root, 'docs', 'test-registry.md');
+const nextJson = `${JSON.stringify(registryJson, null, 4)}\n`;
+const nextMd = `${mdLines.join('\n')}\n`;
+
+if (allViolations.length > 0) {
+    console.error('Test Registry validation failed:');
+    for (const v of allViolations) {
+        console.error(`  - ${v}`);
+    }
+    process.exit(1);
+}
+
+if (checkMode) {
+    const curJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, 'utf8') : '';
+    const curMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '';
+    if (curJson !== nextJson || curMd !== nextMd) {
+        console.error(
+            'Test Registry is out of date. Run `npm run registry:sync` to update docs/test-registry.{json,md}.'
+        );
+        process.exit(1);
+    }
+    console.log(`[registry:check] OK — ${allCases.length} tests verified, zero violations.`);
+    process.exit(0);
+}
+
+fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+fs.writeFileSync(jsonPath, nextJson, 'utf8');
+fs.writeFileSync(mdPath, nextMd, 'utf8');
+console.log(`[registry:sync] Generated docs/test-registry.json and docs/test-registry.md (${allCases.length} tests).`);

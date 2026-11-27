@@ -28,6 +28,7 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
         'appium:bundleId': bundleId,
         // Preserve TestFlight installation and avoid uninstalling the app
         'appium:noReset': true,
+        'appium:useNewWDA': false,
         'appium:newCommandTimeout': 240,
         'appium:wdaLaunchTimeout': 120000,
         'appium:wdaConnectionTimeout': 120000,

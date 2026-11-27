@@ -1,0 +1,123 @@
+import allure from '@wdio/allure-reporter';
+import { driver } from '@wdio/globals';
+import { BaseScreen } from '../../shared/helpers/BaseScreen.js';
+import { relaunchApp } from '../../shared/helpers/appLifecycle.js';
+
+/**
+ * Phone + OTP authentication bottom sheet & post-login Biometric offer screen.
+ *
+ * Note on Flutter iOS modal sheets:
+ * The auth modal sheet does not expose Flutter semantics nodes to XCUITest,
+ * while the native iOS numeric keypad (`~0`..`~9`) IS fully native.
+ * We therefore use viewport-relative coordinates for tapping the sheet input/CTA,
+ * native XCUITest keys for entering digits, and a clean relaunch after biometric
+ * dismissal so Flutter re-attaches its iOS semantics tree for Home/Profile assertions.
+ */
+export class LoginModalScreen extends BaseScreen {
+    private get biometricCancelSelector(): string {
+        return this.byAccessibilityId('Скасувати');
+    }
+
+    private async tapRelative(xRatio: number, yRatio: number): Promise<void> {
+        const rect = await driver.getWindowRect();
+        const x = Math.round(rect.width * xRatio);
+        const y = Math.round(rect.height * yRatio);
+        await driver.execute('mobile: tap', { x, y });
+    }
+
+    private async typeDigitsOnNumericKeypad(digits: string): Promise<void> {
+        await driver.waitUntil(() => driver.isKeyboardShown(), {
+            timeout: 10000,
+            interval: 250,
+            timeoutMsg: 'iOS numeric keyboard did not appear',
+        });
+
+        for (const digit of digits) {
+            await this.tap(this.byAccessibilityId(digit));
+        }
+    }
+
+    private normalizeLocalUaDigits(phone: string): string {
+        const digitsOnly = phone.replace(/\D/g, '');
+        if (digitsOnly.startsWith('380') && digitsOnly.length === 12) {
+            return digitsOnly.slice(3);
+        }
+        if (digitsOnly.startsWith('0') && digitsOnly.length === 10) {
+            return digitsOnly.slice(1);
+        }
+        if (digitsOnly.length === 9) {
+            return digitsOnly;
+        }
+        throw new Error(`Unsupported Ukrainian phone format: "${phone}"`);
+    }
+
+    async enterPhoneAndContinue(phone: string): Promise<void> {
+        const localDigits = this.normalizeLocalUaDigits(phone);
+
+        await allure.step('Focus phone input and enter phone number', async () => {
+            // Phone field is centered horizontally at ~56% screen height; +380 is auto-prefixed on focus
+            await driver.waitUntil(
+                async () => {
+                    if (await driver.isKeyboardShown()) {
+                        return true;
+                    }
+                    await this.tapRelative(0.5, 0.56);
+                    return driver.isKeyboardShown();
+                },
+                { timeout: 10000, interval: 600, timeoutMsg: 'Could not focus phone input in login modal' }
+            );
+
+            await this.typeDigitsOnNumericKeypad(localDigits);
+        });
+
+        await allure.step('Dismiss keyboard and tap "Далі"', async () => {
+            // Tap modal title area (~42.6% height) to dismiss keyboard and reveal the "Далі" button
+            await driver.waitUntil(
+                async () => {
+                    if (!(await driver.isKeyboardShown())) {
+                        return true;
+                    }
+                    await this.tapRelative(0.5, 0.426);
+                    return !(await driver.isKeyboardShown());
+                },
+                { timeout: 8000, interval: 500, timeoutMsg: 'Could not dismiss numeric keyboard on phone screen' }
+            );
+
+            // Tap "Далі" (~65.5% height) and wait for OTP screen keyboard to auto-open
+            await this.tapRelative(0.5, 0.655);
+            await driver.waitUntil(() => driver.isKeyboardShown(), {
+                timeout: 15000,
+                interval: 400,
+                timeoutMsg: 'OTP screen did not open (numeric keyboard did not appear after tapping Далі)',
+            });
+        });
+    }
+
+    async enterOtpAndComplete(otp: string, bundleId: string): Promise<void> {
+        const otpDigits = otp.replace(/\D/g, '');
+
+        await allure.step('Enter 4-digit OTP code', async () => {
+            await this.typeDigitsOnNumericKeypad(otpDigits);
+
+            // Wait for OTP verification to close the keyboard (transitions to biometric offer or home)
+            await driver.waitUntil(async () => !(await driver.isKeyboardShown()), {
+                timeout: 15000,
+                interval: 400,
+                timeoutMsg: 'OTP verification did not complete (keyboard stayed open)',
+            });
+        });
+
+        await allure.step('Skip biometric login offer if displayed', async () => {
+            if (await this.isDisplayed(this.biometricCancelSelector, 2500)) {
+                await this.tap(this.biometricCancelSelector);
+            } else {
+                // Full-screen Flutter biometric offer "Скасувати" sits at ~91.5% height
+                await this.tapRelative(0.5, 0.915);
+            }
+        });
+
+        await allure.step('Relaunch app to re-attach Flutter iOS accessibility tree', async () => {
+            await relaunchApp(bundleId);
+        });
+    }
+}

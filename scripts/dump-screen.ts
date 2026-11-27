@@ -26,8 +26,10 @@ const capabilities: Record<string, unknown> = {
     'appium:udid': env.IOS_UDID,
     'appium:bundleId': bundleId,
     'appium:noReset': true,
+    'appium:useNewWDA': false,
     'appium:wdaLaunchTimeout': 120000,
     'appium:wdaConnectionTimeout': 120000,
+    'appium:showXcodeLog': env.SHOW_XCODE_LOG,
 };
 
 if (env.XCODE_ORG_ID) {
@@ -55,6 +57,21 @@ const client = await remote({
 });
 
 try {
+    // Wait briefly if splash screen (LaunchImage) is still transitioning to the main UI
+    await client
+        .waitUntil(
+            async () => {
+                const src = await client.getPageSource();
+                return (
+                    !src.includes('name="LaunchImage"') ||
+                    src.includes('XCUIElementTypeButton') ||
+                    src.includes('XCUIElementTypeTextField')
+                );
+            },
+            { timeout: 10000, interval: 500 }
+        )
+        .catch(() => undefined);
+
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const baseName = `${appArg}-${screenLabel}-${timestamp}`;
     const xmlPath = path.join(dumpsDir, `${baseName}.xml`);

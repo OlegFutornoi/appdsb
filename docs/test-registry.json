@@ -1,0 +1,92 @@
+{
+    "schemaVersion": 1,
+    "summary": {
+        "totalTests": 5,
+        "byDomain": {
+            "Admin API": 2,
+            "DS": 2,
+            "DSB": 1
+        },
+        "byTag": {
+            "@smoke": 5,
+            "@regression": 3,
+            "@negative": 1
+        }
+    },
+    "tests": [
+        {
+            "id": "ADMIN-AUTH-001",
+            "domain": "Admin API",
+            "runner": "playwright",
+            "feature": "auth",
+            "suite": "Towork CRM Auth API",
+            "title": "CRM Agent can authenticate and fetch orders",
+            "tags": [
+                "@smoke",
+                "@regression"
+            ],
+            "severity": "normal",
+            "file": "admin/specs/auth/crm-auth.api.spec.ts",
+            "line": 21
+        },
+        {
+            "id": "ADMIN-AUTH-002",
+            "domain": "Admin API",
+            "runner": "playwright",
+            "feature": "auth",
+            "suite": "Towork CRM Auth API",
+            "title": "Rejects invalid CRM credentials with 400/401",
+            "tags": [
+                "@smoke",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "admin/specs/auth/crm-auth.api.spec.ts",
+            "line": 41
+        },
+        {
+            "id": "DS-AUTH-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "auth",
+            "suite": "До Справи (DS) — Authentication",
+            "title": "should log in with contractor phone number and OTP code",
+            "tags": [
+                "@smoke",
+                "@regression"
+            ],
+            "severity": "blocker",
+            "file": "DS/specs/auth/phone-otp-login.spec.ts",
+            "line": 31
+        },
+        {
+            "id": "DS-SMOKE-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "smoke",
+            "suite": "До Справи (DS) — App Launch",
+            "title": "should launch the TestFlight app and render UI hierarchy",
+            "tags": [
+                "@smoke"
+            ],
+            "severity": "blocker",
+            "file": "DS/specs/smoke/app-launch.spec.ts",
+            "line": 5
+        },
+        {
+            "id": "DSB-SMOKE-001",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "smoke",
+            "suite": "До Справи Бізнес (DSB) — App Launch",
+            "title": "should launch the TestFlight app and render UI hierarchy",
+            "tags": [
+                "@smoke"
+            ],
+            "severity": "blocker",
+            "file": "DSB/specs/smoke/app-launch.spec.ts",
+            "line": 5
+        }
+    ]
+}

@@ -1,8 +1,8 @@
 import allure from '@wdio/allure-reporter';
 import { driver, expect } from '@wdio/globals';
 
-describe('До Справи Бізнес (DSB) — @smoke', () => {
-    it('should launch the TestFlight app and render UI hierarchy', async () => {
+describe('До Справи Бізнес (DSB) — App Launch @smoke', () => {
+    it('[DSB-SMOKE-001] should launch the TestFlight app and render UI hierarchy', async () => {
         await allure.addFeature('App Launch');
         await allure.addSeverity('blocker');
 

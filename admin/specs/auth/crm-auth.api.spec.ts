@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { z } from 'zod';
-import { getEnv } from '../../config/env.js';
-import { ToworkAuthApi } from '../../shared/api/admin/authApi.js';
-import { HttpClient } from '../../shared/api/httpClient.js';
+import { getEnv } from '../../../config/env.js';
+import { ToworkAuthApi } from '../../../shared/api/admin/authApi.js';
+import { HttpClient } from '../../../shared/api/httpClient.js';
 
 const paginatedOrdersSchema = z.looseObject({
     count: z.number().int().nonnegative(),
@@ -17,8 +17,8 @@ function getRequiredApiUrl(): string {
     return apiUrl;
 }
 
-test.describe('Towork CRM Auth API @smoke', () => {
-    test('CRM Agent can authenticate and fetch orders', async () => {
+test.describe('Towork CRM Auth API @smoke @regression', () => {
+    test('[ADMIN-AUTH-001] CRM Agent can authenticate and fetch orders', async () => {
         const apiUrl = getRequiredApiUrl();
         const authApi = new ToworkAuthApi(apiUrl);
         const authManager = authApi.createRoleAuthManager('agent');
@@ -38,7 +38,7 @@ test.describe('Towork CRM Auth API @smoke', () => {
         });
     });
 
-    test('Rejects invalid CRM credentials with 400/401', async () => {
+    test('[ADMIN-AUTH-002] Rejects invalid CRM credentials with 400/401 @negative', async () => {
         const client = new HttpClient(getRequiredApiUrl());
         const res = await client.post<Record<string, unknown>>('/v1/users/login/', {
             email: 'nonexistent.qa.audit@example.invalid',

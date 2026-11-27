@@ -17,6 +17,8 @@ These rules govern all test code in this repository:
 - **`plans/`**: Feature test plans (`plans/active/` → `plans/done/`).
 - Never import `DS/` into `DSB/` or vice versa.
 - Test specs (`*.spec.ts`) MUST NOT contain raw selectors — all selectors live in Screen Objects / Page Objects.
+- **Strict Feature Folder Structure**: NEVER place `*.spec.ts` files directly in the root of `DS/specs/`, `DSB/specs/`, `admin/specs/`, or `e2e/specs/`. Always group them into feature subfolders (e.g. `DS/specs/auth/phone-otp-login.spec.ts`, `DS/specs/smoke/app-launch.spec.ts`, `admin/specs/orders/order-crud.api.spec.ts`).
+- **Mandatory Test Case IDs & Registry**: Every `it(...)` / `test(...)` title MUST start with a unique ID `[PREFIX-FEATURE-NNN]` (e.g. `[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[ADMIN-AUTH-001]`, `[E2E-SHIFT-001]`) and include tags (`@smoke`, `@regression`, `@negative`). After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced (enforced by `npm run registry:check` in Husky).
 
 ## 2. iOS XCUITest Locator Priority (Strict)
 1. **Accessibility ID**: `~myElementId`
