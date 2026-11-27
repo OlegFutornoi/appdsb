@@ -1,0 +1,7 @@
+node_modules
+logs
+allure-results
+allure-report
+dumps
+.husky
+package-lock.json
