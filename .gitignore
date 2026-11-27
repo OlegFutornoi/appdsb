@@ -31,10 +31,12 @@ reports/
 allure-results/
 allure-report/
 test-results/
+playwright-report/
 screenshots/
 videos/
 traces/
 dumps/
+docs/api/.cache/
 
 # Xcode / iOS build artifacts
 DerivedData/

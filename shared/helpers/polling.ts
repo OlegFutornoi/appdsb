@@ -17,9 +17,9 @@ export async function pollUntil<T>(
     const description = options.description ?? 'condition';
     const deadline = Date.now() + timeoutMs;
 
-    let lastError: unknown = null;
+    let lastError: unknown;
 
-    while (Date.now() < deadline) {
+    do {
         try {
             const result = await fn();
             if (result) {
@@ -35,7 +35,7 @@ export async function pollUntil<T>(
             break;
         }
         await new Promise((resolve) => setTimeout(resolve, Math.min(intervalMs, remaining)));
-    }
+    } while (Date.now() < deadline);
 
     const suffix = lastError
         ? ` Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`

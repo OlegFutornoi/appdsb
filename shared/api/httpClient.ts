@@ -32,8 +32,18 @@ const SENSITIVE_KEYS = new Set([
     'set-cookie',
     'password',
     'token',
+    'access',
     'access_token',
+    'refresh',
+    'refresh_token',
+    'otp',
     'secret',
+    'jwt',
+    'api_key',
+    'apikey',
+    'x-api-key',
+    'csrftoken',
+    'x-csrftoken',
 ]);
 
 export function maskSensitive(value: unknown): unknown {

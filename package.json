@@ -14,6 +14,8 @@
         "appium:drivers": "appium driver list --installed",
         "dump:ds": "tsx scripts/dump-screen.ts ds",
         "dump:dsb": "tsx scripts/dump-screen.ts dsb",
+        "api:sync": "node scripts/sync-api-kb.mjs",
+        "api:lookup": "node scripts/api-lookup.mjs",
         "report:generate": "allure generate allure-results --clean -o allure-report",
         "report:open": "allure open allure-report",
         "lint": "eslint .",

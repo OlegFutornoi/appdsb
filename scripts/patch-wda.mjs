@@ -33,18 +33,22 @@ if (fs.existsSync(envPath)) {
     }
 }
 
-const wdaRunnerId = envVars.get('WDA_BUNDLE_ID') || 'com.oleg.WebDriverAgentRunner';
-const prefix = wdaRunnerId.replace(/\.WebDriverAgentRunner$/, '');
+const wdaRunnerId = process.env.WDA_BUNDLE_ID || envVars.get('WDA_BUNDLE_ID') || '';
+const prefix = wdaRunnerId ? wdaRunnerId.replace(/\.WebDriverAgentRunner$/, '') : '';
 
 let content = fs.readFileSync(pbxprojPath, 'utf8');
 let changed = false;
 
-const replacements = [
-    ['IPHONEOS_DEPLOYMENT_TARGET = 13.0;', 'IPHONEOS_DEPLOYMENT_TARGET = 16.0;'],
-    ['com.facebook.WebDriverAgentRunner', wdaRunnerId],
-    ['com.facebook.WebDriverAgentLib', `${prefix}.WebDriverAgentLib`],
-    ['com.facebook.IntegrationApp', `${prefix}.IntegrationApp`],
-];
+const replacements = [['IPHONEOS_DEPLOYMENT_TARGET = 13.0;', 'IPHONEOS_DEPLOYMENT_TARGET = 16.0;']];
+if (wdaRunnerId && prefix) {
+    replacements.push(
+        ['com.facebook.WebDriverAgentRunner', wdaRunnerId],
+        ['com.facebook.WebDriverAgentLib', `${prefix}.WebDriverAgentLib`],
+        ['com.facebook.IntegrationApp', `${prefix}.IntegrationApp`]
+    );
+} else {
+    console.log('[wda:patch] WDA_BUNDLE_ID not set — patched iOS deployment target only.');
+}
 
 for (const [from, to] of replacements) {
     if (content.includes(from)) {

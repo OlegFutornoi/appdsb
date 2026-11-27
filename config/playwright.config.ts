@@ -1,5 +1,7 @@
-import 'dotenv/config';
 import { defineConfig, devices } from '@playwright/test';
+import { getEnv } from './env.js';
+
+const env = getEnv();
 
 export default defineConfig({
     testDir: '../admin/specs',
@@ -17,7 +19,7 @@ export default defineConfig({
         ],
     ],
     use: {
-        baseURL: process.env.ADMIN_WEB_URL || undefined,
+        baseURL: env.CRM_WEB_URL || undefined,
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure',
@@ -27,7 +29,7 @@ export default defineConfig({
             name: 'admin-api',
             testMatch: /.*\.api\.spec\.ts/,
             use: {
-                baseURL: process.env.ADMIN_API_URL || undefined,
+                baseURL: env.ADMIN_API_URL || undefined,
             },
         },
         {

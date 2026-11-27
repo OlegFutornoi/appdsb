@@ -1,6 +1,6 @@
 import allure from '@wdio/allure-reporter';
 import { driver } from '@wdio/globals';
-import { getEnv } from './env.js';
+import { requireMobileEnv } from './env.js';
 
 export interface AppConfigOptions {
     appName: 'DS' | 'DSB';
@@ -9,7 +9,7 @@ export interface AppConfigOptions {
 }
 
 export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config {
-    const env = getEnv();
+    const env = requireMobileEnv();
     const bundleId = env[options.bundleIdEnvKey];
 
     if (!bundleId) {
@@ -60,6 +60,8 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
                 'appium',
                 {
                     args: {
+                        address: env.APPIUM_HOST,
+                        port: env.APPIUM_PORT,
                         relaxedSecurity: true,
                     },
                     logPath: './logs',
@@ -84,9 +86,9 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
             timeout: 120000,
         },
         beforeTest: async function () {
-            allure.addLabel('app', options.appName);
-            allure.addLabel('device', env.IOS_DEVICE_NAME);
-            allure.addLabel('osVersion', env.IOS_PLATFORM_VERSION);
+            await allure.addLabel('app', options.appName);
+            await allure.addLabel('device', env.IOS_DEVICE_NAME);
+            await allure.addLabel('osVersion', env.IOS_PLATFORM_VERSION);
 
             if (env.RECORD_VIDEO) {
                 try {
@@ -122,7 +124,11 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
                 }
 
                 if (videoBase64) {
-                    await allure.addAttachment('Failure Video', Buffer.from(videoBase64, 'base64'), 'video/mp4');
+                    try {
+                        await allure.addAttachment('Failure Video', Buffer.from(videoBase64, 'base64'), 'video/mp4');
+                    } catch {
+                        // Ignore video attachment failure
+                    }
                 }
             }
         },

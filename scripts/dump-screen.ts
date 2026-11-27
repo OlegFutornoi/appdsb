@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { remote } from 'webdriverio';
-import { getEnv } from '../config/env.js';
+import { requireMobileEnv } from '../config/env.js';
 
 const appArg = (process.argv[2] || 'ds').toLowerCase();
 if (appArg !== 'ds' && appArg !== 'dsb') {
@@ -10,7 +10,7 @@ if (appArg !== 'ds' && appArg !== 'dsb') {
 }
 
 const screenLabel = (process.argv[3] || 'screen').replace(/[^a-zA-Z0-9_-]/g, '_');
-const env = getEnv();
+const env = requireMobileEnv();
 const bundleId = appArg === 'ds' ? env.DS_BUNDLE_ID : env.DSB_BUNDLE_ID;
 
 if (!bundleId) {

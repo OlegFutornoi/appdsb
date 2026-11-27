@@ -4,16 +4,16 @@ import { $, driver } from '@wdio/globals';
 export type SwipeDirection = 'up' | 'down' | 'left' | 'right';
 
 export abstract class BaseScreen {
-    protected byAccessibilityId(id: string) {
-        return $(`~${id}`);
+    protected byAccessibilityId(id: string): string {
+        return `~${id}`;
     }
 
-    protected byPredicate(predicate: string) {
-        return $(`-ios predicate string:${predicate}`);
+    protected byPredicate(predicate: string): string {
+        return `-ios predicate string:${predicate}`;
     }
 
-    protected byClassChain(chain: string) {
-        return $(`-ios class chain:${chain}`);
+    protected byClassChain(chain: string): string {
+        return `-ios class chain:${chain}`;
     }
 
     async waitForDisplayed(selector: string, timeout = 15000): Promise<void> {

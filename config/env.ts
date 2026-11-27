@@ -1,11 +1,16 @@
-import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
 import { z } from 'zod';
 
 const envSchema = z.object({
-    // Real iOS Device
+    // Target Environment
+    TEST_ENV: z.enum(['dev', 'staging', 'prod']).default('dev'),
+
+    // Real iOS Device (optional globally so headless Admin API/Web tests run without an iPhone)
     IOS_DEVICE_NAME: z.string().min(1).default('iPhone'),
-    IOS_PLATFORM_VERSION: z.string().min(1, 'IOS_PLATFORM_VERSION is required in .env'),
-    IOS_UDID: z.string().min(1, 'IOS_UDID is required in .env (run `npm run devices`)'),
+    IOS_PLATFORM_VERSION: z.string().optional(),
+    IOS_UDID: z.string().optional(),
 
     // TestFlight App Bundle IDs
     DS_BUNDLE_ID: z.string().optional(),
@@ -20,16 +25,29 @@ const envSchema = z.object({
     APPIUM_HOST: z.string().default('127.0.0.1'),
     APPIUM_PORT: z.coerce.number().int().positive().default(4723),
 
-    // Manager Admin Cabinet (API & Optional Web UI)
+    // Manager Admin Cabinet & Towork API
     ADMIN_API_URL: z.string().url().optional().or(z.literal('')),
-    ADMIN_WEB_URL: z.string().url().optional().or(z.literal('')),
-    ADMIN_LOGIN: z.string().optional(),
-    ADMIN_PASSWORD: z.string().optional(),
-    ADMIN_API_TOKEN: z.string().optional(),
+    CRM_WEB_URL: z.string().url().optional().or(z.literal('')),
+    BUSINESS_WEB_URL: z.string().url().optional().or(z.literal('')),
+    DJANGO_ADMIN_URL: z.string().url().optional().or(z.literal('')),
+    DS_SWAGGER_URL: z.string().url().optional().or(z.literal('')),
 
-    // Test Accounts (DEV / STAGE)
-    DS_TEST_PHONE: z.string().optional(),
-    DSB_TEST_PHONE: z.string().optional(),
+    // Role Credentials
+    DJANGO_ADMIN_USER: z.string().optional(),
+    DJANGO_ADMIN_PASSWORD: z.string().optional(),
+    CRM_AGENT_EMAIL: z.string().optional(),
+    CRM_AGENT_PASSWORD: z.string().optional(),
+    CRM_SUPERVISOR_EMAIL: z.string().optional(),
+    CRM_SUPERVISOR_PASSWORD: z.string().optional(),
+    CRM_SALES_EMAIL: z.string().optional(),
+    CRM_SALES_PASSWORD: z.string().optional(),
+    DASHBOARD_EMAIL: z.string().optional(),
+    DASHBOARD_PASSWORD: z.string().optional(),
+    HR_PHONE: z.string().optional(),
+    HR_OTP: z.string().optional(),
+    HR_SUPERVISOR_PHONE: z.string().optional(),
+    DS_CONTRACTOR_PHONE: z.string().optional(),
+    DS_CONTRACTOR_OTP: z.string().optional(),
 
     // Diagnostics & Reporting
     RECORD_VIDEO: z
@@ -46,10 +64,38 @@ export type AppEnv = z.infer<typeof envSchema>;
 
 let cachedEnv: AppEnv | null = null;
 
+/**
+ * Precedence (highest to lowest):
+ * 1. Shell / CLI environment variables
+ * 2. .env.<TEST_ENV> (environment-specific URLs & credentials)
+ * 3. .env (shared local device / WDA defaults)
+ */
+function loadEnvFiles(): void {
+    const root = process.cwd();
+    const baseEnvPath = path.join(root, '.env');
+
+    let targetEnv = process.env.TEST_ENV;
+    if (!targetEnv && fs.existsSync(baseEnvPath)) {
+        const parsedBase = dotenv.parse(fs.readFileSync(baseEnvPath, 'utf8'));
+        targetEnv = parsedBase.TEST_ENV;
+    }
+    targetEnv = (targetEnv || 'dev').toLowerCase();
+
+    const targetEnvPath = path.join(root, `.env.${targetEnv}`);
+    if (fs.existsSync(targetEnvPath)) {
+        dotenv.config({ path: targetEnvPath, override: false });
+    }
+    if (fs.existsSync(baseEnvPath)) {
+        dotenv.config({ path: baseEnvPath, override: false });
+    }
+}
+
 export function getEnv(): AppEnv {
     if (cachedEnv) {
         return cachedEnv;
     }
+
+    loadEnvFiles();
 
     const parsed = envSchema.safeParse(process.env);
     if (!parsed.success) {
@@ -59,4 +105,15 @@ export function getEnv(): AppEnv {
 
     cachedEnv = parsed.data;
     return cachedEnv;
+}
+
+export function requireMobileEnv(): AppEnv & { IOS_UDID: string; IOS_PLATFORM_VERSION: string } {
+    const env = getEnv();
+    if (!env.IOS_UDID) {
+        throw new Error('Missing IOS_UDID in .env. Run `npm run devices` to get your iPhone UDID.');
+    }
+    if (!env.IOS_PLATFORM_VERSION) {
+        throw new Error('Missing IOS_PLATFORM_VERSION in .env (e.g. 27.2.1).');
+    }
+    return env as AppEnv & { IOS_UDID: string; IOS_PLATFORM_VERSION: string };
 }

@@ -11,13 +11,22 @@ export class AdminWebSession {
     private page: Page | null = null;
 
     async open(options?: { headless?: boolean; baseURL?: string }): Promise<Page> {
-        this.browser = await chromium.launch({ headless: options?.headless ?? true });
-        this.context = await this.browser.newContext({
-            baseURL: options?.baseURL,
-            viewport: { width: 1440, height: 900 },
-        });
-        this.page = await this.context.newPage();
-        return this.page;
+        if (this.browser) {
+            await this.close();
+        }
+
+        try {
+            this.browser = await chromium.launch({ headless: options?.headless ?? true });
+            this.context = await this.browser.newContext({
+                baseURL: options?.baseURL,
+                viewport: { width: 1440, height: 900 },
+            });
+            this.page = await this.context.newPage();
+            return this.page;
+        } catch (error) {
+            await this.close();
+            throw error;
+        }
     }
 
     getPage(): Page {
@@ -28,10 +37,16 @@ export class AdminWebSession {
     }
 
     async close(): Promise<void> {
-        await this.context?.close();
-        await this.browser?.close();
+        const context = this.context;
+        const browser = this.browser;
         this.page = null;
         this.context = null;
         this.browser = null;
+
+        try {
+            await context?.close();
+        } finally {
+            await browser?.close();
+        }
     }
 }
