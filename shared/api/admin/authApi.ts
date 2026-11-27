@@ -1,20 +1,16 @@
-import { z } from 'zod';
-import { getEnv } from '../../../config/env.js';
+import { getEnv } from '@config/env.js';
 import { AuthManager } from '../authManager.js';
 import { HttpClient, type HttpLogHook } from '../httpClient.js';
+import {
+    assertSchema,
+    contractorProfileSchema,
+    crmLoginResponseSchema,
+    otpVerifyResponseSchema,
+} from '../schemas/core.schema.js';
+import type { z } from 'zod';
 
-const loginResponseSchema = z
-    .looseObject({
-        access: z.string().min(1).optional(),
-        token: z.string().min(1).optional(),
-        access_token: z.string().min(1).optional(),
-        refresh: z.string().optional(),
-    })
-    .refine((d) => Boolean(d.access || d.token || d.access_token), {
-        message: 'Login response did not contain access / token / access_token',
-    });
-
-export type LoginResponse = z.infer<typeof loginResponseSchema>;
+export type LoginResponse = z.infer<typeof crmLoginResponseSchema>;
+export type ContractorProfile = z.infer<typeof contractorProfileSchema>;
 
 export class ToworkAuthApi {
     private readonly client: HttpClient;
@@ -35,9 +31,40 @@ export class ToworkAuthApi {
         if (!res.ok) {
             throw new Error(`CRM login failed (${res.status}) for ${email}`);
         }
-        const parsed = loginResponseSchema.parse(res.data);
+        const parsed = assertSchema(crmLoginResponseSchema, res.data, 'POST /v1/users/login/');
         const token = (parsed.access || parsed.token || parsed.access_token) as string;
         return { status: res.status, token, raw: parsed };
+    }
+
+    async loginContractorWithOtp(
+        phone: string,
+        otp: string
+    ): Promise<{ status: number; token: string; raw: z.infer<typeof otpVerifyResponseSchema> }> {
+        const reqRes = await this.client.post<unknown>('/v1/users/contractor/otp/request/', {
+            phone,
+            device_type: 'ios',
+        });
+        if (!reqRes.ok) {
+            throw new Error(`Contractor OTP request failed (${reqRes.status}) for ${phone}`);
+        }
+
+        const verifyRes = await this.client.post<unknown>('/v1/users/contractor/otp/verify/', { phone, otp });
+        if (!verifyRes.ok) {
+            throw new Error(`Contractor OTP verify failed (${verifyRes.status}) for ${phone}`);
+        }
+        const parsed = assertSchema(otpVerifyResponseSchema, verifyRes.data, 'POST /v1/users/contractor/otp/verify/');
+        const token = (parsed.access || parsed.token || parsed.access_token) as string;
+        return { status: verifyRes.status, token, raw: parsed };
+    }
+
+    async getContractorProfile(token: string): Promise<ContractorProfile> {
+        const res = await this.client.get<unknown>('/v1/users/contractor/me/', {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v1/users/contractor/me/ failed (${res.status})`);
+        }
+        return assertSchema(contractorProfileSchema, res.data, 'GET /v1/users/contractor/me/');
     }
 
     createRoleAuthManager(role: 'agent' | 'supervisor' | 'sales'): AuthManager {

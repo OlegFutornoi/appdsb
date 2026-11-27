@@ -1,34 +1,30 @@
-# APPDS — Mobile + Admin API/Web E2E Automation
+# APPDS — Mobile (DS / DSB) + Playwright (API / CRM / HR) Automation
 
 Автотести для екосистеми **До Справи**:
 
 - `DS/` — **До Справи** (iOS TestFlight, `com.towork`)
 - `DSB/` — **До Справи Бізнес** (iOS TestFlight, `ua.com.dospravy.business.app`)
-- `admin/` — **Кабінет менеджера** (API-first + опціональний Playwright Web UI)
-- `e2e/` — наскрізні крос-системні тести (`DS ↔ DSB ↔ Admin`)
-- `shared/` — спільні хелпери (`BaseScreen`, `appLifecycle`, `HttpClient`, `AuthManager`, `pollUntil`, `CleanupRegistry`, `AdminWebSession`)
+- `tests/` — стандартна папка **Playwright** ([tests/README.md](tests/README.md)):
+    - `tests/api/` — Backend API контракти (Zod) та OWASP API Security
+    - `tests/crm/` — Кабінет менеджера / агента (`crm-dev.dospravy.com.ua`)
+    - `tests/hr/` — Кабінет HR / Бізнес-портал (`business-dev.dospravy.com.ua`)
+- `e2e/` — наскрізні крос-системні тести (`DS ↔ DSB ↔ CRM/HR`)
+- `shared/` — спільні хелпери (`BaseScreen`, `appLifecycle`, `deviceState`, `HttpClient`, `AuthManager`, `pollUntil`, `CleanupRegistry`, `AdminWebSession`)
+- `docs/test-registry.md` та `docs/test-registry.json` — автоматичний реєстр усіх тестів
 - `plans/` — тест-плани (`active/` → `done/`)
-
-## Швидкий старт
-
-```bash
-cp .env.example .env   # заповнити UDID, Bundle IDs, Team ID та Admin URL/креди
-npm install            # автоматично пропатчить WebDriverAgent (postinstall)
-```
 
 ## Основні команди
 
-| Команда                                          | Призначення                                                                                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `npm run test:ds`                                | Запустити тести **До Справи (DS)** на iPhone                                                             |
-| `npm run test:dsb`                               | Запустити тести **До Справи Бізнес (DSB)** на iPhone                                                     |
-| `npm run test:e2e`                               | Запустити крос-системні тести **DS ↔ DSB ↔ Admin**                                                       |
-| `npm run test:admin:api`                         | Запустити API-тести кабінету менеджера (Playwright)                                                      |
-| `npm run test:admin:web`                         | Запустити Web UI тести кабінету менеджера (Playwright)                                                   |
-| `npm run report:generate && npm run report:open` | Згенерувати та відкрити Allure-звіт                                                                      |
-| `npm run appium`                                 | Запустити Appium сервер (`--allow-cors`, для [inspector.appiumpro.com](https://inspector.appiumpro.com)) |
-| `npm run dump:ds -- login`                       | Зберегти скріншот + `pageSource.xml` поточного екрану DS у `dumps/`                                      |
-| `npm run dump:dsb -- login`                      | Зберегти скріншот + `pageSource.xml` поточного екрану DSB у `dumps/`                                     |
-| `npm run lint`                                   | Перевірити код (ESLint + `wdio` + `playwright`)                                                          |
-| `npm run typecheck`                              | Перевірити типи TypeScript                                                                               |
-| `npm run devices`                                | Показати підключені iOS-пристрої та UDID                                                                 |
+| Команда                                          | Призначення                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `npm run test:ds`                                | Запустити тести **До Справи (DS)** на iPhone                  |
+| `npm run test:dsb`                               | Запустити тести **До Справи Бізнес (DSB)** на iPhone          |
+| `npm run test:e2e`                               | Запустити крос-системні тести **DS ↔ DSB ↔ CRM/HR**           |
+| `npm run test:api`                               | Запустити Backend API + OWASP Security тести (Playwright)     |
+| `npm run test:crm`                               | Запустити Web UI тести **CRM-кабінету** (Playwright)          |
+| `npm run test:hr`                                | Запустити Web UI тести **HR-кабінету** (Playwright)           |
+| `npm run registry:sync`                          | Оновити реєстр тестів (`docs/test-registry.{md,json}`)        |
+| `npm run imports:check`                          | Перевірити відсутність глибоких відносних імпортів (`../../`) |
+| `npm run report:generate && npm run report:open` | Згенерувати та відкрити Allure-звіт                           |
+| `npm run dump:ds -- login`                       | Зберегти скріншот + `pageSource.xml` поточного екрану DS      |
+| `npm run lint` / `npm run typecheck`             | Перевірити код ESLint + TypeScript                            |

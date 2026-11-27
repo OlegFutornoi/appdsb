@@ -31,10 +31,11 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 - [ ] Cross-system sync uses `pollUntil()` instead of sleeps.
 - [ ] Tests are deterministic (no `if/else` branching around flaky UI).
 
-### Axis 5 — Reporting & Static Gates
-- [ ] Logical steps wrapped in `allure.step(...)`, tests tagged (`@smoke` / `@regression`).
-- [ ] `npm run lint` passes with 0 errors.
-- [ ] `npm run typecheck` passes with 0 errors.
+### Axis 5 — Reporting, Imports & Static Gates
+- [ ] Logical steps wrapped in `allure.step(...)`, tests tagged (`@smoke` / `@regression` / `@negative`).
+- [ ] Positive (`*.positive.spec.ts`) and negative (`*.negative.spec.ts`) specs are separated inside feature folders.
+- [ ] Zero deep relative imports (`../../` or `../../../`) — all cross-folder imports use `@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@admin/*` (`npm run imports:check`).
+- [ ] `npm run lint`, `npm run typecheck`, `npm run imports:check`, and `npm run registry:check` pass with 0 errors.
 
 ## Output Format
 Report findings grouped by severity (**Blocker**, **Major**, **Minor**) with exact file paths and line numbers, then propose or apply concrete fixes.

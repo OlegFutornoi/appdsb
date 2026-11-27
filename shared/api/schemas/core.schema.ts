@@ -1,0 +1,53 @@
+import { z } from 'zod';
+
+/**
+ * Strict Zod v4 contract helper — throws a readable field-level diff on API contract drift.
+ */
+export function assertSchema<T extends z.ZodTypeAny>(schema: T, data: unknown, context: string): z.infer<T> {
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) {
+        const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.') || '<root>'}: ${i.message}`).join('\n');
+        throw new Error(`API contract violation in ${context}:\n${issues}`);
+    }
+    return parsed.data;
+}
+
+export const crmLoginResponseSchema = z
+    .looseObject({
+        access: z.string().min(10).optional(),
+        token: z.string().min(10).optional(),
+        access_token: z.string().min(10).optional(),
+        refresh: z.string().min(10).optional(),
+    })
+    .refine((d) => Boolean(d.access || d.token || d.access_token), {
+        message: 'Expected at least one JWT token field (access / token / access_token)',
+    });
+
+export const otpVerifyResponseSchema = z
+    .looseObject({
+        access: z.string().min(10).optional(),
+        token: z.string().min(10).optional(),
+        access_token: z.string().min(10).optional(),
+        refresh: z.string().min(10).optional(),
+    })
+    .refine((d) => Boolean(d.access || d.token || d.access_token), {
+        message: 'Expected JWT token after OTP verify',
+    });
+
+export const contractorProfileSchema = z.looseObject({
+    id: z.number().int().positive().optional(),
+    phone: z.string().min(9).optional(),
+    first_name: z.string().nullable().optional(),
+    last_name: z.string().nullable().optional(),
+});
+
+export const paginatedOrdersSchema = z.looseObject({
+    count: z.number().int().nonnegative(),
+    next: z.string().nullable().optional(),
+    previous: z.string().nullable().optional(),
+    results: z.array(
+        z.looseObject({
+            id: z.union([z.string().min(1), z.number().int().positive()]),
+        })
+    ),
+});

@@ -1,6 +1,12 @@
 {
     "version": 1,
     "skills": {
+        "api-security-testing": {
+            "source": "usestrix/strix",
+            "sourceType": "github",
+            "skillPath": "skills/api-security-testing/SKILL.md",
+            "computedHash": "4baa317508f5e01e72a0c292d3c9ea6a71249cfa3414971e97aa6e0fabae25f5"
+        },
         "playwright-best-practices": {
             "source": "currents-dev/playwright-best-practices-skill",
             "sourceType": "github",

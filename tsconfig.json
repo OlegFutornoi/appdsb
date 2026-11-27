@@ -13,10 +13,11 @@
         "isolatedModules": true,
         "baseUrl": ".",
         "paths": {
+            "@config/*": ["config/*"],
             "@shared/*": ["shared/*"],
             "@ds/*": ["DS/*"],
             "@dsb/*": ["DSB/*"],
-            "@admin/*": ["admin/*"]
+            "@tests/*": ["tests/*"]
         }
     },
     "include": [
@@ -25,7 +26,7 @@
         "scripts/**/*.ts",
         "DS/**/*.ts",
         "DSB/**/*.ts",
-        "admin/**/*.ts",
+        "tests/**/*.ts",
         "e2e/**/*.ts"
     ],
     "exclude": ["node_modules"]

@@ -2,14 +2,14 @@
 
 This repository uses a stage-based QA workflow. Activate **only** the agent role and skills required for the current stage to keep context lean.
 
-| Stage                         | Agent Role                                     | Required Skills (`.agents/skills/`)                              | Primary Scope                            |
-| ----------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| **1. Plan**                   | [qa-planner](.agents/agents/qa-planner.md)     | `writing-plans`                                                  | `plans/active/`                          |
-| **2A. Mobile iOS (DS / DSB)** | [mobile-qa](.agents/agents/mobile-qa.md)       | `mobile-test-author`                                             | `DS/`, `DSB/`, `e2e/`, `shared/helpers/` |
-| **2B. Admin API / Web**       | [admin-api-qa](.agents/agents/admin-api-qa.md) | `api-test-author`, `playwright-cli`, `playwright-best-practices` | `shared/api/`, `shared/web/`, `admin/`   |
-| **3. Debug Failures**         | Active Author Agent                            | `systematic-debugging`                                           | `logs/`, `dumps/`, `allure-results/`     |
-| **4. Code Review**            | [qa-reviewer](.agents/agents/qa-reviewer.md)   | `qa-reviewer`, `playwright-best-practices`                       | All changed files + `lint` / `typecheck` |
-| **5. Commit**                 | Active Agent                                   | `git-commit`                                                     | Secret scan, `lint`, `typecheck`, commit |
+| Stage                         | Agent Role                                     | Required Skills (`.agents/skills/`)                                                      | Primary Scope                            |
+| ----------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
+| **1. Plan**                   | [qa-planner](.agents/agents/qa-planner.md)     | `writing-plans`                                                                          | `plans/active/`                          |
+| **2A. Mobile iOS (DS / DSB)** | [mobile-qa](.agents/agents/mobile-qa.md)       | `mobile-test-author`                                                                     | `DS/`, `DSB/`, `e2e/`, `shared/helpers/` |
+| **2B. API / CRM / HR Web**    | [admin-api-qa](.agents/agents/admin-api-qa.md) | `api-test-author`, `api-security-testing`, `playwright-cli`, `playwright-best-practices` | `shared/api/`, `shared/web/`, `tests/`   |
+| **3. Debug Failures**         | Active Author Agent                            | `systematic-debugging`                                                                   | `logs/`, `dumps/`, `allure-results/`     |
+| **4. Code Review**            | [qa-reviewer](.agents/agents/qa-reviewer.md)   | `qa-reviewer`, `playwright-best-practices`                                               | All changed files + `lint` / `typecheck` |
+| **5. Commit**                 | Active Agent                                   | `git-commit`                                                                             | Secret scan, `lint`, `typecheck`, commit |
 
 ## Project Standards
 

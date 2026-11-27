@@ -14,16 +14,16 @@ Use this skill whenever the user asks to commit changes, create a git commit, or
    - `docs/api/.cache/`, `dumps/`, `logs/`, `allure-results/`, `allure-report/`, `test-results/`, `playwright-report/`
 3. Scan the diff for accidental secrets (real passwords, Bearer/JWT tokens, OTP codes, secret Swagger/Admin path hashes, API keys). If any secret is found, **STOP immediately** and fix before staging.
 
-## Step 2 — Static Quality & Registry Gates (Mandatory)
+## Step 2 — Static Quality, Import & Registry Gates (Mandatory)
 Run in one chained command:
 ```bash
-npm run registry:sync && npm run format && npm run lint && npm run typecheck && npm run registry:check
+npm run registry:sync && npm run format && npm run lint && npm run typecheck && npm run imports:check && npm run registry:check
 ```
-- All checks MUST exit with code `0` (0 ESLint errors, 0 TypeScript errors, 0 missing/duplicate Test Case IDs, no flat spec files in `*/specs/` root).
+- All checks MUST exit with code `0` (0 ESLint errors, 0 TypeScript errors, 0 deep relative `../../` imports, 0 missing/duplicate Test Case IDs, no flat spec files in `*/specs/` root).
 - **NEVER bypass Husky with `--no-verify`.**
 
 ## Step 3 — Fast Verification Gate (Conditional)
-- If files in `shared/api/`, `admin/`, or `config/env.ts` changed: run `npm run test:admin:api` (fast ~3-4s headless check) to confirm zero regressions.
+- If files in `shared/api/`, `tests/`, or `config/env.ts` changed: run `npm run test:api` (fast ~4-7s headless check) to confirm zero regressions.
 - Mobile iOS suites (`test:ds`, `test:dsb`) require a connected unlocked iPhone — run them only when mobile files changed and the device is ready, or note if skipped.
 
 ## Step 4 — Stage & Craft Conventional Commit Message

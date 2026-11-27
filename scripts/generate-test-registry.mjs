@@ -9,7 +9,9 @@ const checkMode = process.argv.includes('--check');
 const SPEC_ROOTS = [
     { dir: 'DS/specs', domain: 'DS', runner: 'wdio-ios' },
     { dir: 'DSB/specs', domain: 'DSB', runner: 'wdio-ios' },
-    { dir: 'admin/specs', domain: 'Admin', runner: 'playwright' },
+    { dir: 'tests/api', domain: 'API', runner: 'playwright-api' },
+    { dir: 'tests/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
+    { dir: 'tests/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
     { dir: 'e2e/specs', domain: 'E2E', runner: 'wdio-e2e' },
 ];
 
@@ -45,10 +47,7 @@ function parseSpecFile(absPath, specRoot) {
     }
 
     const feature = segments.length >= 2 ? segments[0] : 'root';
-    let domain = specRoot.domain;
-    if (specRoot.domain === 'Admin') {
-        domain = absPath.endsWith('.web.spec.ts') ? 'Admin Web' : 'Admin API';
-    }
+    const domain = specRoot.domain;
 
     const content = fs.readFileSync(absPath, 'utf8');
     const lines = content.split('\n');
@@ -161,7 +160,7 @@ const registryJson = {
 const mdLines = [
     '# APPDS — Test Registry',
     '',
-    '> Auto-generated from `DS/specs/`, `DSB/specs/`, `admin/specs/`, and `e2e/specs/`. Do not edit manually — run `npm run registry:sync`.',
+    '> Auto-generated from `DS/specs/`, `DSB/specs/`, `tests/api/`, `tests/crm/specs/`, `tests/hr/specs/`, and `e2e/specs/`. Do not edit manually — run `npm run registry:sync`.',
     '',
     '## Summary',
     '',
@@ -179,7 +178,7 @@ const mdLines = [
     '',
 ];
 
-const domainsOrder = ['DS', 'DSB', 'Admin API', 'Admin Web', 'E2E'];
+const domainsOrder = ['DS', 'DSB', 'API', 'CRM Web', 'HR Web', 'E2E'];
 for (const domain of domainsOrder) {
     const group = allCases.filter((c) => c.domain === domain);
     if (group.length === 0) continue;

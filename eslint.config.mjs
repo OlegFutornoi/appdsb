@@ -30,7 +30,7 @@ export default tseslint.config(
     },
     {
         ...playwright.configs['flat/recommended'],
-        files: ['admin/**/*.ts', 'shared/web/**/*.ts'],
+        files: ['tests/**/*.ts', 'shared/web/**/*.ts'],
         rules: {
             ...playwright.configs['flat/recommended'].rules,
             'playwright/no-wait-for-timeout': 'error',
@@ -43,6 +43,18 @@ export default tseslint.config(
             '@typescript-eslint/no-explicit-any': 'error',
             '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
             'no-console': ['warn', { allow: ['warn', 'error'] }],
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['../../*'],
+                            message:
+                                'Use path aliases (@config/*, @shared/*, @ds/*, @dsb/*, @tests/*) instead of deep relative imports.',
+                        },
+                    ],
+                },
+            ],
         },
     },
     {

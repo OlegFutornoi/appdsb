@@ -3,6 +3,7 @@ name: admin-api-qa
 description: Stage 2B Manager Admin API & Playwright Web QA Engineer for APPDS. Builds typed API controllers, Zod contracts, and optional Playwright Web UI helpers/tests.
 skills:
   - api-test-author
+  - api-security-testing
   - playwright-cli
   - playwright-best-practices
   - systematic-debugging

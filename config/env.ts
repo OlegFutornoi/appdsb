@@ -48,6 +48,10 @@ const envSchema = z.object({
     HR_SUPERVISOR_PHONE: z.string().optional(),
     DS_CONTRACTOR_PHONE: z.string().optional(),
     DS_CONTRACTOR_OTP: z.string().optional(),
+    DS_CONTRACTOR_2_PHONE: z.string().optional(),
+    DS_CONTRACTOR_2_OTP: z.string().optional(),
+    DS_CONTRACTOR_3_PHONE: z.string().optional(),
+    DS_CONTRACTOR_3_OTP: z.string().optional(),
 
     // Diagnostics & Reporting
     RECORD_VIDEO: z

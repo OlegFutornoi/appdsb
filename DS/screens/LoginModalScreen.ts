@@ -1,7 +1,7 @@
 import allure from '@wdio/allure-reporter';
 import { driver } from '@wdio/globals';
-import { BaseScreen } from '../../shared/helpers/BaseScreen.js';
-import { relaunchApp } from '../../shared/helpers/appLifecycle.js';
+import { BaseScreen } from '@shared/helpers/BaseScreen.js';
+import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 
 /**
  * Phone + OTP authentication bottom sheet & post-login Biometric offer screen.
@@ -91,6 +91,46 @@ export class LoginModalScreen extends BaseScreen {
                 timeoutMsg: 'OTP screen did not open (numeric keyboard did not appear after tapping Далі)',
             });
         });
+    }
+
+    async attemptIncompletePhoneAndVerifyBlocked(incompleteDigits: string): Promise<boolean> {
+        return allure.step(
+            `Enter incomplete phone digits (${incompleteDigits.length} digits) and verify OTP does not open`,
+            async () => {
+                await driver.waitUntil(
+                    async () => {
+                        if (await driver.isKeyboardShown()) {
+                            return true;
+                        }
+                        await this.tapRelative(0.5, 0.56);
+                        return driver.isKeyboardShown();
+                    },
+                    { timeout: 10000, interval: 600, timeoutMsg: 'Could not focus phone input in login modal' }
+                );
+
+                await this.typeDigitsOnNumericKeypad(incompleteDigits);
+
+                await driver.waitUntil(
+                    async () => {
+                        if (!(await driver.isKeyboardShown())) {
+                            return true;
+                        }
+                        await this.tapRelative(0.5, 0.426);
+                        return !(await driver.isKeyboardShown());
+                    },
+                    { timeout: 8000, interval: 500, timeoutMsg: 'Could not dismiss numeric keyboard' }
+                );
+
+                // Tap disabled "Далі" button — OTP keypad MUST NOT auto-open
+                await this.tapRelative(0.5, 0.655);
+                try {
+                    await driver.waitUntil(() => driver.isKeyboardShown(), { timeout: 2500, interval: 300 });
+                    return false;
+                } catch {
+                    return true;
+                }
+            }
+        );
     }
 
     async enterOtpAndComplete(otp: string, bundleId: string): Promise<void> {

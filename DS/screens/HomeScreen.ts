@@ -1,6 +1,6 @@
 import allure from '@wdio/allure-reporter';
 import { driver } from '@wdio/globals';
-import { BaseScreen } from '../../shared/helpers/BaseScreen.js';
+import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
 export class HomeScreen extends BaseScreen {
     private get loginCtaSelector(): string {

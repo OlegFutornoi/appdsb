@@ -1,64 +1,147 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 5,
+        "totalTests": 10,
         "byDomain": {
-            "Admin API": 2,
-            "DS": 2,
+            "API": 6,
+            "DS": 3,
             "DSB": 1
         },
         "byTag": {
             "@smoke": 5,
-            "@regression": 3,
-            "@negative": 1
+            "@regression": 8,
+            "@negative": 6,
+            "@boundary": 3,
+            "@security": 3
         }
     },
     "tests": [
         {
-            "id": "ADMIN-AUTH-001",
-            "domain": "Admin API",
-            "runner": "playwright",
+            "id": "API-AUTH-001",
+            "domain": "API",
+            "runner": "playwright-api",
             "feature": "auth",
-            "suite": "Towork CRM Auth API",
-            "title": "CRM Agent can authenticate and fetch orders",
+            "suite": "Towork CRM Auth API (Positive)",
+            "title": "CRM Agent can authenticate and fetch orders matching Zod contract",
             "tags": [
                 "@smoke",
                 "@regression"
             ],
             "severity": "normal",
-            "file": "admin/specs/auth/crm-auth.api.spec.ts",
-            "line": 21
+            "file": "tests/api/auth/crm-auth.positive.api.spec.ts",
+            "line": 17
         },
         {
-            "id": "ADMIN-AUTH-002",
-            "domain": "Admin API",
-            "runner": "playwright",
+            "id": "API-AUTH-002",
+            "domain": "API",
+            "runner": "playwright-api",
             "feature": "auth",
-            "suite": "Towork CRM Auth API",
+            "suite": "Towork CRM Auth API (Negative & Boundary)",
             "title": "Rejects invalid CRM credentials with 400/401",
             "tags": [
-                "@smoke",
+                "@regression",
+                "@negative",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/auth/crm-auth.negative.api.spec.ts",
+            "line": 15
+        },
+        {
+            "id": "API-AUTH-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "auth",
+            "suite": "Towork CRM Auth API (Negative & Boundary)",
+            "title": "Rejects empty and malformed login payloads",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/auth/crm-auth.negative.api.spec.ts",
+            "line": 27
+        },
+        {
+            "id": "API-SEC-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Towork API Security & Boundary Audit",
+            "title": "Protected CRM and Contractor endpoints reject unauthenticated requests with 401",
+            "tags": [
+                "@security",
                 "@regression",
                 "@negative"
             ],
             "severity": "normal",
-            "file": "admin/specs/auth/crm-auth.api.spec.ts",
-            "line": 41
+            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "line": 28
+        },
+        {
+            "id": "API-SEC-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Towork API Security & Boundary Audit",
+            "title": "BFLA: Contractor JWT cannot access CRM Agent or CRM Contractor endpoints",
+            "tags": [
+                "@security",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "line": 44
+        },
+        {
+            "id": "API-SEC-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Towork API Security & Boundary Audit",
+            "title": "Login and OTP endpoints resist SQLi, XSS, oversized, and boundary inputs without 500 or stack leaks",
+            "tags": [
+                "@security",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "line": 62
         },
         {
             "id": "DS-AUTH-001",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "auth",
-            "suite": "До Справи (DS) — Authentication",
-            "title": "should log in with contractor phone number and OTP code",
+            "suite": "До Справи (DS) — Authentication (Positive)",
+            "title": "should log in with phone + OTP, match backend profile, and preserve session across background/relaunch",
             "tags": [
                 "@smoke",
                 "@regression"
             ],
             "severity": "blocker",
-            "file": "DS/specs/auth/phone-otp-login.spec.ts",
-            "line": 31
+            "file": "DS/specs/auth/phone-otp-login.positive.spec.ts",
+            "line": 33
+        },
+        {
+            "id": "DS-AUTH-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "auth",
+            "suite": "До Справи (DS) — Authentication (Negative & Boundary)",
+            "title": "should block progression to OTP when phone number is incomplete (8 digits)",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "DS/specs/auth/phone-otp-login.negative.spec.ts",
+            "line": 30
         },
         {
             "id": "DS-SMOKE-001",
