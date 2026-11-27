@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-const SCAN_DIRS = ['DS', 'DSB', 'tests', 'e2e', 'shared', 'config', 'scripts'];
+const SCAN_DIRS = ['tests', 'shared', 'config', 'scripts'];
 const DEEP_RELATIVE_RE = /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?from\s+)?['"](\.\.\/\.\.\/[^'"]+)['"]/g;
 
 function walkTsFiles(dirPath) {

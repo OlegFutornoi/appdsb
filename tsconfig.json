@@ -15,19 +15,11 @@
         "paths": {
             "@config/*": ["config/*"],
             "@shared/*": ["shared/*"],
-            "@ds/*": ["DS/*"],
-            "@dsb/*": ["DSB/*"],
+            "@ds/*": ["tests/mobile/ds/*"],
+            "@dsb/*": ["tests/mobile/dsb/*"],
             "@tests/*": ["tests/*"]
         }
     },
-    "include": [
-        "config/**/*.ts",
-        "shared/**/*.ts",
-        "scripts/**/*.ts",
-        "DS/**/*.ts",
-        "DSB/**/*.ts",
-        "tests/**/*.ts",
-        "e2e/**/*.ts"
-    ],
+    "include": ["config/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
     "exclude": ["node_modules"]
 }

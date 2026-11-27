@@ -124,7 +124,7 @@
                 "@regression"
             ],
             "severity": "blocker",
-            "file": "DS/specs/auth/phone-otp-login.positive.spec.ts",
+            "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
             "line": 33
         },
         {
@@ -140,7 +140,7 @@
                 "@boundary"
             ],
             "severity": "normal",
-            "file": "DS/specs/auth/phone-otp-login.negative.spec.ts",
+            "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
             "line": 30
         },
         {
@@ -154,7 +154,7 @@
                 "@smoke"
             ],
             "severity": "blocker",
-            "file": "DS/specs/smoke/app-launch.spec.ts",
+            "file": "tests/mobile/ds/specs/smoke/app-launch.spec.ts",
             "line": 5
         },
         {
@@ -168,7 +168,7 @@
                 "@smoke"
             ],
             "severity": "blocker",
-            "file": "DSB/specs/smoke/app-launch.spec.ts",
+            "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
             "line": 5
         }
     ]

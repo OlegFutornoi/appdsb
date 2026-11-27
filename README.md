@@ -1,17 +1,17 @@
-# APPDS — Mobile (DS / DSB) + Playwright (API / CRM / HR) Automation
+# APPDS — Multi-App QA Automation (Mobile iOS + Web + API)
 
-Автотести для екосистеми **До Справи**:
+Єдиний монорепозиторій автотестів екосистеми **До Справи**:
 
-- `DS/` — **До Справи** (iOS TestFlight, `com.towork`)
-- `DSB/` — **До Справи Бізнес** (iOS TestFlight, `ua.com.dospravy.business.app`)
-- `tests/` — стандартна папка **Playwright** ([tests/README.md](tests/README.md)):
-    - `tests/api/` — Backend API контракти (Zod) та OWASP API Security
-    - `tests/crm/` — Кабінет менеджера / агента (`crm-dev.dospravy.com.ua`)
-    - `tests/hr/` — Кабінет HR / Бізнес-портал (`business-dev.dospravy.com.ua`)
-- `e2e/` — наскрізні крос-системні тести (`DS ↔ DSB ↔ CRM/HR`)
+- `tests/mobile/ds/` — **До Справи** (iOS TestFlight, `com.towork`)
+- `tests/mobile/dsb/` — **До Справи Бізнес** (iOS TestFlight, `ua.com.dospravy.business.app`)
+- `tests/web/crm/` — **CRM-кабінет** (`crm-dev.dospravy.com.ua`)
+- `tests/web/hr/` — **HR-кабінет** (`business-dev.dospravy.com.ua`)
+- `tests/api/` — **Backend API** (Zod-контракти + OWASP API Security)
 - `shared/` — спільні хелпери (`BaseScreen`, `appLifecycle`, `deviceState`, `HttpClient`, `AuthManager`, `pollUntil`, `CleanupRegistry`, `AdminWebSession`)
 - `docs/test-registry.md` та `docs/test-registry.json` — автоматичний реєстр усіх тестів
 - `plans/` — тест-плани (`active/` → `done/`)
+
+Детальна структура тестів: [tests/README.md](tests/README.md).
 
 ## Основні команди
 
@@ -19,7 +19,6 @@
 | ------------------------------------------------ | ------------------------------------------------------------- |
 | `npm run test:ds`                                | Запустити тести **До Справи (DS)** на iPhone                  |
 | `npm run test:dsb`                               | Запустити тести **До Справи Бізнес (DSB)** на iPhone          |
-| `npm run test:e2e`                               | Запустити крос-системні тести **DS ↔ DSB ↔ CRM/HR**           |
 | `npm run test:api`                               | Запустити Backend API + OWASP Security тести (Playwright)     |
 | `npm run test:crm`                               | Запустити Web UI тести **CRM-кабінету** (Playwright)          |
 | `npm run test:hr`                                | Запустити Web UI тести **HR-кабінету** (Playwright)           |

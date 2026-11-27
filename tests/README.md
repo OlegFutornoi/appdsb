@@ -1,27 +1,31 @@
-# Playwright Tests (`tests/`)
+# Tests (`tests/`)
 
-Стандартна директорія Playwright для тестування бекенд API та веб-кабінетів екосистеми **До Справи**.
-
-## Структура
+Єдиний корінь для всіх автотестів екосистеми **До Справи**:
 
 ```text
 tests/
-├── api/                         # Backend API & OWASP Security (npm run test:api)
-│   ├── auth/
-│   │   ├── crm-auth.positive.api.spec.ts
-│   │   └── crm-auth.negative.api.spec.ts
-│   └── security/
-│       └── auth-security.negative.api.spec.ts
-├── crm/                         # Кабінет менеджера / агента (crm-dev.dospravy.com.ua, npm run test:crm)
-│   ├── pages/                   # Playwright Page Objects для CRM
-│   └── specs/                   # <feature>/*.positive.web.spec.ts та *.negative.web.spec.ts
-└── hr/                          # Кабінет HR / Бізнес-портал (business-dev.dospravy.com.ua, npm run test:hr)
-    ├── pages/                   # Playwright Page Objects для HR-кабінету
-    └── specs/                   # <feature>/*.positive.web.spec.ts та *.negative.web.spec.ts
+├── mobile/                      # Нативні iOS-додатки (WebdriverIO + Appium XCUITest)
+│   ├── ds/                      # До Справи (com.towork) — npm run test:ds
+│   │   ├── screens/             # Screen Objects (BaseScreen)
+│   │   └── specs/               # <feature>/*.positive.spec.ts та *.negative.spec.ts
+│   └── dsb/                     # До Справи Бізнес (ua.com.dospravy.business.app) — npm run test:dsb
+│       ├── screens/
+│       └── specs/
+├── web/                         # Веб-кабінети (Playwright)
+│   ├── crm/                     # Кабінет менеджера / агента (npm run test:crm)
+│   │   ├── pages/
+│   │   └── specs/
+│   └── hr/                      # Кабінет HR / Бізнес-портал (npm run test:hr)
+│       ├── pages/
+│       └── specs/
+└── api/                         # Backend API контракти (Zod) та OWASP Security (npm run test:api)
+    ├── auth/
+    └── security/
 ```
 
-## Правила
+## Стандарти
 
-- Позитивні (`*.positive.*.spec.ts`) та негативні/граничні (`*.negative.*.spec.ts`) тести завжди в окремих файлах усередині папки фічі.
-- Усі імпорти між папками — виключно через `@`-аліаси (`@config/*`, `@shared/*`, `@tests/*`).
-- Кожен тест починається з унікального ID (`[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) і автоматично потрапляє в [docs/test-registry.md](../docs/test-registry.md) та [docs/test-registry.json](../docs/test-registry.json) через `npm run registry:sync`.
+- Усі тести згруповані по папках фіч (`<feature>/`); плоскі `*.spec.ts` у корені `specs/` заборонені.
+- Позитивні (`*.positive.*.spec.ts`) та негативні/граничні (`*.negative.*.spec.ts`) сценарії завжди в окремих файлах.
+- Імпорти між папками — лише через `@`-аліаси (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`).
+- Кожен тест починається з унікального ID (`[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) і автоматично потрапляє в [docs/test-registry.md](../docs/test-registry.md) та [docs/test-registry.json](../docs/test-registry.json).

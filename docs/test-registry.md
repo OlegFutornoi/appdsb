@@ -1,6 +1,6 @@
 # APPDS — Test Registry
 
-> Auto-generated from `DS/specs/`, `DSB/specs/`, `tests/api/`, `tests/crm/specs/`, `tests/hr/specs/`, and `e2e/specs/`. Do not edit manually — run `npm run registry:sync`.
+> Auto-generated from `tests/{mobile,web,api}`. Do not edit manually — run `npm run registry:sync`.
 
 ## Summary
 
@@ -12,15 +12,15 @@
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
-| `DS-AUTH-001` | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@smoke` `@regression` | blocker | [`DS/specs/auth/phone-otp-login.positive.spec.ts:33`](../DS/specs/auth/phone-otp-login.positive.spec.ts#L33) |
-| `DS-AUTH-002` | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@regression` `@negative` `@boundary` | normal | [`DS/specs/auth/phone-otp-login.negative.spec.ts:30`](../DS/specs/auth/phone-otp-login.negative.spec.ts#L30) |
-| `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@smoke` | blocker | [`DS/specs/smoke/app-launch.spec.ts:5`](../DS/specs/smoke/app-launch.spec.ts#L5) |
+| `DS-AUTH-001` | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@smoke` `@regression` | blocker | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:33`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L33) |
+| `DS-AUTH-002` | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@regression` `@negative` `@boundary` | normal | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:30`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L30) |
+| `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@smoke` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:5`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L5) |
 
 ## DSB (1)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
-| `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@smoke` | blocker | [`DSB/specs/smoke/app-launch.spec.ts:5`](../DSB/specs/smoke/app-launch.spec.ts#L5) |
+| `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@smoke` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:5`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L5) |
 
 ## API (6)
 

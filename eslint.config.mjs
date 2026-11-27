@@ -26,11 +26,11 @@ export default tseslint.config(
     ...tseslint.configs.recommended,
     {
         ...wdioConfigs['flat/recommended'],
-        files: ['DS/**/*.ts', 'DSB/**/*.ts', 'e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: ['tests/mobile/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
     },
     {
         ...playwright.configs['flat/recommended'],
-        files: ['tests/**/*.ts', 'shared/web/**/*.ts'],
+        files: ['tests/api/**/*.ts', 'tests/web/**/*.ts', 'shared/web/**/*.ts'],
         rules: {
             ...playwright.configs['flat/recommended'].rules,
             'playwright/no-wait-for-timeout': 'error',
@@ -58,7 +58,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ['DS/**/*.ts', 'DSB/**/*.ts', 'e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: ['tests/mobile/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
         rules: {
             'wdio/no-pause': 'error',
             'wdio/no-debug': 'error',

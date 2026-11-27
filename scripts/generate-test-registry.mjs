@@ -7,12 +7,11 @@ const root = path.resolve(__dirname, '..');
 const checkMode = process.argv.includes('--check');
 
 const SPEC_ROOTS = [
-    { dir: 'DS/specs', domain: 'DS', runner: 'wdio-ios' },
-    { dir: 'DSB/specs', domain: 'DSB', runner: 'wdio-ios' },
+    { dir: 'tests/mobile/ds/specs', domain: 'DS', runner: 'wdio-ios' },
+    { dir: 'tests/mobile/dsb/specs', domain: 'DSB', runner: 'wdio-ios' },
     { dir: 'tests/api', domain: 'API', runner: 'playwright-api' },
-    { dir: 'tests/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
-    { dir: 'tests/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
-    { dir: 'e2e/specs', domain: 'E2E', runner: 'wdio-e2e' },
+    { dir: 'tests/web/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
+    { dir: 'tests/web/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
 ];
 
 function walkSpecFiles(dirPath) {
@@ -160,7 +159,7 @@ const registryJson = {
 const mdLines = [
     '# APPDS — Test Registry',
     '',
-    '> Auto-generated from `DS/specs/`, `DSB/specs/`, `tests/api/`, `tests/crm/specs/`, `tests/hr/specs/`, and `e2e/specs/`. Do not edit manually — run `npm run registry:sync`.',
+    '> Auto-generated from `tests/{mobile,web,api}`. Do not edit manually — run `npm run registry:sync`.',
     '',
     '## Summary',
     '',
@@ -178,7 +177,7 @@ const mdLines = [
     '',
 ];
 
-const domainsOrder = ['DS', 'DSB', 'API', 'CRM Web', 'HR Web', 'E2E'];
+const domainsOrder = ['DS', 'DSB', 'API', 'CRM Web', 'HR Web'];
 for (const domain of domainsOrder) {
     const group = allCases.filter((c) => c.domain === domain);
     if (group.length === 0) continue;

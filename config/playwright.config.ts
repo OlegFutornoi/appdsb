@@ -34,7 +34,7 @@ export default defineConfig({
         },
         {
             name: 'crm',
-            testDir: '../tests/crm/specs',
+            testDir: '../tests/web/crm/specs',
             testMatch: /.*\.web\.spec\.ts/,
             use: {
                 ...devices['Desktop Chrome'],
@@ -43,7 +43,7 @@ export default defineConfig({
         },
         {
             name: 'hr',
-            testDir: '../tests/hr/specs',
+            testDir: '../tests/web/hr/specs',
             testMatch: /.*\.web\.spec\.ts/,
             use: {
                 ...devices['Desktop Chrome'],
