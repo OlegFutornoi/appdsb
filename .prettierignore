@@ -2,6 +2,9 @@ node_modules
 logs
 allure-results
 allure-report
+test-results
+playwright-report
 dumps
 .husky
+.agents
 package-lock.json

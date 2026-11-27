@@ -1,0 +1,40 @@
+---
+name: qa-reviewer
+description: 5-axis automated QA code review for APPDS covering iOS XCUITest standards, Manager Admin API contracts & security, Playwright best practices, flakiness/isolation, and static verification.
+---
+
+# QA Code Reviewer (5-Axis Audit)
+
+Use this skill to audit any new or modified test files, Screen Objects, API controllers, or Playwright Page Objects in `APPDS`.
+
+## Audit Axes
+
+### Axis 1 — Mobile iOS (XCUITest / WDIO)
+- [ ] All screens extend `BaseScreen` (`@shared/helpers/BaseScreen.js`).
+- [ ] Zero raw selectors in `*.spec.ts` files.
+- [ ] Locator priority respected: `~accessibilityId` → `-ios predicate string` → `-ios class chain`. **Zero XPath** unless explicitly justified.
+- [ ] No `driver.pause()` / `browser.pause()` / `driver.debug()`.
+
+### Axis 2 — API & Manager Cabinet (`shared/api/`, `admin/specs/*.api.spec.ts`)
+- [ ] No hardcoded URLs, tokens, phone numbers, or passwords (all via `getEnv()`).
+- [ ] Sensitive headers/fields masked before logging (`maskSensitive`).
+- [ ] Created test data registered in `CleanupRegistry` and cleaned in `afterEach`.
+- [ ] Critical responses validated with `zod` schemas.
+
+### Axis 3 — Playwright Web (`admin/pages/`, `admin/specs/*.web.spec.ts`, `shared/web/`)
+- [ ] User-facing locators (`getByRole`, `getByLabel`, `getByTestId`) — no brittle CSS chains.
+- [ ] Web-first assertions (`await expect(locator).toBeVisible()`) — zero `waitForTimeout()`.
+- [ ] `AdminWebSession.close()` guaranteed in `finally` / `afterEach`.
+
+### Axis 4 — Isolation & Anti-Flake
+- [ ] Safe with `appium:noReset: true` (no leftover modal/state leaking into next test).
+- [ ] Cross-system sync uses `pollUntil()` instead of sleeps.
+- [ ] Tests are deterministic (no `if/else` branching around flaky UI).
+
+### Axis 5 — Reporting & Static Gates
+- [ ] Logical steps wrapped in `allure.step(...)`, tests tagged (`@smoke` / `@regression`).
+- [ ] `npm run lint` passes with 0 errors.
+- [ ] `npm run typecheck` passes with 0 errors.
+
+## Output Format
+Report findings grouped by severity (**Blocker**, **Major**, **Minor**) with exact file paths and line numbers, then propose or apply concrete fixes.

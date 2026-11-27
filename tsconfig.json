@@ -15,9 +15,18 @@
         "paths": {
             "@shared/*": ["shared/*"],
             "@ds/*": ["DS/*"],
-            "@dsb/*": ["DSB/*"]
+            "@dsb/*": ["DSB/*"],
+            "@admin/*": ["admin/*"]
         }
     },
-    "include": ["config/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "DS/**/*.ts", "DSB/**/*.ts"],
+    "include": [
+        "config/**/*.ts",
+        "shared/**/*.ts",
+        "scripts/**/*.ts",
+        "DS/**/*.ts",
+        "DSB/**/*.ts",
+        "admin/**/*.ts",
+        "e2e/**/*.ts"
+    ],
     "exclude": ["node_modules"]
 }

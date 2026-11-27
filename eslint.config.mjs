@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import { configs as wdioConfigs } from 'eslint-plugin-wdio';
+import playwright from 'eslint-plugin-playwright';
 import prettierConfig from 'eslint-config-prettier';
 
 export default tseslint.config(
@@ -10,9 +11,13 @@ export default tseslint.config(
             'logs/**',
             'allure-results/**',
             'allure-report/**',
+            'test-results/**',
+            'playwright-report/**',
             'dumps/**',
             'dist/**',
             '.husky/**',
+            '.agents/**',
+            '.agent/**',
             '*.mjs',
             'scripts/*.mjs',
         ],
@@ -21,16 +26,30 @@ export default tseslint.config(
     ...tseslint.configs.recommended,
     {
         ...wdioConfigs['flat/recommended'],
-        files: ['**/*.ts'],
+        files: ['DS/**/*.ts', 'DSB/**/*.ts', 'e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+    },
+    {
+        ...playwright.configs['flat/recommended'],
+        files: ['admin/**/*.ts', 'shared/web/**/*.ts'],
+        rules: {
+            ...playwright.configs['flat/recommended'].rules,
+            'playwright/no-wait-for-timeout': 'error',
+            'playwright/no-page-pause': 'error',
+        },
     },
     {
         files: ['**/*.ts'],
         rules: {
-            'wdio/no-pause': 'error',
-            'wdio/no-debug': 'error',
             '@typescript-eslint/no-explicit-any': 'error',
             '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
             'no-console': ['warn', { allow: ['warn', 'error'] }],
+        },
+    },
+    {
+        files: ['DS/**/*.ts', 'DSB/**/*.ts', 'e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        rules: {
+            'wdio/no-pause': 'error',
+            'wdio/no-debug': 'error',
         },
     },
     {

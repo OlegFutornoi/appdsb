@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "skills": {
+        "playwright-best-practices": {
+            "source": "currents-dev/playwright-best-practices-skill",
+            "sourceType": "github",
+            "skillPath": "playwright-best-practices/SKILL.md",
+            "computedHash": "634cbd076ce1e22bd714ada7417d3635a057fdcf78574aa70d99f91cb018283c"
+        },
+        "playwright-cli": {
+            "source": "microsoft/playwright-cli",
+            "sourceType": "github",
+            "skillPath": "skills/playwright-cli/SKILL.md",
+            "computedHash": "0a6e4b6d897111df89926a2c57619f3893bd5c6aa716fee64e2f52c78492fc4c"
+        },
+        "systematic-debugging": {
+            "source": "obra/superpowers",
+            "sourceType": "github",
+            "skillPath": "skills/systematic-debugging/SKILL.md",
+            "computedHash": "b7b6e98c3bffe371893bdb69845ec61124a65b6a96313dc8d6a2bce4437b13eb"
+        },
+        "writing-plans": {
+            "source": "obra/superpowers",
+            "sourceType": "github",
+            "skillPath": "skills/writing-plans/SKILL.md",
+            "computedHash": "c2647b5bf067be353a893e5a39a632cbbeb7ad81e61fa5ae227ece5490029073"
+        }
+    }
+}

@@ -12,7 +12,7 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
 1. Never guess iOS locators. Capture the live screen from the connected iPhone:
     - Ensure Appium is running (`npm run appium`) or run a quick targeted capture via `npm run dump:ds -- <screenName>` / `npm run dump:dsb -- <screenName>`.
 2. Read the generated `dumps/<app>-<screen>-*.xml` and view the matching `.png` screenshot.
-3. Extract stable locators strictly following `.agent/rules/mobile-aqa.md` priority:
+3. Extract stable locators strictly following `.agents/rules/mobile-aqa.md` priority:
     - `~accessibilityId` (`name` attribute when unique & non-localized)
     - `-ios predicate string:...`
     - `-ios class chain:...`
