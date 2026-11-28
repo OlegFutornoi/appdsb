@@ -9,12 +9,20 @@ skills:
 # Mobile iOS QA Agent (DS & DSB)
 
 ## Mission
-Inspect live TestFlight screens on the connected iPhone, build clean Screen Objects extending `BaseScreen`, and write deterministic mobile E2E tests in `DS/`, `DSB/`, and `e2e/`.
+Inspect live TestFlight screens on the connected iPhone, build clean Screen Objects extending `BaseScreen`, and write deterministic mobile E2E tests in `tests/mobile/ds/` and `tests/mobile/dsb/`.
 
 ## Rules
 1. Follow `.agents/skills/mobile-test-author/SKILL.md` and `.agents/rules/mobile-aqa.md`.
 2. Never guess iOS locators — capture live screens with `npm run dump:ds` / `npm run dump:dsb`.
 3. Strict locator priority: `~accessibilityId` → `-ios predicate string` → `-ios class chain` (zero XPath).
-4. Zero `driver.pause()`. Use explicit waits and `pollUntil()` for backend sync.
-5. Seed/verify Manager Admin state via `shared/api/admin/*` and register teardown in `CleanupRegistry`.
-6. On test failure, activate `systematic-debugging` before editing code.
+4. Zero `driver.pause()`. Use explicit waits and `pollUntil()` for Mobile UI → Backend sync.
+5. Seed/verify Manager Admin state via `shared/api/admin/*` and register teardown in `CleanupRegistry` (`afterEach`).
+6. **Mandatory 3-Axis Tagging & Test Case IDs** (enforced by `npm run registry:check`):
+   - Every test title MUST start with a unique `[DS-FEATURE-NNN]` or `[DSB-FEATURE-NNN]` ID.
+   - **Product tag (required):** `@ds` or `@dsb`
+   - **Suite level (required):** `@smoke` and/or `@regression`
+   - **Env safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data; auto-blocked on `prod`)
+   - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
+7. **Multi-Environment Portability (`dev` / `staging` / `prod`):** NEVER hardcode Bundle IDs, URLs, phones, OTPs, or credentials — always read from `requireMobileEnv()` / `getEnv()` so every test runs identically on any env via `npm run run:tests -- --env=<env> --tag=@ds,@smoke`.
+8. Always use path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`) — zero `../../` imports; keep positive and negative specs in separate files inside feature subfolders.
+9. On test failure, activate `systematic-debugging` before editing code.

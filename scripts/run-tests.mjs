@@ -1,0 +1,230 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+
+const VALID_ENVS = new Set(['dev', 'staging', 'prod']);
+const VALID_TARGETS = new Set(['api', 'crm', 'hr', 'ds', 'dsb']);
+
+function parseArgs(argv) {
+    const opts = {
+        env: null,
+        target: null,
+        tags: [],
+        excludes: [],
+        spec: null,
+        allowProdMutations: false,
+        help: false,
+    };
+
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === '--help' || arg === '-h') {
+            opts.help = true;
+        } else if (arg === '--allow-prod-mutations') {
+            opts.allowProdMutations = true;
+        } else if (arg.startsWith('--env=')) {
+            opts.env = arg.slice('--env='.length).toLowerCase();
+        } else if (arg === '--env' && argv[i + 1]) {
+            opts.env = argv[++i].toLowerCase();
+        } else if (arg.startsWith('--target=')) {
+            opts.target = arg.slice('--target='.length).toLowerCase();
+        } else if (arg === '--target' && argv[i + 1]) {
+            opts.target = argv[++i].toLowerCase();
+        } else if (arg.startsWith('--tag=')) {
+            opts.tags.push(...arg.slice('--tag='.length).split(',').filter(Boolean));
+        } else if (arg === '--tag' && argv[i + 1]) {
+            opts.tags.push(...argv[++i].split(',').filter(Boolean));
+        } else if (arg.startsWith('--exclude=')) {
+            opts.excludes.push(...arg.slice('--exclude='.length).split(',').filter(Boolean));
+        } else if (arg === '--exclude' && argv[i + 1]) {
+            opts.excludes.push(...argv[++i].split(',').filter(Boolean));
+        } else if (arg.startsWith('--spec=')) {
+            opts.spec = arg.slice('--spec='.length);
+        } else if (arg === '--spec' && argv[i + 1]) {
+            opts.spec = argv[++i];
+        } else if (!arg.startsWith('-') && !opts.target && VALID_TARGETS.has(arg.toLowerCase())) {
+            opts.target = arg.toLowerCase();
+        }
+    }
+
+    return opts;
+}
+
+function inferTarget(opts) {
+    if (opts.target) return opts.target;
+    if (opts.spec) {
+        if (opts.spec.includes('tests/mobile/ds/')) return 'ds';
+        if (opts.spec.includes('tests/mobile/dsb/')) return 'dsb';
+        if (opts.spec.includes('tests/web/crm/')) return 'crm';
+        if (opts.spec.includes('tests/web/hr/')) return 'hr';
+        if (opts.spec.includes('tests/api/')) return 'api';
+    }
+    const normalized = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
+    if (normalized.some((t) => t.endsWith('_api'))) return 'api';
+    if (normalized.some((t) => t === '@ds_crm' || t === '@dsb_crm')) return 'crm';
+    if (normalized.some((t) => t === '@ds_hr' || t === '@dsb_hr')) return 'hr';
+    if (normalized.includes('@ds')) return 'ds';
+    if (normalized.includes('@dsb')) return 'dsb';
+    return 'api';
+}
+
+function resolveDefaultEnv() {
+    if (process.env.TEST_ENV) return process.env.TEST_ENV.toLowerCase();
+    const baseEnv = path.join(root, '.env');
+    if (fs.existsSync(baseEnv)) {
+        const parsed = dotenv.parse(fs.readFileSync(baseEnv, 'utf8'));
+        if (parsed.TEST_ENV) return parsed.TEST_ENV.toLowerCase();
+    }
+    return 'dev';
+}
+
+function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildIncludeRegex(tags) {
+    if (tags.length === 0) return null;
+    const normalized = tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
+    if (normalized.length === 1) {
+        return `${escapeRegex(normalized[0])}(?![a-zA-Z0-9_])`;
+    }
+    return normalized.map((t) => `(?=.*${escapeRegex(t)}(?![a-zA-Z0-9_]))`).join('');
+}
+
+function buildExcludeRegex(excludes) {
+    if (excludes.length === 0) return null;
+    const normalized = excludes.map((t) => (t.startsWith('@') ? t : `@${t}`));
+    return normalized.map((t) => `${escapeRegex(t)}(?![a-zA-Z0-9_])`).join('|');
+}
+
+function printHelp() {
+    console.log(`
+APPDS Unified Multi-Environment & Tag Test Runner
+
+Usage:
+  npm run run:tests -- [target] [--env=dev|staging|prod] [--tag=@tag1,@tag2] [--exclude=@tag] [--spec=path]
+
+Targets (auto-inferred from product tag or --spec if omitted):
+  api | crm | hr | ds | dsb
+
+Product / Layer Tags:
+  Mobile:  @ds, @dsb
+  Web:     @ds_crm, @ds_hr, @dsb_crm, @dsb_hr
+  API:     @ds_api, @dsb_api, @ds_crm_api, @ds_hr_api, @dsb_crm_api, @dsb_hr_api
+
+Suite / Type / Safety Tags:
+  Level:   @smoke, @regression
+  Type:    @positive, @negative, @boundary, @security
+  Safety:  @prod_safe, @mutating
+
+Examples:
+  npm run run:tests -- --env=dev --tag=@ds_crm_api,@smoke
+  npm run run:tests -- --env=staging --tag=@ds_api,@boundary
+  npm run run:tests -- --env=prod --tag=@ds_crm_api,@smoke
+  npm run run:tests -- --env=dev --tag=@ds,@registration
+  npm run run:tests -- --env=staging --spec=tests/api/contractors/contractor-registration.positive.api.spec.ts
+`);
+}
+
+const opts = parseArgs(process.argv.slice(2));
+if (opts.help) {
+    printHelp();
+    process.exit(0);
+}
+
+const envName = opts.env || resolveDefaultEnv();
+if (!VALID_ENVS.has(envName)) {
+    console.error(`[run:tests] Invalid --env="${envName}". Expected one of: dev, staging, prod.`);
+    process.exit(1);
+}
+
+const target = inferTarget(opts);
+if (!VALID_TARGETS.has(target)) {
+    console.error(`[run:tests] Invalid --target="${target}". Expected one of: api, crm, hr, ds, dsb.`);
+    process.exit(1);
+}
+
+const envFilePath = path.join(root, `.env.${envName}`);
+if (!fs.existsSync(envFilePath)) {
+    console.error(`[run:tests] Missing environment file: .env.${envName}`);
+    console.error(`Create .env.${envName} based on .env.example before running tests against "${envName}".`);
+    process.exit(1);
+}
+
+const parsedTargetEnv = dotenv.parse(fs.readFileSync(envFilePath, 'utf8'));
+
+// PROD Safety Guard: block @mutating tests on prod unless explicitly opted in
+const tags = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
+const excludes = opts.excludes.map((t) => (t.startsWith('@') ? t : `@${t}`));
+
+if (envName === 'prod' && !opts.allowProdMutations) {
+    if (tags.includes('@mutating')) {
+        console.error('[run:tests] BLOCKED: Refusing to run @mutating tests on PROD without --allow-prod-mutations.');
+        process.exit(1);
+    }
+    if (!excludes.includes('@mutating')) {
+        excludes.push('@mutating');
+    }
+    if (!tags.includes('@prod_safe') && !opts.spec) {
+        tags.push('@prod_safe');
+    }
+}
+
+const isPlaywright = target === 'api' || target === 'crm' || target === 'hr';
+const childEnv = { ...process.env, TEST_ENV: envName };
+
+console.log(
+    `[run:tests] ENV=${envName} | TARGET=${target} | TAGS=${tags.join(',') || '(all)'} | EXCLUDE=${excludes.join(',') || '(none)'}` +
+        `${opts.spec ? ` | SPEC=${opts.spec}` : ''}` +
+        `${parsedTargetEnv.ADMIN_API_URL ? ` | API=${parsedTargetEnv.ADMIN_API_URL}` : ''}`
+);
+
+let cmd;
+let args;
+
+if (isPlaywright) {
+    cmd = 'npx';
+    args = ['playwright', 'test', '--config=./config/playwright.config.ts', `--project=${target}`];
+    if (opts.spec) {
+        args.push(opts.spec);
+    }
+    const includeRe = buildIncludeRegex(tags);
+    if (includeRe) {
+        args.push('--grep', includeRe);
+    }
+    const excludeRe = buildExcludeRegex(excludes);
+    if (excludeRe) {
+        args.push('--grep-invert', excludeRe);
+    }
+} else {
+    cmd = 'npx';
+    const wdioConfig = target === 'ds' ? './config/wdio.ds.conf.ts' : './config/wdio.dsb.conf.ts';
+    args = ['wdio', 'run', wdioConfig];
+    if (opts.spec) {
+        args.push('--spec', opts.spec);
+    }
+    // Combine positive + negative lookaheads into a single Mocha grep pattern
+    const lookaheads = [];
+    for (const t of tags) {
+        lookaheads.push(`(?=.*${escapeRegex(t)}(?![a-zA-Z0-9_]))`);
+    }
+    for (const e of excludes) {
+        lookaheads.push(`(?!.*${escapeRegex(e)}(?![a-zA-Z0-9_]))`);
+    }
+    if (lookaheads.length > 0) {
+        args.push(`--mochaOpts.grep=${lookaheads.join('')}`);
+    }
+}
+
+const result = spawnSync(cmd, args, {
+    cwd: root,
+    env: childEnv,
+    stdio: 'inherit',
+});
+
+process.exit(result.status ?? 1);

@@ -1,13 +1,16 @@
+import { faker } from '@faker-js/faker';
 import { z } from 'zod';
 import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
-import { HttpClient, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
+import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
 import {
+    categoryNodeSchema,
     checkPhoneResponseSchema,
     contractorEntitySchema,
     paginatedContractorsSchema,
     selfRegisterContractorResponseSchema,
+    type CategoryNode,
 } from '@shared/api/schemas/contractor.schema.js';
 import { assertSchema } from '@shared/api/schemas/core.schema.js';
 
@@ -15,13 +18,6 @@ export interface LeafCategory {
     id: string;
     name: string;
     group: string;
-}
-
-interface RawCategoryNode {
-    id?: string;
-    name?: string;
-    is_approved?: boolean;
-    children?: RawCategoryNode[];
 }
 
 export interface SelfRegisterContractorPayload {
@@ -43,6 +39,10 @@ export interface CrmCreateContractorPayload {
     categories?: string[];
     gender?: 'any' | 'male' | 'female';
     source?: string;
+}
+
+function safeErrorBody(data: unknown): string {
+    return JSON.stringify(maskSensitive(data)).slice(0, 500);
 }
 
 export class ContractorsApi {
@@ -83,8 +83,8 @@ export class ContractorsApi {
     }
 
     /**
-     * Fetches all approved leaf specializations from GET /v1/categories/categories/.
-     * Endpoint is public (returns a 3-level tree where leaf nodes have children: []).
+     * Fetches all approved leaf specializations from GET /v1/categories/categories/
+     * and validates the recursive tree with Zod.
      */
     async getLeafCategories(options?: {
         excludeOtherGroup?: boolean;
@@ -94,21 +94,22 @@ export class ContractorsApi {
         const onlyClean = options?.onlyCleanNames ?? true;
 
         const res = await this.client.get<unknown>('/v1/categories/categories/');
-        if (!res.ok || !Array.isArray(res.data)) {
+        if (!res.ok) {
             throw new Error(`Failed to fetch categories from GET /v1/categories/categories/ (${res.status})`);
         }
+        const tree = assertSchema(z.array(categoryNodeSchema), res.data, 'GET /v1/categories/categories/');
 
         const leaves: LeafCategory[] = [];
         const seenNames = new Set<string>();
 
-        const walk = (nodes: RawCategoryNode[], path: string[]): void => {
+        const walk = (nodes: CategoryNode[], path: string[]): void => {
             for (const node of nodes) {
-                const name = typeof node.name === 'string' ? node.name.trim() : '';
+                const name = node.name.trim();
                 if (Array.isArray(node.children) && node.children.length > 0) {
                     walk(node.children, name ? [...path, name] : path);
                     continue;
                 }
-                if (typeof node.id !== 'string' || !name || node.is_approved === false) {
+                if (!name || node.is_approved === false || path.length !== 2) {
                     continue;
                 }
                 const group = path.join(' > ');
@@ -127,7 +128,7 @@ export class ContractorsApi {
             }
         };
 
-        walk(res.data as RawCategoryNode[], []);
+        walk(tree, []);
         if (leaves.length === 0) {
             throw new Error('No approved leaf categories found in GET /v1/categories/categories/');
         }
@@ -135,17 +136,33 @@ export class ContractorsApi {
     }
 
     /**
-     * Picks N random distinct approved specializations (id + Ukrainian name) for API & Mobile UI tests.
+     * Picks N uniformly random distinct approved specializations (id + Ukrainian name).
      */
     async getRandomLeafCategories(count = 2): Promise<LeafCategory[]> {
         const leaves = await this.getLeafCategories();
-        const shuffled = [...leaves].sort(() => Math.random() - 0.5);
-        return shuffled.slice(0, Math.min(count, shuffled.length));
+        return faker.helpers.arrayElements(leaves, Math.min(count, leaves.length));
     }
 
     async getFirstLeafCategoryId(): Promise<string> {
         const leaves = await this.getLeafCategories({ excludeOtherGroup: false, onlyCleanNames: false });
         return leaves[0].id;
+    }
+
+    /**
+     * Returns real Level-0 (root group) and Level-1 (subgroup) category UUIDs for negative level-validation tests.
+     */
+    async getNonLeafCategoryIds(): Promise<{ level0Id: string; level1Id: string }> {
+        const res = await this.client.get<unknown>('/v1/categories/categories/');
+        if (!res.ok) {
+            throw new Error(`Failed to fetch categories from GET /v1/categories/categories/ (${res.status})`);
+        }
+        const tree = assertSchema(z.array(categoryNodeSchema), res.data, 'GET /v1/categories/categories/');
+        const level0 = tree.find((g) => Array.isArray(g.children) && g.children.length > 0);
+        const level1 = level0?.children?.[0];
+        if (!level0 || !level1) {
+            throw new Error('Could not find Level-0 and Level-1 category nodes in GET /v1/categories/categories/');
+        }
+        return { level0Id: level0.id, level1Id: level1.id };
     }
 
     /**
@@ -157,7 +174,7 @@ export class ContractorsApi {
     }> {
         const res = await this.client.post<unknown>('/v1/users/contractor/', payload);
         if (!res.ok) {
-            throw new Error(`POST /v1/users/contractor/ failed (${res.status}): ${JSON.stringify(res.data)}`);
+            throw new Error(`POST /v1/users/contractor/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return {
             status: res.status,
@@ -179,7 +196,7 @@ export class ContractorsApi {
         const headers = await this.crmAuth.getAuthHeader();
         const res = await this.client.post<unknown>('/v1/users/crm/contractors/', payload, { headers });
         if (!res.ok) {
-            throw new Error(`POST /v1/users/crm/contractors/ failed (${res.status}): ${JSON.stringify(res.data)}`);
+            throw new Error(`POST /v1/users/crm/contractors/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return {
             status: res.status,
@@ -206,13 +223,24 @@ export class ContractorsApi {
 
     /**
      * Idempotent helper for test pre-cleanup and teardown: deletes contractor by phone if present.
+     * Falls back to CRM search if check-phone returns exists=true without contractor_id.
      */
     async deleteByPhoneIfExists(phone: string): Promise<boolean> {
         const check = await this.checkPhone(phone);
-        if (!check.exists || !check.contractor_id) {
+        if (!check.exists) {
             return false;
         }
-        await this.deleteContractor(check.contractor_id);
+        let contractorId = check.contractor_id ?? null;
+        if (!contractorId) {
+            const digitsTail = phone.replace(/\D/g, '').slice(-9);
+            const search = await this.findByPhone(phone);
+            const matched = search.results.find((c) => c.phone.replace(/\D/g, '').includes(digitsTail));
+            contractorId = matched?.id ?? null;
+        }
+        if (!contractorId) {
+            throw new Error(`Contractor ${phone} exists according to check-phone, but ID could not be resolved`);
+        }
+        await this.deleteContractor(contractorId);
         return true;
     }
 }

@@ -13,7 +13,7 @@ function getRequiredApiUrl(): string {
     return apiUrl;
 }
 
-test.describe('Towork CRM Auth API (Positive) @smoke @regression', () => {
+test.describe('Towork CRM Auth API (Positive) @ds_crm_api @smoke @regression @positive @prod_safe @auth', () => {
     test('[API-AUTH-001] CRM Agent can authenticate and fetch orders matching Zod contract', async () => {
         const apiUrl = getRequiredApiUrl();
         const authApi = new ToworkAuthApi(apiUrl);

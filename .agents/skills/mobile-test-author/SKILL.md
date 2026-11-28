@@ -12,23 +12,34 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
 2. Read the generated `dumps/<app>-<screen>-*.xml` and view the matching `.png` screenshot.
 3. Extract stable locators strictly following `.agents/rules/mobile-aqa.md` priority (`~accessibilityId` → `-ios predicate string` → `-ios class chain`; avoid XPath).
 
-## Phase 2 — Implement Screen Objects
-1. Place Screen Objects in `DS/screens/<Name>Screen.ts` or `DSB/screens/<Name>Screen.ts`, extending `BaseScreen`.
+## Phase 2 — Implement Screen Objects (Anti-Flake XCUITest Rules)
+1. Place Screen Objects in `tests/mobile/ds/screens/<Name>Screen.ts` or `tests/mobile/dsb/screens/<Name>Screen.ts`, extending `BaseScreen`.
 2. Expose intention-revealing methods wrapped in `allure.step(...)`.
+3. **NEVER run concurrent `Promise.all` WDA calls (`isDisplayed`, `waitForDisplayed`)** on a single-threaded Appium iOS session — execute checks sequentially with short timeouts to prevent WDA HTTP queue contention and intermittent timeouts.
+4. **Dynamic NSPredicate safety**: ALWAYS escape double quotes in interpolated text, prefer exact `label == "${escaped}"` on leaf element types (`XCUIElementTypeStaticText`, `XCUIElementTypeButton`, `XCUIElementTypeCell`) rather than broad `type != "XCUIElementTypeTextField" AND label CONTAINS ...` which can match selected chips or superset names.
+5. **No silent fallbacks**: If a picker trigger or button is not found, throw a clear, descriptive `Error` instead of falling through to a misleading timeout on a later element. Wait for picker settle/dismiss between multi-select loop iterations.
+6. **Coordinates as last resort only**: Always check native Accessibility IDs (`~Назад`, `~Back`, `~Скасувати`) before falling back to viewport-relative coordinates, and guard coordinate taps so they cannot hit the wrong screen.
 
 ## Phase 3 — Write Real Engineering Tests (Never Just Click-Throughs)
 1. Place specs strictly inside feature subfolders and **separate positive and negative specs into distinct files**:
-   - Positive: `DS/specs/<feature>/<scenario>.positive.spec.ts`
-   - Negative / Boundary: `DS/specs/<feature>/<scenario>.negative.spec.ts`
-2. Always import via path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`) — NEVER `../../` or `../../../`.
-3. Every test title MUST start with a unique ID `[DS-FEATURE-001]` / `[DSB-FEATURE-001]` and carry tags (`@smoke`, `@regression`, `@negative`, `@boundary`).
-3. **Real Assertions & Coverage**:
-   - **Data Integrity (UI ↔ Backend)**: cross-check what is entered/displayed on iPhone against the real Towork Backend API (`shared/api/admin/*`) whenever applicable.
-   - **Positive + Negative + Boundary**: test both happy paths and invalid/boundary inputs (e.g. incomplete phone, wrong OTP, empty fields).
-   - **Mobile Lifecycle & Interruptions**: verify state survives `sendToBackgroundAndResume()` (`shared/helpers/deviceState.ts`) and cold `relaunchApp()` (`shared/helpers/appLifecycle.ts`).
+   - Positive: `tests/mobile/ds/specs/<feature>/<scenario>.positive.spec.ts`
+   - Negative / Boundary: `tests/mobile/ds/specs/<feature>/<scenario>.negative.spec.ts`
+2. Always import via path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`) — NEVER `../` or `../../`.
+3. Every test title MUST start with a unique ID `[DS-FEATURE-001]` / `[DSB-FEATURE-001]` and carry valid 3-axis tags (enforced by `npm run registry:check`):
+   - **Product (required):** `@ds` or `@dsb`
+   - **Suite level (required):** `@smoke` / `@regression`
+   - **Env safety (required):** `@prod_safe` or `@mutating`
+   - **Type & Feature:** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
+   - NEVER hardcode Bundle IDs, URLs, phones, or OTPs — always use `requireMobileEnv()` / `getEnv()` so every test runs on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=@ds,@smoke`.
+4. **Real Assertions, Sync & Cleanup**:
+   - **Data Integrity (UI ↔ Backend) with `pollUntil()`**: ALWAYS wrap Mobile UI → Backend cross-checks in `pollUntil()` (`@shared/helpers/polling.js`) — NEVER do a single unretried API call right after UI submission.
+   - **Fail-fast required env**: NEVER silently skip mandatory CRM pre-cleanup, verification, or teardown with `if (env.ADMIN_API_URL)` — fail fast if `ADMIN_API_URL` is missing.
+   - **Assert all persisted fields**: verify name, city, and specializations/categories persisted in backend, not just `exists === true`.
+   - **CleanupRegistry everywhere**: attach `CleanupRegistry` in `afterEach` for BOTH positive and negative mobile specs that touch test accounts, plus pre-cleanup in `beforeEach`.
+   - **Mobile Lifecycle & Interruptions**: verify state survives `sendToBackgroundAndResume()` (`@shared/helpers/deviceState.js`) and cold `relaunchApp()` (`@shared/helpers/appLifecycle.js`).
    - **Zero `driver.pause()`** and zero raw selectors in specs.
 
 ## Phase 4 — Verify on Real iPhone & Sync Registry
-1. Run `npm run registry:sync && npm run lint && npm run typecheck && npm run registry:check`.
-2. Execute the spec on the connected iPhone: `npx wdio run ./config/wdio.ds.conf.ts --spec ./DS/specs/<feature>/<file>.spec.ts`.
+1. Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check`.
+2. Execute the spec on the connected iPhone: `npx wdio run ./config/wdio.ds.conf.ts --spec ./tests/mobile/ds/specs/<feature>/<file>.spec.ts`.
 3. On failure, activate `systematic-debugging` and inspect Allure attachments (screenshot, XML, video) + `logs/wdio-appium.log`.

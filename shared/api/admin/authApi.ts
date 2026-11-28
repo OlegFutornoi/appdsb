@@ -1,12 +1,13 @@
 import { getEnv } from '@config/env.js';
-import { AuthManager } from '../authManager.js';
-import { HttpClient, type HttpLogHook } from '../httpClient.js';
+import { AuthManager } from '@shared/api/authManager.js';
+import { HttpClient, type HttpLogHook } from '@shared/api/httpClient.js';
 import {
     assertSchema,
     contractorProfileSchema,
     crmLoginResponseSchema,
     otpVerifyResponseSchema,
-} from '../schemas/core.schema.js';
+} from '@shared/api/schemas/core.schema.js';
+import { pollUntil } from '@shared/helpers/polling.js';
 import type { z } from 'zod';
 
 export type LoginResponse = z.infer<typeof crmLoginResponseSchema>;
@@ -40,23 +41,42 @@ export class ToworkAuthApi {
         phone: string,
         otp: string
     ): Promise<{ status: number; token: string; raw: z.infer<typeof otpVerifyResponseSchema> }> {
-        const reqRes = await this.client.post<unknown>('/v1/users/contractor/otp/request/', {
-            phone,
-            device_type: 'ios',
-        });
-        // Parallel workers sharing a test phone may hit OTP rate-limit (429) because an OTP was just requested;
-        // proceed directly to /otp/verify/ in that case.
-        if (!reqRes.ok && reqRes.status !== 429) {
-            throw new Error(`Contractor OTP request failed (${reqRes.status}) for ${phone}`);
-        }
+        // Wrap request + verify together in pollUntil so parallel workers sharing a test phone
+        // recover cleanly from both OTP rate-limit (429) and single-use OTP consumption races (400).
+        return pollUntil(
+            async () => {
+                const reqRes = await this.client.post<unknown>('/v1/users/contractor/otp/request/', {
+                    phone,
+                    device_type: 'ios',
+                });
+                if (reqRes.status === 429) {
+                    return null;
+                }
+                if (!reqRes.ok) {
+                    throw new Error(`Contractor OTP request failed (${reqRes.status}) for ${phone}`);
+                }
 
-        const verifyRes = await this.client.post<unknown>('/v1/users/contractor/otp/verify/', { phone, otp });
-        if (!verifyRes.ok) {
-            throw new Error(`Contractor OTP verify failed (${verifyRes.status}) for ${phone}`);
-        }
-        const parsed = assertSchema(otpVerifyResponseSchema, verifyRes.data, 'POST /v1/users/contractor/otp/verify/');
-        const token = (parsed.access || parsed.token || parsed.access_token) as string;
-        return { status: verifyRes.status, token, raw: parsed };
+                const verifyRes = await this.client.post<unknown>('/v1/users/contractor/otp/verify/', { phone, otp });
+                if (verifyRes.status === 400) {
+                    return null;
+                }
+                if (!verifyRes.ok) {
+                    throw new Error(`Contractor OTP verify failed (${verifyRes.status}) for ${phone}`);
+                }
+                const parsed = assertSchema(
+                    otpVerifyResponseSchema,
+                    verifyRes.data,
+                    'POST /v1/users/contractor/otp/verify/'
+                );
+                const token = (parsed.access || parsed.token || parsed.access_token) as string;
+                return { status: verifyRes.status, token, raw: parsed };
+            },
+            {
+                timeoutMs: 25000,
+                intervalMs: 2000,
+                description: `Contractor OTP login for ${phone}`,
+            }
+        );
     }
 
     async getContractorProfile(token: string): Promise<ContractorProfile> {

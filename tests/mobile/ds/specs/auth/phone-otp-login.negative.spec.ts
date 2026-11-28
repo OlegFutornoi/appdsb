@@ -6,7 +6,7 @@ import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 
-describe('До Справи (DS) — Authentication (Negative & Boundary) @regression @negative @boundary', () => {
+describe('До Справи (DS) — Authentication (Negative & Boundary) @ds @regression @negative @boundary @prod_safe @auth', () => {
     const homeScreen = new HomeScreen();
     const loginModal = new LoginModalScreen();
     const profileScreen = new ProfileScreen();

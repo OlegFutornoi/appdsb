@@ -1,18 +1,28 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 21,
+        "totalTests": 23,
         "byDomain": {
-            "API": 15,
+            "API": 17,
             "DS": 5,
             "DSB": 1
         },
         "byTag": {
+            "@ds_crm_api": 17,
             "@smoke": 6,
-            "@regression": 19,
-            "@negative": 15,
-            "@boundary": 8,
-            "@security": 7
+            "@regression": 21,
+            "@positive": 7,
+            "@prod_safe": 7,
+            "@auth": 8,
+            "@negative": 16,
+            "@boundary": 10,
+            "@mutating": 16,
+            "@registration": 13,
+            "@ds_api": 12,
+            "@security": 7,
+            "@ds": 5,
+            "@launch": 2,
+            "@dsb": 1
         }
     },
     "tests": [
@@ -24,8 +34,12 @@
             "suite": "Towork CRM Auth API (Positive)",
             "title": "CRM Agent can authenticate and fetch orders matching Zod contract",
             "tags": [
+                "@ds_crm_api",
                 "@smoke",
-                "@regression"
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/auth/crm-auth.positive.api.spec.ts",
@@ -39,8 +53,11 @@
             "suite": "Towork CRM Auth API (Negative & Boundary)",
             "title": "Rejects invalid CRM credentials with 400/401",
             "tags": [
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
+                "@prod_safe",
+                "@auth",
                 "@smoke"
             ],
             "severity": "normal",
@@ -55,8 +72,11 @@
             "suite": "Towork CRM Auth API (Negative & Boundary)",
             "title": "Rejects empty and malformed login payloads",
             "tags": [
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
+                "@prod_safe",
+                "@auth",
                 "@boundary"
             ],
             "severity": "normal",
@@ -71,11 +91,15 @@
             "suite": "Contractor Registration API (Positive)",
             "title": "Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up",
             "tags": [
-                "@regression"
+                "@ds_crm_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 22
+            "line": 37
         },
         {
             "id": "API-REG-002",
@@ -83,15 +107,19 @@
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
-            "title": "Rejects self-registration when required fields are missing or empty",
+            "title": "Rejects self-registration with 400 when required fields are missing or empty",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 16
+            "line": 27
         },
         {
             "id": "API-REG-003",
@@ -99,15 +127,19 @@
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
-            "title": "Rejects boundary phone formats, oversized name (>250), and invalid category UUIDs",
+            "title": "Rejects boundary phone formats, oversized name (>250), oversized city (>100), and invalid category UUIDs",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 35
+            "line": 57
         },
         {
             "id": "API-REG-004",
@@ -115,15 +147,19 @@
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
-            "title": "Rejects duplicate phone registration for already existing Contractor 1",
+            "title": "Rejects duplicate phone registration for already existing Contractor 1 with 400/409",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 95
+            "line": 146
         },
         {
             "id": "API-REG-005",
@@ -133,13 +169,17 @@
             "suite": "Contractor Registration API (Negative & Boundary)",
             "title": "Rejects null, literal \"undefined\"/\"null\", type confusion, whitespace-only, and invalid enum payloads on self-registration",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 111
+            "line": 163
         },
         {
             "id": "API-REG-006",
@@ -149,13 +189,56 @@
             "suite": "Contractor Registration API (Negative & Boundary)",
             "title": "Rejects null, literal \"undefined\", type confusion, and boundary payloads on CRM contractor create",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 208
+            "line": 274
+        },
+        {
+            "id": "API-REG-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Positive)",
+            "title": "Boundary (Max Collection): Creates contractor with ALL approved specializations, verifies persistence, and cleans up",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@registration",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
+            "line": 97
+        },
+        {
+            "id": "API-REG-008",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects non-leaf Level-0 (group) and Level-1 (subgroup) category UUIDs on contractor registration",
+            "tags": [
+                "@ds_api",
+                "@ds_crm_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@registration"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 341
         },
         {
             "id": "API-SEC-001",
@@ -165,9 +248,13 @@
             "suite": "Towork API Security & Boundary Audit",
             "title": "Protected CRM and Contractor endpoints reject unauthenticated requests with 401",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
-                "@negative"
+                "@negative",
+                "@mutating",
+                "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/security/auth-security.negative.api.spec.ts",
@@ -181,9 +268,13 @@
             "suite": "Towork API Security & Boundary Audit",
             "title": "BFLA: Contractor JWT cannot access CRM Agent or CRM Contractor endpoints",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
-                "@negative"
+                "@negative",
+                "@mutating",
+                "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/security/auth-security.negative.api.spec.ts",
@@ -197,9 +288,13 @@
             "suite": "Towork API Security & Boundary Audit",
             "title": "Login and OTP endpoints resist SQLi, XSS, oversized, and boundary inputs without 500 or stack leaks",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
                 "@negative",
+                "@mutating",
+                "@auth",
                 "@boundary"
             ],
             "severity": "normal",
@@ -212,15 +307,19 @@
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
-            "title": "OTP Bypass Check: Direct POST /v1/users/contractor/ without OTP verification MUST be rejected",
+            "title": "OTP Bypass & Mass Assignment Check: Direct POST /v1/users/contractor/ without OTP verification MUST be rejected",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
-                "@negative"
+                "@negative",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/security/registration-security.negative.api.spec.ts",
-            "line": 26
+            "line": 36
         },
         {
             "id": "API-SEC-005",
@@ -228,15 +327,19 @@
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
-            "title": "BFLA: Contractor JWT cannot create or delete contractors via CRM endpoints",
+            "title": "BFLA & Unauthenticated Access: CRM contractor endpoints reject anonymous requests and Contractor JWT",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
-                "@negative"
+                "@negative",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/security/registration-security.negative.api.spec.ts",
-            "line": 47
+            "line": 63
         },
         {
             "id": "API-SEC-006",
@@ -244,15 +347,19 @@
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
-            "title": "Registration endpoint resists SQLi, XSS, and oversized fuzz payloads without 5xx or stack leaks",
+            "title": "Registration endpoint rejects SQLi, XSS, and oversized fuzz payloads with 4xx without 5xx or stack leaks",
             "tags": [
+                "@ds_api",
+                "@ds_crm_api",
                 "@security",
                 "@regression",
-                "@negative"
+                "@negative",
+                "@mutating",
+                "@registration"
             ],
             "severity": "normal",
             "file": "tests/api/security/registration-security.negative.api.spec.ts",
-            "line": 74
+            "line": 115
         },
         {
             "id": "DS-AUTH-001",
@@ -262,8 +369,12 @@
             "suite": "До Справи (DS) — Authentication (Positive)",
             "title": "should log in with phone + OTP, match backend profile, and preserve session across background/relaunch",
             "tags": [
+                "@ds",
                 "@smoke",
-                "@regression"
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@auth"
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
@@ -277,9 +388,12 @@
             "suite": "До Справи (DS) — Authentication (Negative & Boundary)",
             "title": "should block progression to OTP when phone number is incomplete (8 digits)",
             "tags": [
+                "@ds",
                 "@regression",
                 "@negative",
-                "@boundary"
+                "@boundary",
+                "@prod_safe",
+                "@auth"
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
@@ -293,12 +407,16 @@
             "suite": "До Справи (DS) — Contractor Registration (Positive)",
             "title": "should register Contractor 2 via mobile UI with generated data, verify in CRM, and clean up",
             "tags": [
+                "@ds",
                 "@smoke",
-                "@regression"
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@registration"
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 46
+            "line": 44
         },
         {
             "id": "DS-REG-002",
@@ -308,13 +426,16 @@
             "suite": "До Справи (DS) — Contractor Registration (Negative & Security)",
             "title": "should show all required field errors on empty submit and prevent registration bypass on relaunch",
             "tags": [
+                "@ds",
                 "@regression",
                 "@negative",
-                "@security"
+                "@security",
+                "@mutating",
+                "@registration"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
-            "line": 39
+            "line": 42
         },
         {
             "id": "DS-SMOKE-001",
@@ -324,11 +445,15 @@
             "suite": "До Справи (DS) — App Launch",
             "title": "should launch the TestFlight app and render UI hierarchy",
             "tags": [
-                "@smoke"
+                "@ds",
+                "@smoke",
+                "@positive",
+                "@prod_safe",
+                "@launch"
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/smoke/app-launch.spec.ts",
-            "line": 5
+            "line": 6
         },
         {
             "id": "DSB-SMOKE-001",
@@ -338,11 +463,15 @@
             "suite": "До Справи Бізнес (DSB) — App Launch",
             "title": "should launch the TestFlight app and render UI hierarchy",
             "tags": [
-                "@smoke"
+                "@dsb",
+                "@smoke",
+                "@positive",
+                "@prod_safe",
+                "@launch"
             ],
             "severity": "blocker",
             "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
-            "line": 5
+            "line": 6
         }
     ]
 }

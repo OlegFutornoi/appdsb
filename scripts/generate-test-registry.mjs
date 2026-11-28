@@ -6,6 +6,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const checkMode = process.argv.includes('--check');
 
+const PRODUCT_TAGS = new Set([
+    '@ds',
+    '@dsb',
+    '@ds_crm',
+    '@ds_hr',
+    '@dsb_crm',
+    '@dsb_hr',
+    '@ds_api',
+    '@dsb_api',
+    '@ds_crm_api',
+    '@ds_hr_api',
+    '@dsb_crm_api',
+    '@dsb_hr_api',
+]);
+const LEVEL_TAGS = new Set(['@smoke', '@regression']);
+const TYPE_TAGS = new Set(['@positive', '@negative', '@boundary', '@security']);
+const SAFETY_TAGS = new Set(['@prod_safe', '@mutating']);
+const FEATURE_TAGS = new Set(['@auth', '@registration', '@orders', '@profile', '@launch']);
+const ALLOWED_TAGS = new Set([...PRODUCT_TAGS, ...LEVEL_TAGS, ...TYPE_TAGS, ...SAFETY_TAGS, ...FEATURE_TAGS]);
+
 const SPEC_ROOTS = [
     { dir: 'tests/mobile/ds/specs', domain: 'DS', runner: 'wdio-ios' },
     { dir: 'tests/mobile/dsb/specs', domain: 'DSB', runner: 'wdio-ios' },
@@ -92,6 +112,24 @@ function parseSpecFile(absPath, specRoot) {
                 violations.push(
                     `Missing Test Case ID (expected "[PREFIX-FEATURE-001] ...") at ${relFromRoot}:${i + 1}`
                 );
+            }
+
+            // Validate strict Tag Taxonomy
+            for (const tag of tags) {
+                if (!ALLOWED_TAGS.has(tag)) {
+                    violations.push(`Unknown tag "${tag}" at ${relFromRoot}:${i + 1}`);
+                }
+            }
+            if (!tags.some((t) => PRODUCT_TAGS.has(t))) {
+                violations.push(
+                    `Missing product/layer tag (e.g. @ds, @dsb, @ds_api, @ds_crm_api, @ds_crm, @ds_hr) at ${relFromRoot}:${i + 1}`
+                );
+            }
+            if (!tags.some((t) => LEVEL_TAGS.has(t))) {
+                violations.push(`Missing suite level tag (@smoke or @regression) at ${relFromRoot}:${i + 1}`);
+            }
+            if (!tags.some((t) => SAFETY_TAGS.has(t))) {
+                violations.push(`Missing env safety tag (@prod_safe or @mutating) at ${relFromRoot}:${i + 1}`);
             }
 
             cases.push({

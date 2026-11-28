@@ -11,7 +11,7 @@ function getRequiredApiUrl(): string {
     return apiUrl;
 }
 
-test.describe('Towork CRM Auth API (Negative & Boundary) @regression @negative', () => {
+test.describe('Towork CRM Auth API (Negative & Boundary) @ds_crm_api @regression @negative @prod_safe @auth', () => {
     test('[API-AUTH-002] Rejects invalid CRM credentials with 400/401 @smoke', async () => {
         const client = new HttpClient(getRequiredApiUrl());
         const res = await client.post<Record<string, unknown>>('/v1/users/login/', {

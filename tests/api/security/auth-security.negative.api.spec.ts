@@ -24,7 +24,7 @@ function getRequiredContractorCreds(): { phone: string; otp: string } {
     return { phone: env.DS_CONTRACTOR_PHONE, otp: env.DS_CONTRACTOR_OTP };
 }
 
-test.describe('Towork API Security & Boundary Audit @security @regression @negative', () => {
+test.describe('Towork API Security & Boundary Audit @ds_api @ds_crm_api @security @regression @negative @mutating @auth', () => {
     test('[API-SEC-001] Protected CRM and Contractor endpoints reject unauthenticated requests with 401', async () => {
         const client = new HttpClient(getRequiredApiUrl());
         const protectedEndpoints = [

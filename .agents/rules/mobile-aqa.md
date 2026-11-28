@@ -22,7 +22,13 @@ All tests live under a single unified root **`tests/`**:
 - **Strict Feature Folder Structure**: NEVER place `*.spec.ts` files directly in the root of `specs/` or `tests/api/`. Always group them into feature subfolders (e.g. `tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts`).
 - **Separate Positive & Negative Specs**: Always keep positive scenarios (`*.positive.*.spec.ts`) and negative/boundary scenarios (`*.negative.*.spec.ts`) in separate spec files within each feature folder.
 - **Zero Deep Relative Imports (`../../`)**: NEVER use multi-level relative imports like `../../` or `../../../`. ALWAYS use TypeScript path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`). Enforced by ESLint `no-restricted-imports` and `npm run imports:check` in Husky.
-- **Mandatory Test Case IDs & Registry**: Every `it(...)` / `test(...)` title MUST start with a unique ID `[PREFIX-FEATURE-NNN]` (e.g. `[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) and include tags (`@smoke`, `@regression`, `@negative`). After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced (enforced by `npm run registry:check` in Husky).
+- **Mandatory Test Case IDs, Strict Tag Taxonomy & Registry**: Every `it(...)` / `test(...)` title MUST start with a unique ID `[PREFIX-FEATURE-NNN]` (e.g. `[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) and carry valid tags from the 3 mandatory axes (enforced by `npm run registry:check` in Husky):
+  - **Product / Layer (required):** `@ds`, `@dsb`, `@ds_crm`, `@ds_hr`, `@dsb_crm`, `@dsb_hr`, `@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api`
+  - **Suite Level (required):** `@smoke`, `@regression`
+  - **Env Safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes; auto-blocked on `TEST_ENV=prod`)
+  - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
+  - After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced.
+- **Multi-Environment Portability**: NEVER hardcode URLs, Bundle IDs, phones, OTPs, or credentials in tests — always read from `getEnv()` / `requireMobileEnv()` so any test runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 
 ## 2. iOS XCUITest Locator Priority (Strict)
 1. **Accessibility ID**: `~myElementId`

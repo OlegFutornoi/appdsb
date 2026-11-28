@@ -8,7 +8,7 @@ import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { sendToBackgroundAndResume } from '@shared/helpers/deviceState.js';
 
-describe('До Справи (DS) — Authentication (Positive) @smoke @regression', () => {
+describe('До Справи (DS) — Authentication (Positive) @ds @smoke @regression @positive @prod_safe @auth', () => {
     const homeScreen = new HomeScreen();
     const loginModal = new LoginModalScreen();
     const profileScreen = new ProfileScreen();

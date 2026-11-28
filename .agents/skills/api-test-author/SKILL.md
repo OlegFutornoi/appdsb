@@ -9,21 +9,38 @@ Use this skill whenever building or updating backend API clients, contract schem
 
 ## 1. Architecture & Location
 - **API Knowledge Base**: ALWAYS check `docs/api/ds-api-overview.md`, `docs/api/ds-api-key-contracts.md`, or run `npm run api:lookup -- <keyword>` before writing any endpoint call — never guess paths or request payloads!
-- **Zod Schemas**: `shared/api/schemas/<domain>.schema.ts` using `assertSchema()` (Zod v4 `z.looseObject(...)`).
-- **Controllers**: `shared/api/admin/<domain>Api.ts` — reusable by `DS/`, `DSB/`, `e2e/`, and `admin/`.
+- **Zod Schemas**: `shared/api/schemas/<domain>.schema.ts` using `assertSchema()` (Zod v4 `z.looseObject(...)`). Use `z.lazy(...)` for recursive trees (e.g. categories). NEVER bypass Zod with raw `res.data as SomeType` casts.
+- **Controllers**: `shared/api/admin/<domain>Api.ts` — reusable across `tests/mobile/ds/`, `tests/mobile/dsb/`, `tests/web/`, and `tests/api/`.
 - **HTTP Client & Auth**: always build on `HttpClient` (`@shared/api/httpClient.js`) and `AuthManager` (`@shared/api/authManager.js`).
-- **Standalone API & Security Tests**: `admin/specs/<feature>/<name>.api.spec.ts` (executed via `npm run test:admin:api`).
+- **Standalone API & Security Tests**: `tests/api/<feature>/*.{positive,negative}.api.spec.ts` (executed via `npm run test:api`).
+- **Imports**: ALWAYS use path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`) — NEVER `../` or `../../`.
+- **Mandatory 3-Axis Tagging & Multi-Env Portability**: Every test MUST carry a Product/Layer tag (`@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api`), Suite level (`@smoke`/`@regression`), and Env safety (`@prod_safe`/`@mutating`), and read all URLs/credentials/phones from `getEnv()` so it runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 
-## 2. Mandatory Test Design Standards (Never Shallow Happy-Path Only)
+## 2. Mandatory Test Design Standards (Zero False-Positives)
 For every endpoint / feature, cover ALL four dimensions:
-1. **Positive + Strict Contract Validation**: verify HTTP status, exact business fields (what we sent matches what backend persisted/returned), and validate the full response shape with `assertSchema(...)`.
-2. **Negative & Boundary Value Analysis (BVA)**: use `shared/helpers/testDataGenerators.ts` for empty, missing required fields, too-short/too-long boundaries, malformed formats, non-existent IDs (`404`), invalid credentials (`400/401`).
+
+1. **Positive + Strict Contract & Business Persistence Validation**:
+   - Verify HTTP status (`200`/`201`) and validate the full response shape via `assertSchema(...)`.
+   - Assert **every** submitted business field actually persisted (e.g. `first_name`, `last_name`, `city_desired`, `categories`), not just `exists === true`.
+   - Add `test.describe.configure({ mode: 'serial' })` when a spec mutates a shared test account.
+2. **Negative & Boundary Value Analysis (BVA) — No Auth-Middleware False Positives**:
+   - Validation/boundary/duplicate tests MUST expect `[400, 422]` (or `[400, 409]` for duplicates) — **NEVER** accept `401`/`403` in validation tests (otherwise an auth-middleware rejection makes the test pass without ever running serializer validation!).
+   - Assert expected validation error keys or message patterns in `res.data` (e.g. `expect(res.data).toHaveProperty('categories')`).
+   - Always test the full **Boundary Value Analysis (BVA) Matrix**:
+     - **Scalars / Strings**: missing (`{}`), empty (`""`), `null`, literal `"undefined"` / `"null"` / `"NaN"`, whitespace-only & zero-width (`"\u200B"`), `min-1`, `min`, `max`, `max+1`, invalid enums, malformed/non-existent UUIDs, type confusion (number/boolean/object/array mismatches).
+     - **Collections / Multi-selects** (e.g. `categories`, `roles`, `skills`, `items`): `0` items (`[]`), `1` item (min valid), multiple items (typical), **ALL available items (full max collection — e.g. every approved specialization from catalog)**, duplicate IDs (`[id, id]`), and `null`/wrong-type elements inside the array (`[null, 123]`).
 3. **OWASP API Security Probes** (load `.agents/skills/api-security-testing/SKILL.md` for deeper audits):
-   - Unauthenticated access to protected endpoints MUST return `401`.
-   - **BFLA (Cross-role authorization)**: lower-privilege role (e.g. Contractor) MUST get `403/401` on CRM/Admin/Supervisor endpoints.
+   - **Unauthenticated access** to every protected endpoint MUST return `401`.
+   - **BFLA (Cross-role authorization)**: lower-privilege role (e.g. Contractor JWT) MUST get `401`/`403` on CRM/Admin/Supervisor endpoints (including `POST`, `DELETE`, and lookup endpoints like `check-phone`).
    - **BOLA / IDOR**: User A MUST NOT read/modify User B's resources.
-   - **Fuzzing & Info Disclosure**: SQLi/XSS/oversized/null-byte inputs MUST return `4xx` (never `500`) and pass `assertNoServerInfoLeak(res.data)`.
-4. **Cleanup & Async Sync**: register every created entity in `CleanupRegistry` (`afterEach`) and use `pollUntil()` for async backend state changes.
+   - **Mass Assignment (OWASP API3:2023)**: send privileged fields (`is_staff: true`, `is_superuser: true`, `role: 'admin'`, `status: 'approved'`) and verify they are rejected or never persisted.
+   - **Fuzzing & Info Disclosure**: SQLi/XSS/oversized/null-byte probes MUST assert **BOTH** `res.status >= 400` AND `res.status < 500` (never `< 500` alone — a `200`/`201` on SQLi/XSS is a critical failure!) and pass `assertNoServerInfoLeak(res.data)`.
+4. **Cleanup, Secret Hygiene & Determinism**:
+   - Register every created entity in `CleanupRegistry` (`afterEach`) — including safety-net cleanup in negative/security specs if a regression returns `res.ok`.
+   - In `deleteByPhoneIfExists` / cleanup helpers, fall back to search if `contractor_id` is null when `exists === true`.
+   - **NEVER** interpolate raw `JSON.stringify(res.data)` into thrown `Error` messages — always wrap with `maskSensitive(res.data)` and truncate (`.slice(0, 500)`).
+   - **NEVER** use biased `.sort(() => Math.random() - 0.5)` — use `faker.helpers.arrayElements(...)` or Fisher-Yates.
+   - Use `pollUntil()` (`@shared/helpers/polling.js`) for async backend state changes.
 
 ## 3. Verification
-Run `npm run registry:sync && npm run lint && npm run typecheck && npm run registry:check && npm run test:admin:api` before finishing.
+Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check && npm run test:api` before finishing.

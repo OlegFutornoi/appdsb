@@ -2,6 +2,10 @@ import allure from '@wdio/allure-reporter';
 import { $, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
+function escapePredicateValue(value: string): string {
+    return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
 export class RegistrationScreen extends BaseScreen {
     private get titleSelector(): string {
         return this.byAccessibilityId('Додайте кілька даних');
@@ -35,6 +39,10 @@ export class RegistrationScreen extends BaseScreen {
         return this.byAccessibilityId('Done');
     }
 
+    private get nativeBackButtonSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND (label == "Back" OR label == "Назад")');
+    }
+
     private get nameErrorSelector(): string {
         return this.byAccessibilityId("Введіть ім'я та прізвище");
     }
@@ -45,6 +53,18 @@ export class RegistrationScreen extends BaseScreen {
 
     private get specializationErrorSelector(): string {
         return this.byAccessibilityId('Оберіть спеціалізацію');
+    }
+
+    private async tapPickerBack(): Promise<void> {
+        if (await this.isDisplayed(this.nativeBackButtonSelector, 1000)) {
+            await this.tap(this.nativeBackButtonSelector);
+            return;
+        }
+        const rect = await driver.getWindowRect();
+        await driver.execute('mobile: tap', {
+            x: Math.round(rect.width * 0.077),
+            y: Math.round(rect.height * 0.095),
+        });
     }
 
     async waitForLoaded(timeout = 15000): Promise<void> {
@@ -62,10 +82,7 @@ export class RegistrationScreen extends BaseScreen {
                 y: Math.round(rect.height * 0.718),
             });
             await this.waitForDisplayed(this.citySearchInputSelector, 10000);
-            await driver.execute('mobile: tap', {
-                x: Math.round(rect.width * 0.077),
-                y: Math.round(rect.height * 0.095),
-            });
+            await this.tapPickerBack();
 
             await this.waitForDisplayed(this.titleSelector, timeout);
             await this.dismissFormKeyboard();
@@ -116,14 +133,14 @@ export class RegistrationScreen extends BaseScreen {
             await this.waitForDisplayed(suggestion, 10000);
             await this.tap(suggestion);
 
-            // Selecting a city may either return to the Registration form or auto-advance to Specialization picker
+            // Selecting a city either returns to the Registration form or auto-advances to Specialization picker.
+            // Check sequentially to avoid concurrent WDA requests on single-threaded iOS sessions.
             await driver.waitUntil(
                 async () => {
-                    const [onForm, onSpecPicker] = await Promise.all([
-                        this.isDisplayed(this.titleSelector, 500),
-                        this.isDisplayed(this.specializationSearchInputSelector, 500),
-                    ]);
-                    return onForm || onSpecPicker;
+                    if (await this.isDisplayed(this.specializationSearchInputSelector, 600)) {
+                        return true;
+                    }
+                    return this.isDisplayed(this.titleSelector, 600);
                 },
                 {
                     timeout: 10000,
@@ -147,15 +164,17 @@ export class RegistrationScreen extends BaseScreen {
                     if (await this.isDisplayed(this.specializationFieldSelector, 2000)) {
                         await this.tap(this.specializationFieldSelector);
                     } else {
-                        // When >=1 specialization is already selected, placeholder changes; tap below "Ким хочете працювати?"
                         const specSection = this.byPredicate('label CONTAINS "Ким хочете працювати"');
-                        if (await this.isDisplayed(specSection, 2000)) {
-                            const rect = await driver.getElementRect(await $(specSection).elementId);
-                            await driver.execute('mobile: tap', {
-                                x: rect.x + Math.round(rect.width / 2),
-                                y: rect.y + rect.height + 35,
-                            });
+                        if (!(await this.isDisplayed(specSection, 2000))) {
+                            throw new Error(
+                                `Specialization picker trigger not found on Registration form before selecting "${name}"`
+                            );
                         }
+                        const rect = await driver.getElementRect(await $(specSection).elementId);
+                        await driver.execute('mobile: tap', {
+                            x: rect.x + Math.round(rect.width / 2),
+                            y: rect.y + rect.height + 35,
+                        });
                     }
                 }
 
@@ -164,9 +183,33 @@ export class RegistrationScreen extends BaseScreen {
                 await searchInput.clearValue();
                 await searchInput.setValue(name);
 
-                const suggestion = this.byPredicate(`type != "XCUIElementTypeTextField" AND label CONTAINS "${name}"`);
-                await this.waitForDisplayed(suggestion, 10000);
-                await this.tap(suggestion);
+                const escaped = escapePredicateValue(name);
+                const exactSuggestion = this.byPredicate(
+                    `(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeCell") AND label == "${escaped}"`
+                );
+                const containsFallback = this.byPredicate(
+                    `(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeCell") AND label CONTAINS "${escaped}"`
+                );
+
+                if (await this.isDisplayed(exactSuggestion, 5000)) {
+                    await this.tap(exactSuggestion);
+                } else {
+                    await this.waitForDisplayed(containsFallback, 5000);
+                    await this.tap(containsFallback);
+                }
+
+                // Wait for picker to settle (either return to Registration form or clear suggestion list)
+                await driver
+                    .waitUntil(
+                        async () => {
+                            if (await this.isDisplayed(this.titleSelector, 500)) {
+                                return true;
+                            }
+                            return this.isDisplayed(this.specializationSearchInputSelector, 500);
+                        },
+                        { timeout: 5000, interval: 300 }
+                    )
+                    .catch(() => undefined);
             }
 
             // Return to Registration form if the specialization picker stayed open (multi-select mode)
@@ -177,11 +220,7 @@ export class RegistrationScreen extends BaseScreen {
                 if (await this.isDisplayed(confirmPicker, 1500)) {
                     await this.tap(confirmPicker);
                 } else {
-                    const rect = await driver.getWindowRect();
-                    await driver.execute('mobile: tap', {
-                        x: Math.round(rect.width * 0.077),
-                        y: Math.round(rect.height * 0.095),
-                    });
+                    await this.tapPickerBack();
                 }
             }
 
@@ -205,11 +244,10 @@ export class RegistrationScreen extends BaseScreen {
         cityError: boolean;
         specializationError: boolean;
     }> {
-        const [nameError, cityError, specializationError] = await Promise.all([
-            this.isDisplayed(this.nameErrorSelector, 2500),
-            this.isDisplayed(this.cityErrorSelector, 2500),
-            this.isDisplayed(this.specializationErrorSelector, 2500),
-        ]);
+        // Check sequentially to prevent concurrent WDA HTTP contention on single-threaded iOS sessions
+        const nameError = await this.isDisplayed(this.nameErrorSelector, 2500);
+        const cityError = await this.isDisplayed(this.cityErrorSelector, 2500);
+        const specializationError = await this.isDisplayed(this.specializationErrorSelector, 2500);
         return { nameError, cityError, specializationError };
     }
 }

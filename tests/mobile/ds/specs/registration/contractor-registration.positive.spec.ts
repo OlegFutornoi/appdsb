@@ -9,8 +9,9 @@ import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
+import { pollUntil } from '@shared/helpers/polling.js';
 
-describe('До Справи (DS) — Contractor Registration (Positive) @smoke @regression', () => {
+describe('До Справи (DS) — Contractor Registration (Positive) @ds @smoke @regression @positive @mutating @registration', () => {
     const homeScreen = new HomeScreen();
     const loginModal = new LoginModalScreen();
     const profileScreen = new ProfileScreen();
@@ -19,17 +20,14 @@ describe('До Справи (DS) — Contractor Registration (Positive) @smoke @
 
     beforeEach(async () => {
         const env = requireMobileEnv();
-        const bundleId = env.DS_BUNDLE_ID;
-        if (!bundleId) {
-            throw new Error('Missing DS_BUNDLE_ID in .env');
+        if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE) {
+            throw new Error('Missing DS_BUNDLE_ID, ADMIN_API_URL, or DS_CONTRACTOR_2_PHONE in .env / .env.<env>');
         }
 
         // Pre-cleanup: guarantee Contractor 2 is unregistered before starting the UI flow
-        if (env.ADMIN_API_URL && env.DS_CONTRACTOR_2_PHONE) {
-            await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
-        }
+        await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
 
-        await relaunchApp(bundleId);
+        await relaunchApp(env.DS_BUNDLE_ID);
         await homeScreen.dismissOnboardingIfPresent();
         await homeScreen.waitForLoaded();
 
@@ -51,21 +49,22 @@ describe('До Справи (DS) — Contractor Registration (Positive) @smoke @
         const phone = env.DS_CONTRACTOR_2_PHONE;
         const otp = env.DS_CONTRACTOR_2_OTP;
         const bundleId = env.DS_BUNDLE_ID;
+        const adminApiUrl = env.ADMIN_API_URL;
 
-        if (!phone || !otp || !bundleId) {
-            throw new Error('Missing DS_CONTRACTOR_2_PHONE, DS_CONTRACTOR_2_OTP, or DS_BUNDLE_ID in .env / .env.dev');
+        if (!phone || !otp || !bundleId || !adminApiUrl) {
+            throw new Error(
+                'Missing DS_CONTRACTOR_2_PHONE, DS_CONTRACTOR_2_OTP, DS_BUNDLE_ID, or ADMIN_API_URL in .env / .env.<env>'
+            );
         }
 
+        const contractorsApi = new ContractorsApi(adminApiUrl);
         const contractorData = generateContractorData({ cityDesired: 'Київ' });
-        let specializations = ['Автомойщик'];
-        const contractorsApi = env.ADMIN_API_URL ? new ContractorsApi(env.ADMIN_API_URL) : null;
-        if (contractorsApi) {
-            const picked = await contractorsApi.getRandomLeafCategories(2);
-            specializations = picked.map((c) => c.name);
-            cleanup.register(`Delete Contractor 2 (${phone})`, async () => {
-                await contractorsApi.deleteByPhoneIfExists(phone);
-            });
-        }
+        const pickedCategories = await contractorsApi.getRandomLeafCategories(2);
+        const specializations = pickedCategories.map((c) => c.name);
+
+        cleanup.register(`Delete Contractor 2 (${phone})`, async () => {
+            await contractorsApi.deleteByPhoneIfExists(phone);
+        });
 
         // 1. Open login modal and enter unregistered Contractor 2 phone + OTP
         await homeScreen.openLoginModal();
@@ -91,25 +90,36 @@ describe('До Справи (DS) — Contractor Registration (Positive) @smoke @
             expect(await profileScreen.hasPhoneDisplayed(phone)).toBe(true);
         });
 
-        // 4. UI <-> Backend Data Integrity Cross-Check + Verified Teardown
-        if (contractorsApi) {
-            await allure.step('Verify Contractor 2 exists in CRM backend and delete it cleanly', async () => {
-                const check = await contractorsApi.checkPhone(phone);
-                expect(check.exists).toBe(true);
-                expect(check.contractor_id).toBeTruthy();
-
-                const found = await contractorsApi.findByPhone(phone);
-                const created = found.results.find((c) => c.id === check.contractor_id);
-                expect(created).toBeDefined();
-                expect(created?.city_desired).toContain(contractorData.cityDesired);
-
-                if (check.contractor_id) {
-                    const delStatus = await contractorsApi.deleteContractor(check.contractor_id);
-                    expect([200, 204]).toContain(delStatus);
-                    const afterDelete = await contractorsApi.checkPhone(phone);
-                    expect(afterDelete.exists).toBe(false);
+        // 4. UI <-> Backend Data Integrity Cross-Check (with pollUntil sync) + Verified Teardown
+        await allure.step('Poll CRM backend for Contractor 2 persistence and delete cleanly', async () => {
+            const check = await pollUntil(
+                async () => {
+                    const res = await contractorsApi.checkPhone(phone);
+                    return res.exists && res.contractor_id ? res : null;
+                },
+                {
+                    timeoutMs: 15000,
+                    intervalMs: 1000,
+                    description: `Contractor 2 (${phone}) to appear in CRM after mobile registration`,
                 }
-            });
-        }
+            );
+            expect(check.exists).toBe(true);
+            expect(check.contractor_id).toBeTruthy();
+
+            const found = await contractorsApi.findByPhone(phone);
+            const created = found.results.find((c) => c.id === check.contractor_id);
+            expect(created).toBeDefined();
+            expect(created?.city_desired).toContain(contractorData.cityDesired);
+            if (created?.first_name) {
+                expect(contractorData.fullName).toContain(created.first_name);
+            }
+
+            if (check.contractor_id) {
+                const delStatus = await contractorsApi.deleteContractor(check.contractor_id);
+                expect([200, 204]).toContain(delStatus);
+                const afterDelete = await contractorsApi.checkPhone(phone);
+                expect(afterDelete.exists).toBe(false);
+            }
+        });
     });
 });

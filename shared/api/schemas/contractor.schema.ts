@@ -12,6 +12,7 @@ export const contractorEntitySchema = z.looseObject({
     first_name: z.string().nullable().optional(),
     last_name: z.string().nullable().optional(),
     city_desired: z.string().nullable().optional(),
+    categories: z.array(z.union([z.string().uuid(), z.looseObject({ id: z.string().uuid() })])).optional(),
     status: z.string().optional(),
 });
 
@@ -30,12 +31,18 @@ export const paginatedContractorsSchema = z.looseObject({
     results: z.array(contractorEntitySchema),
 });
 
-export const categoryNodeSchema: z.ZodType<{
+export interface CategoryNode {
     id: string;
     name: string;
-    children?: Array<{ id: string; name: string; children?: unknown[] }>;
-}> = z.looseObject({
-    id: z.string().uuid(),
-    name: z.string().min(1),
-    children: z.array(z.looseObject({ id: z.string().uuid(), name: z.string().min(1) })).optional(),
-});
+    is_approved?: boolean;
+    children?: CategoryNode[];
+}
+
+export const categoryNodeSchema: z.ZodType<CategoryNode> = z.lazy(() =>
+    z.looseObject({
+        id: z.string().uuid(),
+        name: z.string().min(1),
+        is_approved: z.boolean().optional(),
+        children: z.array(categoryNodeSchema).optional(),
+    })
+);

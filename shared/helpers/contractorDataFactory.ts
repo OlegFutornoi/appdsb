@@ -47,9 +47,10 @@ export function generateContractorData(overrides?: Partial<GeneratedContractorDa
 }
 
 /**
- * Generates a synthetic, non-real Ukrainian phone (+38099xxxxxxx) for isolated negative/security probes.
+ * Generates a synthetic phone in the reserved non-production test prefix (+38077xxxxxxx)
+ * for isolated negative/security probes. Never pass synthetic phones to /otp/request/.
  */
 export function generateSyntheticPhone(): string {
     const suffix = faker.string.numeric(7);
-    return `+38099${suffix}`;
+    return `+38077${suffix}`;
 }

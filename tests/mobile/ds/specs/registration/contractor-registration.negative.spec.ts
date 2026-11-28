@@ -7,26 +7,25 @@ import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { RegistrationScreen } from '@ds/screens/RegistrationScreen.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 
-describe('До Справи (DS) — Contractor Registration (Negative & Security) @regression @negative @security', () => {
+describe('До Справи (DS) — Contractor Registration (Negative & Security) @ds @regression @negative @security @mutating @registration', () => {
     const homeScreen = new HomeScreen();
     const loginModal = new LoginModalScreen();
     const profileScreen = new ProfileScreen();
     const registrationScreen = new RegistrationScreen();
+    const cleanup = new CleanupRegistry();
 
     beforeEach(async () => {
         const env = requireMobileEnv();
-        const bundleId = env.DS_BUNDLE_ID;
-        if (!bundleId) {
-            throw new Error('Missing DS_BUNDLE_ID in .env');
+        if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE) {
+            throw new Error('Missing DS_BUNDLE_ID, ADMIN_API_URL, or DS_CONTRACTOR_2_PHONE in .env / .env.<env>');
         }
 
         // Pre-cleanup: ensure Contractor 2 is not registered so the Registration form always opens
-        if (env.ADMIN_API_URL && env.DS_CONTRACTOR_2_PHONE) {
-            await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
-        }
+        await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
 
-        await relaunchApp(bundleId);
+        await relaunchApp(env.DS_BUNDLE_ID);
         await homeScreen.dismissOnboardingIfPresent();
         await homeScreen.waitForLoaded();
 
@@ -34,6 +33,10 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
             await homeScreen.openProfileTab();
             await profileScreen.logout();
         }
+    });
+
+    afterEach(async () => {
+        await cleanup.runAll();
     });
 
     it('[DS-REG-002] should show all required field errors on empty submit and prevent registration bypass on relaunch', async () => {
@@ -44,10 +47,18 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
         const phone = env.DS_CONTRACTOR_2_PHONE;
         const otp = env.DS_CONTRACTOR_2_OTP;
         const bundleId = env.DS_BUNDLE_ID;
+        const adminApiUrl = env.ADMIN_API_URL;
 
-        if (!phone || !otp || !bundleId) {
-            throw new Error('Missing DS_CONTRACTOR_2_PHONE, DS_CONTRACTOR_2_OTP, or DS_BUNDLE_ID in .env / .env.dev');
+        if (!phone || !otp || !bundleId || !adminApiUrl) {
+            throw new Error(
+                'Missing DS_CONTRACTOR_2_PHONE, DS_CONTRACTOR_2_OTP, DS_BUNDLE_ID, or ADMIN_API_URL in .env / .env.<env>'
+            );
         }
+
+        const contractorsApi = new ContractorsApi(adminApiUrl);
+        cleanup.register(`Safety cleanup Contractor 2 (${phone}) if regression created it`, async () => {
+            await contractorsApi.deleteByPhoneIfExists(phone);
+        });
 
         // 1. Enter unregistered Contractor 2 phone + OTP to reach Registration form
         await homeScreen.openLoginModal();
@@ -72,11 +83,9 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
             expect(await homeScreen.isGuest()).toBe(true);
         });
 
-        if (env.ADMIN_API_URL) {
-            await allure.step('Verify Contractor 2 was NOT created in backend DB', async () => {
-                const check = await new ContractorsApi(env.ADMIN_API_URL).checkPhone(phone);
-                expect(check.exists).toBe(false);
-            });
-        }
+        await allure.step('Verify Contractor 2 was NOT created in backend DB', async () => {
+            const check = await contractorsApi.checkPhone(phone);
+            expect(check.exists).toBe(false);
+        });
     });
 });
