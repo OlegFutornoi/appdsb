@@ -34,6 +34,7 @@ export interface AppRatingTestContext {
     categories: Array<{ id: string; name: string }>;
     baseHourlyRate: number;
     city: string;
+    lastUiShiftOrderName?: string;
     shiftCfg: ShiftTimingConfig;
     telemetry: E2eTelemetry;
     cleanup: CleanupRegistry;
@@ -259,6 +260,7 @@ export async function executeShiftCycleInUi(ctx: AppRatingTestContext, shiftNumb
                 trackOrder: true,
             })
         );
+        ctx.lastUiShiftOrderName = order.name;
 
         ctx.cleanup.registerIf(
             ctx.shiftCfg.cleanupAfterTest,
@@ -449,9 +451,27 @@ export async function persistAndAttachRatingTelemetry(
 }
 
 /**
- * Waits directly on the current screen right after HR confirms Shift #3 (`agreed`)
- * without relaunching or navigating away — if the "Як вам застосунок?" popup does not appear, returns false.
+ * Checks for the "Як вам застосунок?" rating prompt after HR confirms Shift #3 (`agreed`):
+ * 1. Waits briefly on the current screen in case it appears live.
+ * 2. Closes the QR/"Відгук замовника" summary, navigates to "Завдання", and opens the confirmed
+ *    Shift #3 card ("Зміну підтверджено") where the rating sheet is designed to trigger.
  */
 export async function checkForRatingPromptAfterConfirm(ctx: AppRatingTestContext): Promise<boolean> {
+    if (await ctx.ratingSheet.isRatingPromptVisible(4000)) {
+        return true;
+    }
+
+    await allure.step(
+        'Close QR summary and open confirmed Shift #3 in "Завдання" to trigger rating sheet',
+        async () => {
+            await ctx.activeShiftScreen.tapCloseSummary();
+            await ctx.homeScreen.openTasksTab();
+            await ctx.myShiftsScreen.waitForLoaded(10_000);
+            if (ctx.lastUiShiftOrderName) {
+                await ctx.myShiftsScreen.openShiftCard(ctx.lastUiShiftOrderName);
+            }
+        }
+    );
+
     return ctx.ratingSheet.isRatingPromptVisible(10_000);
 }
