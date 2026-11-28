@@ -9,6 +9,7 @@ const checkMode = process.argv.includes('--check');
 const PRODUCT_TAGS = new Set([
     '@ds',
     '@dsb',
+    '@e2e',
     '@ds_crm',
     '@ds_hr',
     '@dsb_crm',
@@ -29,6 +30,7 @@ const ALLOWED_TAGS = new Set([...PRODUCT_TAGS, ...LEVEL_TAGS, ...TYPE_TAGS, ...S
 const SPEC_ROOTS = [
     { dir: 'tests/mobile/ds/specs', domain: 'DS', runner: 'wdio-ios' },
     { dir: 'tests/mobile/dsb/specs', domain: 'DSB', runner: 'wdio-ios' },
+    { dir: 'tests/e2e', domain: 'E2E', runner: 'wdio-e2e' },
     { dir: 'tests/api', domain: 'API', runner: 'playwright-api' },
     { dir: 'tests/web/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
     { dir: 'tests/web/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
@@ -78,7 +80,7 @@ function parseSpecFile(absPath, specRoot) {
     const describeRe = /(?:test\.)?describe\(\s*(['"`])(.+?)\1/;
     const testRe = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1/;
     const severityRe = /addSeverity\(\s*(['"`])(.+?)\1\s*\)/;
-    const idRe = /^\[([A-Z]+-[A-Z0-9]+-\d{3,})\]\s*(.*)$/;
+    const idRe = /^\[([A-Z0-9]+-[A-Z0-9]+-\d{3,})\]\s*(.*)$/;
 
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -215,7 +217,7 @@ const mdLines = [
     '',
 ];
 
-const domainsOrder = ['DS', 'DSB', 'API', 'CRM Web', 'HR Web'];
+const domainsOrder = ['DS', 'DSB', 'E2E', 'API', 'CRM Web', 'HR Web'];
 for (const domain of domainsOrder) {
     const group = allCases.filter((c) => c.domain === domain);
     if (group.length === 0) continue;

@@ -53,6 +53,16 @@ const envSchema = z.object({
     DS_CONTRACTOR_3_PHONE: z.string().optional(),
     DS_CONTRACTOR_3_OTP: z.string().optional(),
 
+    // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
+    SHIFT_START_OFFSET_MINUTES: z.coerce.number().int().min(0).max(1440).default(5),
+    SHIFT_DURATION_HOURS: z.coerce.number().int().min(1).max(24).default(4),
+    SHIFT_DAYS_COUNT: z.coerce.number().int().min(1).max(30).default(1),
+    SHIFT_WORK_HOLD_SECONDS: z.coerce.number().int().min(1).max(3600).default(15),
+    CLEANUP_AFTER_TEST: z
+        .enum(['true', 'false'])
+        .default('false')
+        .transform((v) => v === 'true'),
+
     // Diagnostics & Reporting
     RECORD_VIDEO: z
         .enum(['true', 'false'])

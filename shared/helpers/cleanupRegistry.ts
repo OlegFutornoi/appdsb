@@ -14,6 +14,16 @@ export class CleanupRegistry {
         this.tasks.push({ label, run });
     }
 
+    registerIf(condition: boolean, label: string, run: () => Promise<void>): void {
+        if (condition) {
+            this.tasks.push({ label, run });
+        }
+    }
+
+    clear(): void {
+        this.tasks.length = 0;
+    }
+
     async runAll(): Promise<void> {
         const errors: string[] = [];
 

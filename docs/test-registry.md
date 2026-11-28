@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 23
-- **By domain:** API: 17 | DS: 5 | DSB: 1
-- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 6 | `@regression`: 21 | `@positive`: 7 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 16 | `@boundary`: 10 | `@mutating`: 16 | `@registration`: 13 | `@ds_api`: 12 | `@security`: 7 | `@ds`: 5 | `@launch`: 2 | `@dsb`: 1
+- **Total tests:** 37
+- **By domain:** API: 30 | DS: 5 | DSB: 1 | E2E: 1
+- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 6 | `@regression`: 35 | `@positive`: 9 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 28 | `@boundary`: 19 | `@mutating`: 30 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 14 | `@ds`: 6 | `@launch`: 2 | `@dsb`: 1 | `@e2e`: 1
 
 ## DS (5)
 
@@ -24,7 +24,13 @@
 | --- | --- | --- | --- | --- | --- |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:6`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L6) |
 
-## API (17)
+## E2E (1)
+
+| ID | Feature | Test Case | Tags | Severity | Spec |
+| --- | --- | --- | --- | --- | --- |
+| `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:55`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L55) |
+
+## API (30)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -45,4 +51,17 @@
 | `API-SEC-004` | `security` | OTP Bypass & Mass Assignment Check: Direct POST /v1/users/contractor/ without OTP verification MUST be rejected | `@ds_api` `@ds_crm_api` `@security` `@regression` `@negative` `@mutating` `@registration` | normal | [`tests/api/security/registration-security.negative.api.spec.ts:36`](../tests/api/security/registration-security.negative.api.spec.ts#L36) |
 | `API-SEC-005` | `security` | BFLA & Unauthenticated Access: CRM contractor endpoints reject anonymous requests and Contractor JWT | `@ds_api` `@ds_crm_api` `@security` `@regression` `@negative` `@mutating` `@registration` | normal | [`tests/api/security/registration-security.negative.api.spec.ts:63`](../tests/api/security/registration-security.negative.api.spec.ts#L63) |
 | `API-SEC-006` | `security` | Registration endpoint rejects SQLi, XSS, and oversized fuzz payloads with 4xx without 5xx or stack leaks | `@ds_api` `@ds_crm_api` `@security` `@regression` `@negative` `@mutating` `@registration` | normal | [`tests/api/security/registration-security.negative.api.spec.ts:115`](../tests/api/security/registration-security.negative.api.spec.ts#L115) |
+| `API-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> Contractor -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@ds_api` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts:39`](../tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts#L39) |
+| `API-SHIFT-002` | `shift-lifecycle` | should block contractor apply on unmoderated order, duplicate apply, out-of-order FSM transitions, and unauthorized RBAC calls | `@ds_api` `@regression` `@negative` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts:37`](../tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts#L37) |
+| `API-SHIFT-003` | `shift-lifecycle` | should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/order-creation.negative.api.spec.ts:30`](../tests/api/shift-lifecycle/order-creation.negative.api.spec.ts#L30) |
+| `API-SHIFT-004` | `shift-lifecycle` | should block cross-company IDOR when HR attempts to create an order for another company UUID | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/order-creation.negative.api.spec.ts:157`](../tests/api/shift-lifecycle/order-creation.negative.api.spec.ts#L157) |
+| `API-SHIFT-005` | `shift-lifecycle` | should block HR self-activation, invalid order status enum, and contractor apply on paused/declined orders | `@ds_api` `@regression` `@negative` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/moderation.negative.api.spec.ts:22`](../tests/api/shift-lifecycle/moderation.negative.api.spec.ts#L22) |
+| `API-SHIFT-006` | `shift-lifecycle` | should handle concurrent duplicate apply race (Promise.all) without creating duplicate shifts or 500 | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts:25`](../tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts#L25) |
+| `API-SHIFT-007` | `shift-lifecycle` | should block capacity overflow when HR assigns 2nd contractor to a 1-slot shift | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts:106`](../tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts#L106) |
+| `API-SHIFT-008` | `shift-lifecycle` | should reject contractor apply on a shift whose start time is in the past | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts:216`](../tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts#L216) |
+| `API-SHIFT-009` | `shift-lifecycle` | should block withdraw after HR assign and block HR refuse after shift started working | `@ds_api` `@regression` `@negative` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/assignment.negative.api.spec.ts:22`](../tests/api/shift-lifecycle/assignment.negative.api.spec.ts#L22) |
+| `API-SHIFT-010` | `shift-lifecycle` | should block illegal shift transit jumps (pause from assigned, double start, resume from working, double stop, double report) | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts:24`](../tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts#L24) |
+| `API-SHIFT-011` | `shift-lifecycle` | should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts:117`](../tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts#L117) |
+| `API-SHIFT-012` | `shift-lifecycle` | should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:24`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L24) |
+| `API-SHIFT-013` | `shift-lifecycle` | should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:128`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L128) |
 

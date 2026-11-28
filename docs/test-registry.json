@@ -1,28 +1,31 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 23,
+        "totalTests": 37,
         "byDomain": {
-            "API": 17,
+            "API": 30,
             "DS": 5,
-            "DSB": 1
+            "DSB": 1,
+            "E2E": 1
         },
         "byTag": {
             "@ds_crm_api": 17,
             "@smoke": 6,
-            "@regression": 21,
-            "@positive": 7,
+            "@regression": 35,
+            "@positive": 9,
             "@prod_safe": 7,
             "@auth": 8,
-            "@negative": 16,
-            "@boundary": 10,
-            "@mutating": 16,
+            "@negative": 28,
+            "@boundary": 19,
+            "@mutating": 30,
             "@registration": 13,
-            "@ds_api": 12,
-            "@security": 7,
-            "@ds": 5,
+            "@ds_api": 25,
+            "@security": 13,
+            "@orders": 14,
+            "@ds": 6,
             "@launch": 2,
-            "@dsb": 1
+            "@dsb": 1,
+            "@e2e": 1
         }
     },
     "tests": [
@@ -362,6 +365,255 @@
             "line": 115
         },
         {
+            "id": "API-SHIFT-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Full Cross-System API Flow",
+            "title": "should complete full HR -> CRM -> Contractor -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
+            "line": 39
+        },
+        {
+            "id": "API-SHIFT-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Negative & FSM Guardrails",
+            "title": "should block contractor apply on unmoderated order, duplicate apply, out-of-order FSM transitions, and unauthorized RBAC calls",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
+            "line": 37
+        },
+        {
+            "id": "API-SHIFT-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Order Creation Negatives & IDOR",
+            "title": "should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
+            "line": 30
+        },
+        {
+            "id": "API-SHIFT-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Order Creation Negatives & IDOR",
+            "title": "should block cross-company IDOR when HR attempts to create an order for another company UUID",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
+            "line": 157
+        },
+        {
+            "id": "API-SHIFT-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Moderation RBAC & Illegal Status Jumps",
+            "title": "should block HR self-activation, invalid order status enum, and contractor apply on paused/declined orders",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/moderation.negative.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "API-SHIFT-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
+            "title": "should handle concurrent duplicate apply race (Promise.all) without creating duplicate shifts or 500",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "line": 25
+        },
+        {
+            "id": "API-SHIFT-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
+            "title": "should block capacity overflow when HR assigns 2nd contractor to a 1-slot shift",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "line": 106
+        },
+        {
+            "id": "API-SHIFT-008",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
+            "title": "should reject contractor apply on a shift whose start time is in the past",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "line": 216
+        },
+        {
+            "id": "API-SHIFT-009",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Assignment, Withdraw & Refuse FSM Negatives",
+            "title": "should block withdraw after HR assign and block HR refuse after shift started working",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/assignment.negative.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "API-SHIFT-010",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse",
+            "title": "should block illegal shift transit jumps (pause from assigned, double start, resume from working, double stop, double report)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
+            "line": 24
+        },
+        {
+            "id": "API-SHIFT-011",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse",
+            "title": "should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
+            "line": 117
+        },
+        {
+            "id": "API-SHIFT-012",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA",
+            "title": "should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
+            "line": 24
+        },
+        {
+            "id": "API-SHIFT-013",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA",
+            "title": "should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
+            "line": 128
+        },
+        {
             "id": "DS-AUTH-001",
             "domain": "DS",
             "runner": "wdio-ios",
@@ -472,6 +724,25 @@
             "severity": "blocker",
             "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
             "line": 6
+        },
+        {
+            "id": "E2E-SHIFT-001",
+            "domain": "E2E",
+            "runner": "wdio-e2e",
+            "feature": "shift-lifecycle",
+            "suite": "E2E Shift Lifecycle — HR API + CRM API + DS iOS App",
+            "title": "should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "blocker",
+            "file": "tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
+            "line": 55
         }
     ]
 }

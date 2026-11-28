@@ -1,0 +1,173 @@
+import { getEnv } from '@config/env.js';
+import { buildShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
+import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import type { AuthManager } from '@shared/api/authManager.js';
+import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
+import { assertSchema } from '@shared/api/schemas/core.schema.js';
+import {
+    hrProfileSchema,
+    orderEntitySchema,
+    type HrProfile,
+    type OrderEntity,
+} from '@shared/api/schemas/order.schema.js';
+import { recordTrackedOrder, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
+
+export interface CreateVacancyOptions {
+    categoryId: string;
+    categoryName: string;
+    testId: string;
+    city?: string;
+    street?: string;
+    houseNumber?: string;
+    hourlyRate?: string;
+    amount?: number;
+    timingOverrides?: Partial<ShiftTimingConfig>;
+    trackOrder?: boolean;
+}
+
+function safeErrorBody(data: unknown): string {
+    return JSON.stringify(maskSensitive(data)).slice(0, 500);
+}
+
+export class OrdersApi {
+    private readonly client: HttpClient;
+    private readonly hrAuth: AuthManager;
+    private readonly crmAuth: AuthManager;
+
+    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+        const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
+        if (!apiUrl) {
+            throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+        }
+        const authApi = new ToworkAuthApi(apiUrl, onLog);
+        this.client = new HttpClient(apiUrl, { onLog });
+        this.hrAuth = authApi.createHrAuthManager();
+        this.crmAuth = authApi.createRoleAuthManager('agent');
+    }
+
+    async getHrProfile(): Promise<HrProfile> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/users/contact-person/me/', { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/users/contact-person/me/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(hrProfileSchema, res.data, 'GET /v1/users/contact-person/me/');
+    }
+
+    async createVacancyAsHr(options: CreateVacancyOptions): Promise<{
+        order: OrderEntity;
+        shiftId: string;
+        schedule: ReturnType<typeof buildShiftSchedule>;
+    }> {
+        const env = getEnv();
+        const hrProfile = await this.getHrProfile();
+        const schedule = buildShiftSchedule(options.timingOverrides);
+        const hourlyRate = options.hourlyRate ?? '200';
+        // Order name matches the real specialization/vacancy name; dedicated company identifies AQA runs
+        const name = options.categoryName;
+
+        const payload = {
+            client: hrProfile.company.id,
+            category: options.categoryId,
+            name,
+            short_description: `AQATEST ${options.testId}`,
+            job_responsibilities: 'AQATEST shift lifecycle verification',
+            gender: 'any',
+            age_from: 18,
+            age_to: 60,
+            hourly_rate: hourlyRate,
+            is_open: true,
+            addresses: [
+                {
+                    city: options.city ?? 'Київ',
+                    street: options.street ?? 'Хрещатик',
+                    house_number: options.houseNumber ?? '1',
+                },
+            ],
+            order_time: [
+                {
+                    shift_period: schedule.shiftPeriod,
+                    shifts: [
+                        {
+                            start: schedule.startTime,
+                            end: schedule.endTime,
+                            amount: options.amount ?? 1,
+                        },
+                    ],
+                    hourly_rate: hourlyRate,
+                },
+            ],
+        };
+
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.post<unknown>('/v1/orders/external/', payload, { headers });
+        if (!res.ok) {
+            throw new Error(`POST /v1/orders/external/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+
+        const order = assertSchema(orderEntitySchema, res.data, 'POST /v1/orders/external/');
+        const shiftId = order.shifts?.[0]?.id;
+        if (!shiftId) {
+            throw new Error(`Order ${order.id} created without any shifts`);
+        }
+
+        if (options.trackOrder !== false) {
+            recordTrackedOrder({
+                orderId: order.id,
+                env: env.TEST_ENV,
+                name: order.name,
+                testId: options.testId,
+                createdAt: new Date().toISOString(),
+                shiftStart: `${schedule.startDate} ${schedule.startTime}`,
+                shiftEnd: `${schedule.endDate} ${schedule.endTime}`,
+                status: order.status,
+            });
+        }
+
+        return { order, shiftId, schedule };
+    }
+
+    async changeOrderStatusAsCrm(
+        orderId: string,
+        status: 'active' | 'archived' | 'deactivated' | 'declined' | 'paused' | 'deleted',
+        confirm?: boolean
+    ): Promise<OrderEntity> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const body: Record<string, unknown> = { status };
+        if (confirm !== undefined) {
+            body.confirm = confirm;
+        }
+        const res = await this.client.post<unknown>(`/v1/orders/external/${orderId}/change-status/`, body, { headers });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/external/${orderId}/change-status/ (${status}) failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(orderEntitySchema, res.data, `POST /v1/orders/external/${orderId}/change-status/`);
+    }
+
+    async getOrderAsHr(orderId: string): Promise<OrderEntity> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>(`/v1/orders/external/${orderId}/`, { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/external/${orderId}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(orderEntitySchema, res.data, `GET /v1/orders/external/${orderId}/`);
+    }
+
+    /**
+     * Cleans up a test order via CRM change-status: tries "deleted" first, falls back to "archived".
+     * Also removes the order from logs/created-test-orders.json.
+     */
+    async cleanupOrderAsCrm(orderId: string): Promise<'deleted' | 'archived'> {
+        try {
+            await this.changeOrderStatusAsCrm(orderId, 'deleted', true);
+            removeTrackedOrders([orderId]);
+            return 'deleted';
+        } catch {
+            await this.changeOrderStatusAsCrm(orderId, 'archived', true);
+            removeTrackedOrders([orderId]);
+            return 'archived';
+        }
+    }
+}

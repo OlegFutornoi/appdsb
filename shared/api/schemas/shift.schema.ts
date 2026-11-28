@@ -1,0 +1,81 @@
+import { z } from 'zod';
+
+export const CONTRACTOR_SHIFT_STATUSES = [
+    'applied',
+    'refused',
+    'refused_auto',
+    'assigned',
+    'rejected',
+    'working',
+    'miss_work',
+    'paused',
+    'completed',
+    'reported',
+    'agreed',
+    'compliance',
+    'security_check',
+    'auto_assigned',
+    'withdrawn',
+] as const;
+
+export const applyShiftResponseSchema = z.looseObject({
+    applies: z
+        .array(
+            z.looseObject({
+                shift_id: z.string().min(1),
+                apply_id: z.string().min(1),
+            })
+        )
+        .optional(),
+});
+
+export const contractorShiftDetailSchema = z.looseObject({
+    id: z.string().min(1),
+    status: z.enum(CONTRACTOR_SHIFT_STATUSES),
+    order: z.union([z.string(), z.looseObject({ id: z.string().min(1) })]).optional(),
+    date_start: z.string().nullable().optional(),
+    date_end: z.string().nullable().optional(),
+    work_time: z.union([z.string(), z.number()]).nullable().optional(),
+    pause_time: z.union([z.string(), z.number()]).nullable().optional(),
+    extra_time: z.union([z.string(), z.number()]).nullable().optional(),
+    paid_time: z.union([z.string(), z.number()]).nullable().optional(),
+    total_time: z.union([z.string(), z.number()]).nullable().optional(),
+});
+
+export const shiftTransitResponseSchema = z.looseObject({
+    status: z.enum(CONTRACTOR_SHIFT_STATUSES),
+    work_time: z.union([z.string(), z.number()]).nullable().optional(),
+    pause_time: z.union([z.string(), z.number()]).nullable().optional(),
+    extra_time: z.union([z.string(), z.number()]).nullable().optional(),
+    paid_time: z.union([z.string(), z.number()]).nullable().optional(),
+    total_time: z.union([z.string(), z.number()]).nullable().optional(),
+});
+
+export const hrShiftStatusResponseSchema = z.looseObject({
+    id: z.string().min(1),
+    contractor: z.string().min(1).optional(),
+    shift: z.string().min(1).optional(),
+    status: z.enum(CONTRACTOR_SHIFT_STATUSES),
+    date_start: z.string().nullable().optional(),
+    date_end: z.string().nullable().optional(),
+    contractor_date_start: z.string().nullable().optional(),
+    contractor_date_end: z.string().nullable().optional(),
+    full_name: z.string().nullable().optional(),
+    shift_cost: z.union([z.string(), z.number()]).nullable().optional(),
+    shift_currency: z.string().nullable().optional(),
+    is_started: z.union([z.boolean(), z.string()]).nullable().optional(),
+    is_ended: z.union([z.boolean(), z.string()]).nullable().optional(),
+    is_overdue: z.union([z.boolean(), z.string()]).nullable().optional(),
+    paid_time: z.union([z.string(), z.number()]).nullable().optional(),
+    to_pay: z.union([z.string(), z.number()]).nullable().optional(),
+    work_time: z.union([z.string(), z.number()]).nullable().optional(),
+    pause_time: z.union([z.string(), z.number()]).nullable().optional(),
+    extra_time: z.union([z.string(), z.number()]).nullable().optional(),
+    confirmation_by: z.string().nullable().optional(),
+    confirmation_at: z.string().nullable().optional(),
+    confirmation_action: z.string().nullable().optional(),
+});
+
+export type ContractorShiftDetail = z.infer<typeof contractorShiftDetailSchema>;
+export type ShiftTransitResponse = z.infer<typeof shiftTransitResponseSchema>;
+export type HrShiftStatusResponse = z.infer<typeof hrShiftStatusResponseSchema>;

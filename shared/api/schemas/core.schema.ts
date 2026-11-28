@@ -35,10 +35,14 @@ export const otpVerifyResponseSchema = z
     });
 
 export const contractorProfileSchema = z.looseObject({
-    id: z.number().int().positive().optional(),
+    id: z.union([z.string().min(1), z.number().int().positive()]).optional(),
     phone: z.string().min(9).optional(),
     first_name: z.string().nullable().optional(),
     last_name: z.string().nullable().optional(),
+    status: z.string().optional(),
+    accepted_offers_count: z.union([z.number(), z.string()]).nullable().optional(),
+    completed_shifts_count: z.union([z.number(), z.string()]).nullable().optional(),
+    total_earned: z.union([z.number(), z.string()]).nullable().optional(),
 });
 
 export const paginatedOrdersSchema = z.looseObject({

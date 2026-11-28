@@ -83,45 +83,64 @@ export class HttpClient {
             ...options.headers,
         };
 
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 30000);
-        const startedAt = Date.now();
+        const maxAttempts = 3;
+        let lastError: unknown;
 
-        try {
-            const response = await fetch(url, {
-                method,
-                headers,
-                body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-                signal: controller.signal,
-            });
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 30000);
+            const startedAt = Date.now();
 
-            const durationMs = Date.now() - startedAt;
-            const rawText = await response.text();
-            const data = this.parseBody<T>(rawText);
-            const responseHeaders = Object.fromEntries(response.headers.entries());
-
-            if (this.onLog) {
-                await this.onLog({
+            try {
+                const response = await fetch(url, {
                     method,
-                    url,
-                    status: response.status,
-                    durationMs,
-                    requestHeaders: maskSensitive(headers) as Record<string, string>,
-                    requestBody: maskSensitive(options.body),
-                    responseBody: maskSensitive(data),
+                    headers,
+                    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+                    signal: controller.signal,
                 });
-            }
 
-            return {
-                status: response.status,
-                ok: response.ok,
-                headers: responseHeaders,
-                data,
-                durationMs,
-            };
-        } finally {
-            clearTimeout(timeout);
+                const durationMs = Date.now() - startedAt;
+                const rawText = await response.text();
+                const data = this.parseBody<T>(rawText);
+                const responseHeaders = Object.fromEntries(response.headers.entries());
+
+                if (this.onLog) {
+                    await this.onLog({
+                        method,
+                        url,
+                        status: response.status,
+                        durationMs,
+                        requestHeaders: maskSensitive(headers) as Record<string, string>,
+                        requestBody: maskSensitive(options.body),
+                        responseBody: maskSensitive(data),
+                    });
+                }
+
+                return {
+                    status: response.status,
+                    ok: response.ok,
+                    headers: responseHeaders,
+                    data,
+                    durationMs,
+                };
+            } catch (error) {
+                lastError = error;
+                const code = (error as { cause?: { code?: string } })?.cause?.code ?? '';
+                const isIdempotent = method === 'GET' || method === 'PUT' || method === 'DELETE';
+                // Only retry non-idempotent POST/PATCH on pre-connection timeout to avoid duplicate server mutations
+                const canRetry =
+                    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+                    (isIdempotent && (code === 'ECONNRESET' || code === 'ETIMEDOUT'));
+                if (!canRetry || attempt === maxAttempts) {
+                    throw error;
+                }
+                await new Promise<void>((resolve) => setTimeout(resolve, attempt * 1000));
+            } finally {
+                clearTimeout(timeout);
+            }
         }
+
+        throw lastError;
     }
 
     get<T = unknown>(endpoint: string, options?: Omit<HttpRequestOptions, 'method' | 'body'>) {

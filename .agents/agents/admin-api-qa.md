@@ -29,4 +29,5 @@ Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone A
 5. **Multi-Environment Portability (`dev` / `staging` / `prod`):** NEVER hardcode URLs, credentials, phones, OTPs, or tokens — always use `getEnv()` and `maskSensitive()` so every test runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 6. Register every created resource in `CleanupRegistry` (`afterEach`) and use path aliases (`@config/*`, `@shared/*`, `@tests/*`) — zero `../../` imports.
 7. **Active Plan Progress Tracking (Mandatory):** When executing against a plan in `plans/active/`, read the plan first to resume from the first unchecked `[ ]` item, immediately mark each completed step `[x]` in the plan file once verified, and log any discovered bugs or weak spots in the plan's Findings section.
-8. On failures, activate `systematic-debugging` before changing code.
+8. **Feature `README.md` & Wiki Sync (Mandatory):** Every feature folder with `*.spec.ts` MUST have a concise `README.md` starting with a clear `Test -> Command` run table followed by a short coverage description. Run `npm run registry:sync && npm run wiki:sync` after adding/editing tests.
+9. On failures, activate `systematic-debugging` before changing code.

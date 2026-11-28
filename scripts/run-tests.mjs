@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
 const VALID_ENVS = new Set(['dev', 'staging', 'prod']);
-const VALID_TARGETS = new Set(['api', 'crm', 'hr', 'ds', 'dsb']);
+const VALID_TARGETS = new Set(['api', 'crm', 'hr', 'ds', 'dsb', 'e2e']);
 
 function parseArgs(argv) {
     const opts = {
@@ -17,6 +17,7 @@ function parseArgs(argv) {
         tags: [],
         excludes: [],
         spec: null,
+        cleanup: false,
         allowProdMutations: false,
         help: false,
     };
@@ -25,6 +26,8 @@ function parseArgs(argv) {
         const arg = argv[i];
         if (arg === '--help' || arg === '-h') {
             opts.help = true;
+        } else if (arg === '--cleanup') {
+            opts.cleanup = true;
         } else if (arg === '--allow-prod-mutations') {
             opts.allowProdMutations = true;
         } else if (arg.startsWith('--env=')) {
@@ -58,6 +61,7 @@ function parseArgs(argv) {
 function inferTarget(opts) {
     if (opts.target) return opts.target;
     if (opts.spec) {
+        if (opts.spec.includes('tests/e2e/')) return 'e2e';
         if (opts.spec.includes('tests/mobile/ds/')) return 'ds';
         if (opts.spec.includes('tests/mobile/dsb/')) return 'dsb';
         if (opts.spec.includes('tests/web/crm/')) return 'crm';
@@ -65,6 +69,7 @@ function inferTarget(opts) {
         if (opts.spec.includes('tests/api/')) return 'api';
     }
     const normalized = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
+    if (normalized.includes('@e2e')) return 'e2e';
     if (normalized.some((t) => t.endsWith('_api'))) return 'api';
     if (normalized.some((t) => t === '@ds_crm' || t === '@dsb_crm')) return 'crm';
     if (normalized.some((t) => t === '@ds_hr' || t === '@dsb_hr')) return 'hr';
@@ -107,10 +112,10 @@ function printHelp() {
 APPDS Unified Multi-Environment & Tag Test Runner
 
 Usage:
-  npm run run:tests -- [target] [--env=dev|staging|prod] [--tag=@tag1,@tag2] [--exclude=@tag] [--spec=path]
+  npm run run:tests -- [target] [--env=dev|staging|prod] [--tag=@tag1,@tag2] [--exclude=@tag] [--spec=path] [--cleanup]
 
 Targets (auto-inferred from product tag or --spec if omitted):
-  api | crm | hr | ds | dsb
+  api | crm | hr | ds | dsb | e2e
 
 Product / Layer Tags:
   Mobile:  @ds, @dsb
@@ -145,7 +150,7 @@ if (!VALID_ENVS.has(envName)) {
 
 const target = inferTarget(opts);
 if (!VALID_TARGETS.has(target)) {
-    console.error(`[run:tests] Invalid --target="${target}". Expected one of: api, crm, hr, ds, dsb.`);
+    console.error(`[run:tests] Invalid --target="${target}". Expected one of: api, crm, hr, ds, dsb, e2e.`);
     process.exit(1);
 }
 
@@ -176,10 +181,14 @@ if (envName === 'prod' && !opts.allowProdMutations) {
 }
 
 const isPlaywright = target === 'api' || target === 'crm' || target === 'hr';
-const childEnv = { ...process.env, TEST_ENV: envName };
+const childEnv = {
+    ...process.env,
+    TEST_ENV: envName,
+    ...(opts.cleanup ? { CLEANUP_AFTER_TEST: 'true' } : {}),
+};
 
 console.log(
-    `[run:tests] ENV=${envName} | TARGET=${target} | TAGS=${tags.join(',') || '(all)'} | EXCLUDE=${excludes.join(',') || '(none)'}` +
+    `[run:tests] ENV=${envName} | TARGET=${target} | CLEANUP=${opts.cleanup || process.env.CLEANUP_AFTER_TEST === 'true'} | TAGS=${tags.join(',') || '(all)'} | EXCLUDE=${excludes.join(',') || '(none)'}` +
         `${opts.spec ? ` | SPEC=${opts.spec}` : ''}` +
         `${parsedTargetEnv.ADMIN_API_URL ? ` | API=${parsedTargetEnv.ADMIN_API_URL}` : ''}`
 );
@@ -203,7 +212,12 @@ if (isPlaywright) {
     }
 } else {
     cmd = 'npx';
-    const wdioConfig = target === 'ds' ? './config/wdio.ds.conf.ts' : './config/wdio.dsb.conf.ts';
+    const wdioConfig =
+        target === 'e2e'
+            ? './config/wdio.e2e.conf.ts'
+            : target === 'ds'
+              ? './config/wdio.ds.conf.ts'
+              : './config/wdio.dsb.conf.ts';
     args = ['wdio', 'run', wdioConfig];
     if (opts.spec) {
         args.push('--spec', opts.spec);

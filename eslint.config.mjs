@@ -26,7 +26,7 @@ export default tseslint.config(
     ...tseslint.configs.recommended,
     {
         ...wdioConfigs['flat/recommended'],
-        files: ['tests/mobile/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: ['tests/mobile/**/*.ts', 'tests/e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
     },
     {
         ...playwright.configs['flat/recommended'],
@@ -58,7 +58,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ['tests/mobile/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: ['tests/mobile/**/*.ts', 'tests/e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
         rules: {
             'wdio/no-pause': 'error',
             'wdio/no-debug': 'error',

@@ -1,0 +1,210 @@
+import { getEnv } from '@config/env.js';
+import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import type { AuthManager } from '@shared/api/authManager.js';
+import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
+import { assertSchema } from '@shared/api/schemas/core.schema.js';
+import { openOrdersResponseSchema } from '@shared/api/schemas/order.schema.js';
+import {
+    applyShiftResponseSchema,
+    contractorShiftDetailSchema,
+    hrShiftStatusResponseSchema,
+    shiftTransitResponseSchema,
+    type ContractorShiftDetail,
+    type HrShiftStatusResponse,
+    type ShiftTransitResponse,
+} from '@shared/api/schemas/shift.schema.js';
+
+function safeErrorBody(data: unknown): string {
+    return JSON.stringify(maskSensitive(data)).slice(0, 500);
+}
+
+export class ShiftsApi {
+    private readonly client: HttpClient;
+    private readonly hrAuth: AuthManager;
+    private readonly crmAuth: AuthManager;
+
+    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+        const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
+        if (!apiUrl) {
+            throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+        }
+        const authApi = new ToworkAuthApi(apiUrl, onLog);
+        this.client = new HttpClient(apiUrl, { onLog });
+        this.hrAuth = authApi.createHrAuthManager();
+        this.crmAuth = authApi.createRoleAuthManager('agent');
+    }
+
+    async isOrderVisibleInOpenFeed(contractorToken: string, orderId: string): Promise<boolean> {
+        const res = await this.client.get<unknown>('/v2/orders/order/open/', {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+            query: { limit: 100 },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v2/orders/order/open/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const parsed = assertSchema(openOrdersResponseSchema, res.data, 'GET /v2/orders/order/open/');
+        const items = Array.isArray(parsed) ? parsed : parsed.results;
+        return items.some((o) => o.id === orderId);
+    }
+
+    async applyToShiftAsContractor(contractorToken: string, shiftId: string): Promise<string> {
+        const res = await this.client.post<unknown>(
+            '/v1/orders/contractor/shifts/apply/',
+            { shifts: [shiftId] },
+            { headers: { Authorization: `Bearer ${contractorToken}` } }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor/shifts/apply/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        const parsed = assertSchema(applyShiftResponseSchema, res.data, 'POST /v1/orders/contractor/shifts/apply/');
+        const applyId = parsed.applies?.find((a) => a.shift_id === shiftId)?.apply_id ?? parsed.applies?.[0]?.apply_id;
+        if (!applyId) {
+            throw new Error(`Apply succeeded but apply_id not returned for shift ${shiftId}`);
+        }
+        return applyId;
+    }
+
+    async getContractorShiftDetail(contractorToken: string, contractorShiftId: string): Promise<ContractorShiftDetail> {
+        const res = await this.client.get<unknown>(`/v1/orders/contractor/shifts/${contractorShiftId}/`, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/orders/contractor/shifts/${contractorShiftId}/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            contractorShiftDetailSchema,
+            res.data,
+            `GET /v1/orders/contractor/shifts/${contractorShiftId}/`
+        );
+    }
+
+    async findContractorShiftForOrder(contractorToken: string, orderId: string): Promise<ContractorShiftDetail | null> {
+        const res = await this.client.get<unknown>('/v1/orders/contractor/shifts/my/', {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/contractor/shifts/my/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const raw = res.data as { results?: unknown[] } | unknown[];
+        const list = Array.isArray(raw) ? raw : raw?.results || [];
+        for (const item of list) {
+            const parsed = assertSchema(contractorShiftDetailSchema, item, 'GET /v1/orders/contractor/shifts/my/');
+            const itemOrderId = typeof parsed.order === 'string' ? parsed.order : parsed.order?.id;
+            if (itemOrderId === orderId) {
+                return parsed;
+            }
+        }
+        return null;
+    }
+
+    async confirmSecurityCheckAsCrm(contractorShiftId: string): Promise<void> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(
+            `/v1/orders/contractor-shifts/${contractorShiftId}/confirm-security-check/`,
+            {},
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor-shifts/${contractorShiftId}/confirm-security-check/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+    }
+
+    /**
+     * Checks shift status after apply; if it landed in security_check (fresh unsigned contractor),
+     * automatically confirms via CRM moderator and returns the updated shift detail + flag.
+     */
+    async resolveSecurityCheckIfNeeded(
+        contractorToken: string,
+        contractorShiftId: string
+    ): Promise<{ detail: ContractorShiftDetail; requiredSecurityCheck: boolean }> {
+        const initial = await this.getContractorShiftDetail(contractorToken, contractorShiftId);
+        if (initial.status !== 'security_check') {
+            return { detail: initial, requiredSecurityCheck: false };
+        }
+        await this.confirmSecurityCheckAsCrm(contractorShiftId);
+        const updated = await this.getContractorShiftDetail(contractorToken, contractorShiftId);
+        return { detail: updated, requiredSecurityCheck: true };
+    }
+
+    async assignContractorShiftAsHr(contractorId: string, contractorShiftId: string): Promise<void> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.patch<unknown>(
+            `/v1/orders/open-shift/${contractorId}/open/`,
+            { assign: [contractorShiftId], refuse: [] },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `PATCH /v1/orders/open-shift/${contractorId}/open/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+    }
+
+    async transitShiftAsContractor(
+        contractorToken: string,
+        contractorShiftId: string,
+        trigger: 'start' | 'pause' | 'resume' | 'stop' | 'report' | 'reject'
+    ): Promise<ShiftTransitResponse> {
+        const res = await this.client.post<unknown>(
+            `/v1/orders/contractor/shifts/${contractorShiftId}/transit/`,
+            { trigger },
+            { headers: { Authorization: `Bearer ${contractorToken}` } }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor/shifts/${contractorShiftId}/transit/ (${trigger}) failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            shiftTransitResponseSchema,
+            res.data,
+            `POST /v1/orders/contractor/shifts/${contractorShiftId}/transit/`
+        );
+    }
+
+    async confirmShiftAsHr(
+        contractorShiftId: string,
+        status: 'agreed' | 'compliance' = 'agreed'
+    ): Promise<HrShiftStatusResponse> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`,
+            { status },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            hrShiftStatusResponseSchema,
+            res.data,
+            `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`
+        );
+    }
+
+    async getHrShiftDetail(contractorShiftId: string): Promise<HrShiftStatusResponse> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/`,
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            hrShiftStatusResponseSchema,
+            res.data,
+            `GET /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/`
+        );
+    }
+}

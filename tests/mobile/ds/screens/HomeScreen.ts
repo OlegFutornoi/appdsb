@@ -19,6 +19,14 @@ export class HomeScreen extends BaseScreen {
         return this.byPredicate('type == "XCUIElementTypeButton" AND label CONTAINS "Пошук"');
     }
 
+    private get tasksTabSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND label CONTAINS "Завдання"');
+    }
+
+    private get shiftTabSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND label CONTAINS "Зміна"');
+    }
+
     async waitForLoaded(timeout = 20000): Promise<void> {
         await allure.step('Wait for DS Home screen to load', async () => {
             await driver.waitUntil(
@@ -90,5 +98,30 @@ export class HomeScreen extends BaseScreen {
 
     async openSearchTab(): Promise<void> {
         await this.tap(this.searchTabSelector, 'Open "Пошук" tab');
+    }
+
+    async openTasksTab(): Promise<void> {
+        await this.tap(this.tasksTabSelector, 'Open "Завдання" tab');
+    }
+
+    async openShiftTab(): Promise<void> {
+        await this.tap(this.shiftTabSelector, 'Open "Зміна" tab');
+    }
+
+    async openVacancyByTitleFragment(fragment: string, maxScrolls = 5): Promise<void> {
+        const escaped = this.escapePredicate(fragment);
+        const selector = this.byPredicate(`label CONTAINS "${escaped}" OR name CONTAINS "${escaped}"`);
+        await allure.step(`Find and open vacancy containing "${fragment}"`, async () => {
+            for (let attempt = 0; attempt <= maxScrolls; attempt++) {
+                if (await this.isDisplayed(selector, 3500)) {
+                    await this.tap(selector, `Tap vacancy "${fragment}"`);
+                    return;
+                }
+                if (attempt < maxScrolls) {
+                    await this.swipe('up');
+                }
+            }
+            throw new Error(`Vacancy containing "${fragment}" not found in DS Search feed after ${maxScrolls} scrolls`);
+        });
     }
 }

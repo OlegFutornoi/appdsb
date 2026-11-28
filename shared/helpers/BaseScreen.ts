@@ -12,6 +12,10 @@ export abstract class BaseScreen {
         return `-ios predicate string:${predicate}`;
     }
 
+    protected escapePredicate(value: string): string {
+        return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
     protected byClassChain(chain: string): string {
         return `-ios class chain:${chain}`;
     }

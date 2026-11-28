@@ -26,4 +26,5 @@ Inspect live TestFlight screens on the connected iPhone, build clean Screen Obje
 7. **Multi-Environment Portability (`dev` / `staging` / `prod`):** NEVER hardcode Bundle IDs, URLs, phones, OTPs, or credentials — always read from `requireMobileEnv()` / `getEnv()` so every test runs identically on any env via `npm run run:tests -- --env=<env> --tag=@ds,@smoke`.
 8. Always use path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`) — zero `../../` imports; keep positive and negative specs in separate files inside feature subfolders.
 9. **Active Plan Progress Tracking (Mandatory):** When executing against a plan in `plans/active/`, read the plan first to resume from the first unchecked `[ ]` item, immediately mark each completed step `[x]` in the plan file once verified, and log any discovered bugs or weak spots in the plan's Findings section.
-10. On test failure, activate `systematic-debugging` before editing code.
+10. **Feature `README.md` & Wiki Sync (Mandatory):** Every feature folder with `*.spec.ts` MUST have a concise `README.md` starting with a clear `Test -> Command` run table followed by a short coverage description. Run `npm run registry:sync && npm run wiki:sync` after adding/editing tests.
+11. On test failure, activate `systematic-debugging` before editing code.

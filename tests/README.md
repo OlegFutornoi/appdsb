@@ -20,7 +20,11 @@ tests/
 │       └── specs/
 └── api/                         # Backend API контракти (Zod) та OWASP Security (npm run test:api)
     ├── auth/
+    ├── contractors/
+    ├── shift-lifecycle/         # Швидкий pure-API життєвий цикл зміни
     └── security/
+└── e2e/                         # Крос-системні інтеграційні E2E: HR/CRM API + iOS DS (npm run test:e2e)
+    └── shift-lifecycle/         # Повне флоу зміни (ордери трекаються у logs/created-test-orders.json; очистка: npm run cleanup:orders)
 ```
 
 ## Стандарти

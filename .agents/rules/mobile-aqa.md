@@ -28,6 +28,10 @@ All tests live under a single unified root **`tests/`**:
   - **Env Safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes; auto-blocked on `TEST_ENV=prod`)
   - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
   - After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced.
+- **Mandatory Feature `README.md` & Auto-Generated `wiki/`**: Every test feature folder containing `*.spec.ts` MUST have a `README.md` with:
+  1. **Run Commands FIRST** — a clean, scannable table mapping each test/scenario to its exact CLI command (including `--env=dev` and `--cleanup` where applicable).
+  2. **Short Coverage Description** — concise explanation of each spec file and its `[ID]` cases.
+  - After adding or editing specs/READMEs, run `npm run wiki:sync` to regenerate `wiki/` (verified by `npm run wiki:check`).
 - **Multi-Environment Portability**: NEVER hardcode URLs, Bundle IDs, phones, OTPs, or credentials in tests — always read from `getEnv()` / `requireMobileEnv()` so any test runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 
 ## 2. iOS XCUITest Locator Priority (Strict)
