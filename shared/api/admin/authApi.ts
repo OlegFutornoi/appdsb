@@ -44,7 +44,9 @@ export class ToworkAuthApi {
             phone,
             device_type: 'ios',
         });
-        if (!reqRes.ok) {
+        // Parallel workers sharing a test phone may hit OTP rate-limit (429) because an OTP was just requested;
+        // proceed directly to /otp/verify/ in that case.
+        if (!reqRes.ok && reqRes.status !== 429) {
             throw new Error(`Contractor OTP request failed (${reqRes.status}) for ${phone}`);
         }
 

@@ -133,25 +133,23 @@ export class LoginModalScreen extends BaseScreen {
         );
     }
 
-    async enterOtpAndComplete(otp: string, bundleId: string): Promise<void> {
+    async enterOtpDigitsOnly(otp: string): Promise<void> {
         const otpDigits = otp.replace(/\D/g, '');
-
         await allure.step('Enter 4-digit OTP code', async () => {
             await this.typeDigitsOnNumericKeypad(otpDigits);
-
-            // Wait for OTP verification to close the keyboard (transitions to biometric offer or home)
             await driver.waitUntil(async () => !(await driver.isKeyboardShown()), {
                 timeout: 15000,
                 interval: 400,
                 timeoutMsg: 'OTP verification did not complete (keyboard stayed open)',
             });
         });
+    }
 
+    async dismissBiometricAndRelaunch(bundleId: string): Promise<void> {
         await allure.step('Skip biometric login offer if displayed', async () => {
-            if (await this.isDisplayed(this.biometricCancelSelector, 2500)) {
+            if (await this.isDisplayed(this.biometricCancelSelector, 3000)) {
                 await this.tap(this.biometricCancelSelector);
             } else {
-                // Full-screen Flutter biometric offer "Скасувати" sits at ~91.5% height
                 await this.tapRelative(0.5, 0.915);
             }
         });
@@ -159,5 +157,10 @@ export class LoginModalScreen extends BaseScreen {
         await allure.step('Relaunch app to re-attach Flutter iOS accessibility tree', async () => {
             await relaunchApp(bundleId);
         });
+    }
+
+    async enterOtpAndComplete(otp: string, bundleId: string): Promise<void> {
+        await this.enterOtpDigitsOnly(otp);
+        await this.dismissBiometricAndRelaunch(bundleId);
     }
 }

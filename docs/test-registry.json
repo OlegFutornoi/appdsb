@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 10,
+        "totalTests": 21,
         "byDomain": {
-            "API": 6,
-            "DS": 3,
+            "API": 15,
+            "DS": 5,
             "DSB": 1
         },
         "byTag": {
-            "@smoke": 5,
-            "@regression": 8,
-            "@negative": 6,
-            "@boundary": 3,
-            "@security": 3
+            "@smoke": 6,
+            "@regression": 19,
+            "@negative": 15,
+            "@boundary": 8,
+            "@security": 7
         }
     },
     "tests": [
@@ -64,6 +64,100 @@
             "line": 27
         },
         {
+            "id": "API-REG-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Positive)",
+            "title": "Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up",
+            "tags": [
+                "@regression"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "API-REG-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects self-registration when required fields are missing or empty",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 16
+        },
+        {
+            "id": "API-REG-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects boundary phone formats, oversized name (>250), and invalid category UUIDs",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 35
+        },
+        {
+            "id": "API-REG-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects duplicate phone registration for already existing Contractor 1",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 95
+        },
+        {
+            "id": "API-REG-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects null, literal \"undefined\"/\"null\", type confusion, whitespace-only, and invalid enum payloads on self-registration",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 111
+        },
+        {
+            "id": "API-REG-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "contractors",
+            "suite": "Contractor Registration API (Negative & Boundary)",
+            "title": "Rejects null, literal \"undefined\", type confusion, and boundary payloads on CRM contractor create",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "line": 208
+        },
+        {
             "id": "API-SEC-001",
             "domain": "API",
             "runner": "playwright-api",
@@ -113,6 +207,54 @@
             "line": 62
         },
         {
+            "id": "API-SEC-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Contractor Registration Security Audit",
+            "title": "OTP Bypass Check: Direct POST /v1/users/contractor/ without OTP verification MUST be rejected",
+            "tags": [
+                "@security",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "line": 26
+        },
+        {
+            "id": "API-SEC-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Contractor Registration Security Audit",
+            "title": "BFLA: Contractor JWT cannot create or delete contractors via CRM endpoints",
+            "tags": [
+                "@security",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "line": 47
+        },
+        {
+            "id": "API-SEC-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "security",
+            "suite": "Contractor Registration Security Audit",
+            "title": "Registration endpoint resists SQLi, XSS, and oversized fuzz payloads without 5xx or stack leaks",
+            "tags": [
+                "@security",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "line": 74
+        },
+        {
             "id": "DS-AUTH-001",
             "domain": "DS",
             "runner": "wdio-ios",
@@ -142,6 +284,37 @@
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
             "line": 30
+        },
+        {
+            "id": "DS-REG-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "registration",
+            "suite": "До Справи (DS) — Contractor Registration (Positive)",
+            "title": "should register Contractor 2 via mobile UI with generated data, verify in CRM, and clean up",
+            "tags": [
+                "@smoke",
+                "@regression"
+            ],
+            "severity": "blocker",
+            "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
+            "line": 46
+        },
+        {
+            "id": "DS-REG-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "registration",
+            "suite": "До Справи (DS) — Contractor Registration (Negative & Security)",
+            "title": "should show all required field errors on empty submit and prevent registration bypass on relaunch",
+            "tags": [
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
+            "line": 39
         },
         {
             "id": "DS-SMOKE-001",
