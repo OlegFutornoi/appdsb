@@ -10,7 +10,7 @@ export const config = {
     ...base,
     mochaOpts: {
         ...base.mochaOpts,
-        // Cross-system E2E includes real iPhone login, shift hold (configurable up to minutes), and backend sync
-        timeout: 300000,
+        // Cross-system E2E includes real iPhone registration, multi-shift flows (up to 3 shifts), and backend sync
+        timeout: 600000,
     },
 };

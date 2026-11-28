@@ -1,5 +1,5 @@
 import allure from '@wdio/allure-reporter';
-import { driver } from '@wdio/globals';
+import { $, $$, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
 export class HomeScreen extends BaseScreen {
@@ -108,20 +108,60 @@ export class HomeScreen extends BaseScreen {
         await this.tap(this.shiftTabSelector, 'Open "Зміна" tab');
     }
 
-    async openVacancyByTitleFragment(fragment: string, maxScrolls = 5): Promise<void> {
+    async openVacancyByTitleFragment(fragment: string, maxScrolls = 5, secondaryFragment?: string): Promise<void> {
         const escaped = this.escapePredicate(fragment);
-        const selector = this.byPredicate(`label CONTAINS "${escaped}" OR name CONTAINS "${escaped}"`);
-        await allure.step(`Find and open vacancy containing "${fragment}"`, async () => {
+        const selector = secondaryFragment
+            ? this.byPredicate(
+                  `(label CONTAINS "${escaped}" OR name CONTAINS "${escaped}") AND (label CONTAINS "${this.escapePredicate(secondaryFragment)}" OR name CONTAINS "${this.escapePredicate(secondaryFragment)}")`
+              )
+            : this.byPredicate(`label CONTAINS "${escaped}" OR name CONTAINS "${escaped}"`);
+        const desc = secondaryFragment ? `"${fragment}" + "${secondaryFragment}"` : `"${fragment}"`;
+        await allure.step(`Find and open vacancy containing ${desc}`, async () => {
+            const win = await driver.getWindowRect();
+            const safeBottomY = win.height - 105;
+
             for (let attempt = 0; attempt <= maxScrolls; attempt++) {
                 if (await this.isDisplayed(selector, 3500)) {
-                    await this.tap(selector, `Tap vacancy "${fragment}"`);
+                    let card = await $(selector);
+                    let loc = await card.getLocation();
+                    let size = await card.getSize();
+
+                    // If card + its "Обрати зміну" button below it would be clipped by the bottom tab bar, scroll up slightly
+                    if (loc.y + size.height + 90 > safeBottomY) {
+                        await this.swipe('up');
+                        card = await $(selector);
+                        loc = await card.getLocation();
+                        size = await card.getSize();
+                    }
+
+                    // Pick the first visible "Обрати зміну" button belonging to this card (inside or right below its text block)
+                    const chooseButtons = await $$(
+                        this.byPredicate(
+                            'type == "XCUIElementTypeButton" AND label == "Обрати зміну" AND visible == true'
+                        )
+                    );
+                    const matchingButtons: Array<{ el: WebdriverIO.Element; y: number }> = [];
+                    for (const btn of chooseButtons) {
+                        const bLoc = await btn.getLocation();
+                        if (bLoc.y >= loc.y - 10 && bLoc.y <= loc.y + size.height + 220) {
+                            matchingButtons.push({ el: btn, y: bLoc.y });
+                        }
+                    }
+                    if (matchingButtons.length > 0) {
+                        matchingButtons.sort((a, b) => a.y - b.y);
+                        await matchingButtons[0].el.click();
+                        return;
+                    }
+
+                    // Fallback: tap the card itself
+                    await card.click();
                     return;
                 }
                 if (attempt < maxScrolls) {
                     await this.swipe('up');
                 }
             }
-            throw new Error(`Vacancy containing "${fragment}" not found in DS Search feed after ${maxScrolls} scrolls`);
+            throw new Error(`Vacancy containing ${desc} not found in DS Search feed after ${maxScrolls} scrolls`);
         });
     }
 }
