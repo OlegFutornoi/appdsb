@@ -12,12 +12,18 @@ Before writing test code for any new feature or user flow, create a concise, act
 
 ## Workflow
 1. Load and follow `.agents/skills/writing-plans/SKILL.md`.
-2. Classify each scenario into the cheapest reliable layer under unified `tests/`:
-   - **API (`tests/api/<feature>/*.{positive,negative}.api.spec.ts`)** — backend logic, BVA (scalars + collections), auth, OWASP security, state transitions.
-   - **Web (`tests/web/crm/specs/<feature>/` or `tests/web/hr/specs/<feature>/`)** — Manager CRM and HR Web portal UI flows.
+2. **Plan-as-Source-of-Truth & Token Efficiency (Mandatory):**
+   - Write ALL plans in **concise, structured English** (tables, bullets, exact paths, endpoints, env vars, ordered `- [ ]` checkboxes) in `plans/active/<YYYY-MM-DD>-<feature-slug>.md` to save ~55–65% tokens across resumptions and subagents — NEVER dump long plans into chat.
+   - Keep chat messages brief in the user's language: link the plan file, summarize key points in 2–4 bullets, and ask only necessary clarifying questions.
+   - Whenever the user answers questions or requests adjustments, immediately update the plan file so full context survives session resets, crashes, or quota limits.
+   - Maintain a `Findings & Discovered Weak Spots` section inside the plan file for bugs and observations found during execution.
+3. Classify each scenario into the cheapest reliable layer under unified `tests/`:
+   - **API (`tests/api/<feature>/*.{positive,negative}.api.spec.ts`)** — backend logic, BVA (scalars + collections), auth, OWASP security, state transitions, fast pure-API E2E flows.
+   - **Web (`tests/web/crm/specs/<feature>/` or `tests/web/hr/specs/<feature>/`)** — Manager CRM and HR Web portal UI flows (use `playwright` MCP for DOM/network discovery and `responsively` MCP when planning multi-viewport visual/responsive QA audits).
    - **Mobile iOS (`tests/mobile/ds/specs/<feature>/` or `tests/mobile/dsb/specs/<feature>/`)** — native UI behavior on real iPhone (seeded/verified via Admin API).
-3. For every planned test case, specify:
+   - **Cross-System E2E (`tests/e2e/<feature>/*.{positive,negative}.e2e.spec.ts`)** — multi-system flows combining HR/CRM (API-first or Web) with real iPhone UI (`@e2e`, `[E2E-FEATURE-NNN]`).
+4. For every planned test case, specify:
    - Unique Test Case ID (`[PREFIX-FEATURE-NNN]`)
-   - Exact **3-axis tags**: Product/Layer (`@ds`, `@dsb`, `@ds_crm`, `@ds_hr`, `@ds_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_api`, etc.) + Suite (`@smoke`/`@regression`) + Env Safety (`@prod_safe`/`@mutating`) + Type (`@positive`/`@negative`/`@boundary`/`@security`)
+   - Exact **3-axis tags**: Product/Layer (`@ds`, `@dsb`, `@e2e`, `@ds_crm`, `@ds_hr`, `@ds_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_api`, etc.) + Suite (`@smoke`/`@regression`) + Env Safety (`@prod_safe`/`@mutating`) + Type (`@positive`/`@negative`/`@boundary`/`@security`)
    - Preconditions, `.env.<env>` inputs (portable across `dev`/`staging`/`prod`), required `shared/api/admin/` endpoints, and `CleanupRegistry` teardown.
-4. Once all tests pass review, move the plan from `plans/active/` to `plans/done/`.
+5. Once all checkboxes are `[x]` and tests pass review, move the plan from `plans/active/` to `plans/done/`.

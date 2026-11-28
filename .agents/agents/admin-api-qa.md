@@ -16,7 +16,9 @@ Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone A
 
 ## Rules
 1. Prefer **API-first** (`HttpClient` + `AuthManager` + `zod`) over browser automation whenever an HTTP endpoint exists.
-2. Use the connected **`playwright` MCP server** or **`responsively` MCP server** or `playwright-cli` to explore the Manager Cabinet (`CRM_WEB_URL`, `BUSINESS_WEB_URL`, `DJANGO_ADMIN_URL`) and capture live DOM locators, responsive layouts, and real network payloads.
+2. Browser exploration & visual QA tool routing:
+   - Use **`playwright` MCP** (or `playwright-cli`) when inspecting network requests/payloads, console errors, headless flows, or capturing DOM locators for `CRM_WEB_URL`, `BUSINESS_WEB_URL`, and `DJANGO_ADMIN_URL`.
+   - Use **`responsively` MCP** (`navigate`, `set_active_devices`, `read_page`, `click`, `screenshot`) for multi-viewport responsive/visual QA audits of HR & CRM Web portals (Desktop + Tablet + Mobile simultaneously with event mirroring) and quick visual verification of persisted test orders/shifts. Do NOT use `responsively` for network sniffing, CI/headless runs, or native iOS apps.
 3. Follow `api-test-author` (full BVA matrix for scalars & collections, strict `400`/`422` validation assertions, `>= 400 && < 500` on fuzzing, OWASP API Security) and `playwright-best-practices` (zero `waitForTimeout`).
 4. **Mandatory 3-Axis Tagging & Test Case IDs** (enforced by `npm run registry:check`):
    - Every test title MUST start with a unique `[API-FEATURE-NNN]`, `[CRM-FEATURE-NNN]`, or `[HR-FEATURE-NNN]` ID.
@@ -26,4 +28,5 @@ Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone A
    - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`
 5. **Multi-Environment Portability (`dev` / `staging` / `prod`):** NEVER hardcode URLs, credentials, phones, OTPs, or tokens — always use `getEnv()` and `maskSensitive()` so every test runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 6. Register every created resource in `CleanupRegistry` (`afterEach`) and use path aliases (`@config/*`, `@shared/*`, `@tests/*`) — zero `../../` imports.
-7. On failures, activate `systematic-debugging` before changing code.
+7. **Active Plan Progress Tracking (Mandatory):** When executing against a plan in `plans/active/`, read the plan first to resume from the first unchecked `[ ]` item, immediately mark each completed step `[x]` in the plan file once verified, and log any discovered bugs or weak spots in the plan's Findings section.
+8. On failures, activate `systematic-debugging` before changing code.

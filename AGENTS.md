@@ -13,4 +13,5 @@ This repository uses a stage-based QA workflow. Activate **only** the agent role
 
 ## Project Standards
 
-All stages MUST follow [.agents/rules/mobile-aqa.md](.agents/rules/mobile-aqa.md).
+- All stages MUST follow [.agents/rules/mobile-aqa.md](.agents/rules/mobile-aqa.md).
+- **Plan-as-Source-of-Truth & Checkbox Tracking:** Active work lives in `plans/active/*.md` written in **concise, structured English** (for token efficiency) with ordered checkboxes (`- [ ]`). Planners keep all context, decisions, and updates inside the plan file (short summaries in chat). Coding agents MUST mark each completed step `[x]` in the active plan immediately after verification and record findings there so work can resume cleanly after any interruption.
