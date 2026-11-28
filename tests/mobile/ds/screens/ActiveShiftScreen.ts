@@ -25,7 +25,7 @@ export class ActiveShiftScreen extends BaseScreen {
 
     private get sendForReviewButtonSelector(): string {
         return this.byPredicate(
-            'type == "XCUIElementTypeButton" AND (label CONTAINS "Відправити на перевірку" OR label CONTAINS "Надіслати на перевірку" OR label CONTAINS "На перевірку" OR label CONTAINS "Підтвердити")'
+            'type == "XCUIElementTypeButton" AND (label CONTAINS "Перевірити на місці" OR label CONTAINS "Відправити на перевірку" OR label CONTAINS "Надіслати на перевірку" OR label CONTAINS "На перевірку" OR label CONTAINS "Підтвердити")'
         );
     }
 
@@ -160,6 +160,37 @@ export class ActiveShiftScreen extends BaseScreen {
                 }
             }
             return false;
+        });
+    }
+
+    /**
+     * Taps the top-right close ("X") button on the "Місія виконана!" summary screen if visible.
+     */
+    async tapCloseSummary(): Promise<void> {
+        await allure.step('Tap top-right close ("X") button on summary screen', async () => {
+            const labeledClose = this.byPredicate(
+                'type == "XCUIElementTypeButton" AND visible == true AND label IN {"Закрити", "Close", "X", "×"}'
+            );
+            if (await this.isDisplayed(labeledClose, 1500)) {
+                await this.tap(labeledClose, 'Tap top-right close button');
+                return;
+            }
+
+            const rect = await driver.getWindowRect();
+            const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
+            for (const btn of candidates) {
+                const loc = await btn.getLocation();
+                const size = await btn.getSize();
+                if (
+                    loc.x >= rect.width * 0.78 &&
+                    loc.y <= rect.height * 0.16 &&
+                    size.width <= 60 &&
+                    size.height <= 60
+                ) {
+                    await btn.click();
+                    return;
+                }
+            }
         });
     }
 

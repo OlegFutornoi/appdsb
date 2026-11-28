@@ -235,6 +235,9 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
 
         await telemetry.measure('5d.ios_send_for_review', async () => {
             const tappedInUi = await activeShiftScreen.tapSendForReview();
+            if (tappedInUi) {
+                await activeShiftScreen.tapCloseSummary();
+            }
             if (!tappedInUi) {
                 telemetry.recordAnomaly(
                     'warning',
