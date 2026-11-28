@@ -28,7 +28,7 @@
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
-| `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:55`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L55) |
+| `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:56`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L56) |
 
 ## API (30)
 

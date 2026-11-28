@@ -17,6 +17,7 @@ import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { IosPushCollector } from '@shared/helpers/iosPushHelper.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
 
@@ -64,6 +65,7 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
 
         const shiftCfg = getShiftTestConfig();
         const telemetry = new E2eTelemetry('E2E-SHIFT-001', env.TEST_ENV);
+        const pushCollector = new IosPushCollector();
         const authApi = new ToworkAuthApi(apiUrl);
         const contractorsApi = new ContractorsApi(apiUrl);
         const ordersApi = new OrdersApi(apiUrl);
@@ -189,6 +191,7 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
         await telemetry.measure('4.hr_confirm_application', () =>
             shiftsApi.assignContractorShiftAsHr(contractorId, contractorShiftId)
         );
+        await pushCollector.capture('4.hr_confirm_application', { openNotificationCenter: true });
 
         await relaunchApp(bundleId);
         await homeScreen.waitForLoaded();

@@ -742,7 +742,7 @@
             ],
             "severity": "blocker",
             "file": "tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
-            "line": 55
+            "line": 56
         }
     ]
 }
