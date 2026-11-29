@@ -30,8 +30,6 @@ function assertPersistedCategoriesIfReturned(
 }
 
 test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @positive @mutating @registration', () => {
-    test.describe.configure({ mode: 'serial' });
-
     const cleanup = new CleanupRegistry();
 
     test.afterEach(async () => {

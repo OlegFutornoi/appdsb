@@ -9,6 +9,8 @@ import { generateContractorData } from '@shared/helpers/contractorDataFactory.js
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 
 test.describe('Shift Lifecycle — Moderation RBAC & Illegal Status Jumps @ds_api @regression @negative @security @mutating @orders', () => {
+    test.describe.configure({ timeout: 90_000 });
+
     let cleanup: CleanupRegistry;
 
     test.beforeEach(() => {

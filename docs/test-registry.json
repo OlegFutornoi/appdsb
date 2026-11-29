@@ -102,7 +102,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 41
+            "line": 39
         },
         {
             "id": "API-REG-002",
@@ -221,7 +221,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 102
+            "line": 100
         },
         {
             "id": "API-REG-008",
@@ -458,7 +458,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/moderation.negative.api.spec.ts",
-            "line": 22
+            "line": 24
         },
         {
             "id": "API-SHIFT-006",
@@ -533,7 +533,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/assignment.negative.api.spec.ts",
-            "line": 22
+            "line": 24
         },
         {
             "id": "API-SHIFT-010",

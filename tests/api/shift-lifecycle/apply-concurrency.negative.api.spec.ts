@@ -10,7 +10,7 @@ import { generateContractorData } from '@shared/helpers/contractorDataFactory.js
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 
 test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift @ds_api @regression @negative @boundary @mutating @orders', () => {
-    test.describe.configure({ mode: 'serial' });
+    test.describe.configure({ timeout: 90_000 });
 
     let cleanup: CleanupRegistry;
 

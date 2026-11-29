@@ -9,6 +9,8 @@ import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 
 test.describe('Shift Lifecycle — Assignment, Withdraw & Refuse FSM Negatives @ds_api @regression @negative @mutating @orders', () => {
+    test.describe.configure({ timeout: 90_000 });
+
     let cleanup: CleanupRegistry;
 
     test.beforeEach(() => {

@@ -10,7 +10,7 @@ import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA @ds_api @regression @negative @boundary @security @mutating @orders', () => {
-    test.describe.configure({ mode: 'serial' });
+    test.describe.configure({ timeout: 90_000 });
 
     let cleanup: CleanupRegistry;
 
