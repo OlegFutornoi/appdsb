@@ -20,6 +20,7 @@
         "test:hr": "playwright test --config=./config/playwright.config.ts --project=hr",
         "test:e2e": "wdio run ./config/wdio.e2e.conf.ts",
         "cleanup:orders": "tsx scripts/cleanup-test-orders.ts",
+        "cleanup:data": "tsx scripts/cleanup-test-data.ts",
         "appium": "appium --relaxed-security --allow-cors",
         "appium:drivers": "appium driver list --installed",
         "dump:ds": "tsx scripts/dump-screen.ts ds",

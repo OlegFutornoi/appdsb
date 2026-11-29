@@ -190,6 +190,73 @@ export class OrdersApi {
     }
 
     /**
+     * Discovers all non-deleted / non-archived orders belonging to the HR test company (`hrProfile.company.id`)
+     * across HR orders, HR pre-moderation, and CRM orders list — works even when contractors are already deleted.
+     */
+    async listActiveTestCompanyOrderIds(): Promise<{ companyId: string; companyName: string; orderIds: string[] }> {
+        const hrProfile = await this.getHrProfile();
+        const companyId = hrProfile.company.id;
+        const companyName = hrProfile.company.name;
+        const hrHeaders = await this.hrAuth.getAuthHeader();
+        const crmHeaders = await this.crmAuth.getAuthHeader();
+        const found = new Set<string>();
+        const terminalStatuses = new Set(['deleted', 'archived']);
+
+        type RawOrderItem = {
+            id?: string;
+            status?: string;
+            client?: string | { id?: string };
+            company?: string | { id?: string };
+        };
+
+        const extractItems = (data: unknown): RawOrderItem[] => {
+            if (Array.isArray(data)) return data as RawOrderItem[];
+            if (
+                data &&
+                typeof data === 'object' &&
+                'results' in data &&
+                Array.isArray((data as { results?: unknown }).results)
+            ) {
+                return (data as { results: RawOrderItem[] }).results;
+            }
+            return [];
+        };
+
+        // 1. HR portal orders & pre-moderation orders
+        for (const path of ['/v1/users/contact-person/orders/', '/v1/users/contact-person/orders/pre-moderation/']) {
+            const res = await this.client.get<unknown>(path, { headers: hrHeaders, query: { limit: 100 } });
+            if (res.ok) {
+                for (const item of extractItems(res.data)) {
+                    if (item.id && !terminalStatuses.has((item.status ?? '').toLowerCase())) {
+                        found.add(item.id);
+                    }
+                }
+            }
+        }
+
+        // 2. CRM orders filtered strictly to our HR test company
+        const crmRes = await this.client.get<unknown>('/v1/orders/order/', {
+            headers: crmHeaders,
+            query: { limit: 100 },
+        });
+        if (crmRes.ok) {
+            for (const item of extractItems(crmRes.data)) {
+                const itemClientId = typeof item.client === 'string' ? item.client : item.client?.id;
+                const itemCompanyId = typeof item.company === 'string' ? item.company : item.company?.id;
+                if (
+                    item.id &&
+                    (itemClientId === companyId || itemCompanyId === companyId) &&
+                    !terminalStatuses.has((item.status ?? '').toLowerCase())
+                ) {
+                    found.add(item.id);
+                }
+            }
+        }
+
+        return { companyId, companyName, orderIds: [...found] };
+    }
+
+    /**
      * Cleans up a test order via CRM change-status: tries "deleted" first, falls back to "archived".
      * Also removes the order from logs/created-test-orders.json.
      */

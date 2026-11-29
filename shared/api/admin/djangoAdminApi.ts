@@ -1,0 +1,156 @@
+import { getEnv } from '@config/env.js';
+
+/**
+ * Lightweight HTTP client for Django Admin (CSRF cookie + form POST, zero browser overhead).
+ * Strictly blocked on `TEST_ENV=prod`. Used by `cleanup:data` to physically hard-delete
+ * soft-deleted / archived test orders of the dedicated `AQATEST` company.
+ */
+export class DjangoAdminApi {
+    private readonly baseUrl: string;
+    private readonly username: string;
+    private readonly password: string;
+    private readonly cookies = new Map<string, string>();
+    private loggedIn = false;
+
+    constructor(options?: { baseUrl?: string; username?: string; password?: string }) {
+        const env = getEnv();
+        if (env.TEST_ENV === 'prod') {
+            throw new Error('DjangoAdminApi is strictly blocked on TEST_ENV=prod.');
+        }
+
+        const baseUrl = (options?.baseUrl || env.DJANGO_ADMIN_URL || '').replace(/\/+$/, '');
+        const username = options?.username || env.DJANGO_ADMIN_USER || '';
+        const password = options?.password || env.DJANGO_ADMIN_PASSWORD || '';
+
+        if (!baseUrl || !username || !password) {
+            throw new Error(
+                `Missing DJANGO_ADMIN_URL, DJANGO_ADMIN_USER, or DJANGO_ADMIN_PASSWORD for TEST_ENV=${env.TEST_ENV}`
+            );
+        }
+
+        this.baseUrl = baseUrl;
+        this.username = username;
+        this.password = password;
+    }
+
+    static isConfigured(): boolean {
+        const env = getEnv();
+        return Boolean(
+            env.TEST_ENV !== 'prod' && env.DJANGO_ADMIN_URL && env.DJANGO_ADMIN_USER && env.DJANGO_ADMIN_PASSWORD
+        );
+    }
+
+    private absorbCookies(res: Response): void {
+        const list = res.headers.getSetCookie?.() ?? [];
+        for (const c of list) {
+            const [pair] = c.split(';');
+            const idx = pair.indexOf('=');
+            if (idx > 0) {
+                this.cookies.set(pair.slice(0, idx).trim(), pair.slice(idx + 1).trim());
+            }
+        }
+    }
+
+    private getCookieHeader(): string {
+        return [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+    }
+
+    private extractCsrfToken(html: string): string {
+        const match = html.match(/name="csrfmiddlewaretoken"\s+value="([^"]+)"/);
+        return match?.[1] || this.cookies.get('csrftoken') || '';
+    }
+
+    async login(): Promise<void> {
+        if (this.loggedIn) return;
+
+        const loginUrl = `${this.baseUrl}/login/`;
+        const getRes = await fetch(loginUrl, { redirect: 'manual' });
+        this.absorbCookies(getRes);
+        const getHtml = await getRes.text();
+        const csrf = this.extractCsrfToken(getHtml);
+
+        const postRes = await fetch(loginUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Cookie: this.getCookieHeader(),
+                Referer: loginUrl,
+            },
+            body: new URLSearchParams({
+                csrfmiddlewaretoken: csrf,
+                username: this.username,
+                password: this.password,
+                next: '/',
+            }).toString(),
+            redirect: 'manual',
+        });
+        this.absorbCookies(postRes);
+
+        if (postRes.status !== 302) {
+            throw new Error(`Django Admin login failed (HTTP ${postRes.status}). Check DJANGO_ADMIN_USER/PASSWORD.`);
+        }
+        this.loggedIn = true;
+    }
+
+    /**
+     * Searches `/order/order/?q=<query>` in Django Admin and returns all matching Order UUIDs
+     * (including soft-deleted `status=deleted` and `archived` orders).
+     */
+    async findOrderIdsByQuery(query: string): Promise<string[]> {
+        await this.login();
+        const url = `${this.baseUrl}/order/order/?q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { Cookie: this.getCookieHeader() } });
+        this.absorbCookies(res);
+        if (!res.ok) {
+            throw new Error(`Django Admin GET /order/order/?q=${query} failed (HTTP ${res.status})`);
+        }
+        const html = await res.text();
+        const ids = [...html.matchAll(/name="_selected_action"\s+value="([0-9a-f-]{36})"/gi)].map((m) => m[1]);
+        return [...new Set(ids)];
+    }
+
+    /**
+     * Physically deletes an Order (and its cascaded shifts/logs) from the database via Django Admin's
+     * `/order/order/<uuid>/delete/` confirmation POST.
+     */
+    async hardDeleteOrder(orderId: string): Promise<'hard_deleted' | 'not_found'> {
+        await this.login();
+        const deleteUrl = `${this.baseUrl}/order/order/${orderId}/delete/`;
+
+        const getRes = await fetch(deleteUrl, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(getRes);
+
+        if (getRes.status === 404 || getRes.status === 302) {
+            return 'not_found';
+        }
+        if (!getRes.ok) {
+            throw new Error(`Django Admin GET delete confirmation for ${orderId} failed (HTTP ${getRes.status})`);
+        }
+
+        const html = await getRes.text();
+        const csrf = this.extractCsrfToken(html);
+
+        const postRes = await fetch(deleteUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Cookie: this.getCookieHeader(),
+                Referer: deleteUrl,
+            },
+            body: new URLSearchParams({
+                csrfmiddlewaretoken: csrf,
+                post: 'yes',
+            }).toString(),
+            redirect: 'manual',
+        });
+        this.absorbCookies(postRes);
+
+        if (postRes.status !== 302) {
+            throw new Error(`Django Admin POST hard-delete for ${orderId} failed (HTTP ${postRes.status})`);
+        }
+        return 'hard_deleted';
+    }
+}
