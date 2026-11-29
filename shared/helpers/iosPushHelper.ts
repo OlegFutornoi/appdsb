@@ -11,29 +11,59 @@ export interface IosPushNotification {
 export interface WaitForIosPushOptions {
     titleContains?: string;
     bodyContains?: string;
+    anyOfKeywords?: readonly string[];
+    appNameHint?: string;
+    bundleId?: string;
+    preExistingRawTexts?: ReadonlySet<string>;
     timeoutMs?: number;
     intervalMs?: number;
     openNotificationCenter?: boolean;
 }
 
+const SPRINGBOARD_BUNDLE_ID = 'com.apple.springboard';
+
 /**
- * Opens iOS Notification Center by swiping down from the top-left/center status bar area.
+ * Switches WDA's active inspection context to SpringBoard so iOS Notification Center
+ * and system push banners (`NotificationCell` / `XCUIElementTypeNotification`) are accessible.
  */
-export async function openIosNotificationCenter(): Promise<void> {
+export async function activateSpringBoard(): Promise<void> {
+    await driver.execute('mobile: activateApp', { bundleId: SPRINGBOARD_BUNDLE_ID });
+}
+
+/**
+ * Returns WDA focus back to the app under test.
+ */
+export async function returnToApp(bundleId: string): Promise<void> {
+    await driver.execute('mobile: activateApp', { bundleId });
+}
+
+/**
+ * Opens iOS Notification Center by activating SpringBoard (optional) and swiping down
+ * from the top-left status bar (clock) area to avoid Dynamic Island / notch interference.
+ */
+export async function openIosNotificationCenter(useSpringBoard = true): Promise<void> {
+    if (useSpringBoard) {
+        try {
+            await activateSpringBoard();
+        } catch {
+            // Fall back to direct swipe if SpringBoard activation is unavailable
+        }
+    }
     const rect = await driver.getWindowRect();
     await driver.execute('mobile: dragFromToForDuration', {
-        duration: 0.3,
-        fromX: Math.round(rect.width * 0.35),
-        fromY: 5,
-        toX: Math.round(rect.width * 0.35),
-        toY: Math.round(rect.height * 0.75),
+        duration: 0.35,
+        fromX: Math.round(rect.width * 0.15),
+        fromY: 1,
+        toX: Math.round(rect.width * 0.15),
+        toY: Math.round(rect.height * 0.8),
     });
 }
 
 /**
- * Closes iOS Notification Center by swiping up from the bottom edge.
+ * Closes iOS Notification Center by swiping up from the bottom edge and optionally
+ * returning focus to `returnBundleId`.
  */
-export async function closeIosNotificationCenter(): Promise<void> {
+export async function closeIosNotificationCenter(returnBundleId?: string): Promise<void> {
     const rect = await driver.getWindowRect();
     await driver.execute('mobile: dragFromToForDuration', {
         duration: 0.25,
@@ -42,28 +72,46 @@ export async function closeIosNotificationCenter(): Promise<void> {
         toX: Math.round(rect.width * 0.5),
         toY: Math.round(rect.height * 0.15),
     });
+    if (returnBundleId) {
+        try {
+            await returnToApp(returnBundleId);
+        } catch {
+            // ignore return errors
+        }
+    }
 }
 
 /**
- * Reads all currently visible iOS system notification banners (`XCUIElementTypeNotification`).
- * Splits label/value into `title` and `body` (iOS concatenates them with newlines or commas).
+ * Reads all currently visible iOS notification banners and Notification Center cards.
+ * Supports both live foreground banners (`XCUIElementTypeNotification`) and SpringBoard
+ * Notification Center cells (`NotificationCell` / `NotificationShortLookView`).
  */
 export async function readVisibleIosPushNotifications(): Promise<IosPushNotification[]> {
-    const elements = await $$('-ios predicate string:type == "XCUIElementTypeNotification"');
+    const predicate = [
+        'type == "XCUIElementTypeNotification"',
+        'name == "NotificationCell"',
+        'name CONTAINS "NotificationShortLookView"',
+        '(type == "XCUIElementTypeCell" AND (label CONTAINS "До Справи" OR label CONTAINS "ДоСправи" OR label CONTAINS "towork"))',
+    ].join(' OR ');
+
+    const elements = await $$(`-ios predicate string:${predicate}`);
     const results: IosPushNotification[] = [];
+    const seen = new Set<string>();
 
     for (const el of elements) {
         const label = (await el.getAttribute('label')) || '';
         const value = (await el.getAttribute('value')) || '';
         const rawText = [label, value].filter(Boolean).join('\n').trim();
-        if (!rawText) continue;
+        if (!rawText || seen.has(rawText)) continue;
+        seen.add(rawText);
 
-        const lines = rawText
+        // iOS NotificationCell labels are often comma-separated ("До Справи, Title, Body, now") or newline-separated
+        const parts = rawText
             .split(/\r?\n/)
             .map((l) => l.trim())
             .filter(Boolean);
-        const title = lines[0] || '';
-        const body = lines.slice(1).join(' ').trim();
+        const title = parts[0] || '';
+        const body = parts.slice(1).join(' ').trim();
         results.push({ title, body, rawText });
     }
 

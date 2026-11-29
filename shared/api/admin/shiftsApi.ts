@@ -168,6 +168,29 @@ export class ShiftsApi {
         );
     }
 
+    async rateShiftAsHr(
+        contractorShiftId: string,
+        controlRating: number,
+        controlComment = ''
+    ): Promise<HrShiftStatusResponse> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/rate/`,
+            { control_rating: controlRating, control_comment: controlComment },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/rate/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            hrShiftStatusResponseSchema,
+            res.data,
+            `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/rate/`
+        );
+    }
+
     async confirmShiftAsHr(
         contractorShiftId: string,
         status: 'agreed' | 'compliance' = 'agreed'

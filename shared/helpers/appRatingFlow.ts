@@ -147,12 +147,25 @@ export async function createFreshContractorViaApi(
     };
 }
 
+export interface ShiftCycleOptions {
+    rateBeforeConfirm?: {
+        rating: number;
+        comment?: string;
+    };
+    afterModerationHook?: (order: { id: string; name: string }) => Promise<void>;
+    beforeConfirmHook?: () => Promise<void>;
+}
+
 /**
- * Executes a full shift lifecycle purely via API (fast seeding for Shifts #1 and #2):
+ * Executes a full shift lifecycle purely via API (fast seeding for Shifts #1..#N):
  * HR creates vacancy -> CRM approves -> Contractor applies -> HR assigns ->
- * Contractor start -> stop -> report -> HR confirms agreed.
+ * Contractor start -> stop -> report -> [optional HR rate] -> HR confirms agreed.
  */
-export async function executeShiftCycleViaApi(ctx: AppRatingTestContext, shiftNumber: number): Promise<void> {
+export async function executeShiftCycleViaApi(
+    ctx: AppRatingTestContext,
+    shiftNumber: number,
+    options?: ShiftCycleOptions
+): Promise<void> {
     await allure.step(
         `Shift #${shiftNumber} (API): Create -> Apply -> Assign -> Work -> Report -> Confirm`,
         async () => {
@@ -204,6 +217,18 @@ export async function executeShiftCycleViaApi(ctx: AppRatingTestContext, shiftNu
             await ctx.shiftsApi.transitShiftAsContractor(ctx.contractorToken, contractorShiftId, 'stop');
             await ctx.shiftsApi.transitShiftAsContractor(ctx.contractorToken, contractorShiftId, 'report');
 
+            if (options?.rateBeforeConfirm) {
+                const { rating, comment = '' } = options.rateBeforeConfirm;
+                const rated = await ctx.telemetry.measure(`s${shiftNumber}.api_hr_rate_shift`, () =>
+                    ctx.shiftsApi.rateShiftAsHr(contractorShiftId, rating, comment)
+                );
+                expect(rated.control_rating).toBe(rating);
+            }
+
+            if (options?.beforeConfirmHook) {
+                await options.beforeConfirmHook();
+            }
+
             const agreed = await ctx.shiftsApi.confirmShiftAsHr(contractorShiftId, 'agreed');
             expect(agreed.status).toBe('agreed');
 
@@ -211,7 +236,7 @@ export async function executeShiftCycleViaApi(ctx: AppRatingTestContext, shiftNu
             expect(Number(profile.completed_shifts_count ?? 0)).toBe(shiftNumber);
             ctx.telemetry.logStep(
                 shiftNumber + 1,
-                `Shift #${shiftNumber} (API) confirmed (agreed) | order=${order.id} (${schedule.startTime}-${schedule.endTime}) | completed_shifts_count=${String(profile.completed_shifts_count)}`
+                `Shift #${shiftNumber} (API) confirmed (agreed)${options?.rateBeforeConfirm ? ` | hr_rating=${options.rateBeforeConfirm.rating}` : ''} | order=${order.id} (${schedule.startTime}-${schedule.endTime}) | completed_shifts_count=${String(profile.completed_shifts_count)}`
             );
         }
     );
@@ -244,7 +269,11 @@ export async function loginContractorInUi(ctx: AppRatingTestContext): Promise<vo
  * then opens DS iOS UI directly on the "Зміна" tab so the contractor visually starts, works, stops,
  * and sends Shift #3 for review, followed by HR confirmation to trigger the App Rating popup.
  */
-export async function executeShiftCycleInUi(ctx: AppRatingTestContext, shiftNumber: number): Promise<void> {
+export async function executeShiftCycleInUi(
+    ctx: AppRatingTestContext,
+    shiftNumber: number,
+    options?: ShiftCycleOptions
+): Promise<void> {
     await allure.step(`Shift #${shiftNumber} (API Assign -> iOS UI Work -> HR Confirm)`, async () => {
         const category = ctx.categories[(shiftNumber - 1) % ctx.categories.length];
         const hourlyRate = String(ctx.baseHourlyRate + shiftNumber);
@@ -274,6 +303,10 @@ export async function executeShiftCycleInUi(ctx: AppRatingTestContext, shiftNumb
             ctx.ordersApi.changeOrderStatusAsCrm(order.id, 'active')
         );
         expect(moderated.status).toBe('active');
+
+        if (options?.afterModerationHook) {
+            await options.afterModerationHook({ id: order.id, name: order.name });
+        }
 
         await ctx.shiftsApi.applyToShiftAsContractor(ctx.contractorToken, shiftId);
         const appliedShift = await pollUntil(
@@ -341,7 +374,21 @@ export async function executeShiftCycleInUi(ctx: AppRatingTestContext, shiftNumb
         );
         expect(reported.status).toBe('reported');
 
-        // Drain iOS syslog right before HR confirms Shift #3 so we capture exact post-confirm Firebase/app activity
+        // Optional HR rating submitted BEFORE confirmation (while shift is in reported state)
+        if (options?.rateBeforeConfirm) {
+            const { rating, comment = '' } = options.rateBeforeConfirm;
+            const rated = await ctx.telemetry.measure(`s${shiftNumber}.hr_rate_shift`, () =>
+                ctx.shiftsApi.rateShiftAsHr(contractorShiftId, rating, comment)
+            );
+            expect(rated.control_rating).toBe(rating);
+        }
+
+        // Optional pre-confirm hook (e.g. snapshot existing Notification Center items)
+        if (options?.beforeConfirmHook) {
+            await options.beforeConfirmHook();
+        }
+
+        // Drain iOS syslog right before HR confirms so we capture exact post-confirm push/Firebase activity
         await drainIosSyslog();
 
         // HR confirms shift -> agreed
@@ -353,7 +400,7 @@ export async function executeShiftCycleInUi(ctx: AppRatingTestContext, shiftNumb
         const profile = await ctx.authApi.getContractorProfile(ctx.contractorToken);
         ctx.telemetry.logStep(
             shiftNumber + 1,
-            `Shift #${shiftNumber} (UI) confirmed (agreed) | order=${order.id} (${schedule.startTime}-${schedule.endTime}) | completed_shifts_count=${String(profile.completed_shifts_count)}`
+            `Shift #${shiftNumber} (UI) confirmed (agreed)${options?.rateBeforeConfirm ? ` | hr_rating=${options.rateBeforeConfirm.rating}` : ''} | order=${order.id} (${schedule.startTime}-${schedule.endTime}) | completed_shifts_count=${String(profile.completed_shifts_count)}`
         );
     });
 }

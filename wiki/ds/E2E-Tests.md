@@ -7,6 +7,7 @@
 ## Зміст
 
 - [`app-rating`](#app-rating)
+- [`milestone-push`](#milestone-push)
 - [`shift-lifecycle`](#shift-lifecycle)
 
 ---
@@ -34,6 +35,28 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
     - **`[E2E-RATE-001]`** (`@e2e @ds @regression @positive @mutating @orders`): Fast API setup (registers fresh Contractor 2 + completes/confirms Shifts 1 & 2 + assigns Shift 3), logs into DS iOS UI (asserting no popup at 2 shifts), completes Shift 3 in UI → HR confirms → captures screenshot + iOS Firebase `syslog` → verifies **"Як вам застосунок?"** appears → taps **"Подобається"** → **"Оцініть нас у App Store"** → **"Оцінити застосунок"** (In-App Review).
 - **`app-rating.negative.e2e.spec.ts`** (`DS_CONTRACTOR_3_PHONE`):
     - **`[E2E-RATE-002]`** (`@e2e @ds @regression @negative @mutating @orders`): Fast API setup (registers fresh Contractor 3 + completes/confirms Shifts 1 & 2 + assigns Shift 3), logs into DS iOS UI (asserting no popup at 2 shifts), completes Shift 3 in UI → HR confirms → captures screenshot + iOS Firebase `syslog` → verifies **"Як вам застосунок?"** appears → taps **"Є зауваження"** → selects chip **"Зручність"** + enters feedback text on **"Що можна покращити?"** → **"Відправити відгук"** → **"Дякуємо!"** → **"Закрити"**.
+
+---
+
+<a id="milestone-push"></a>
+
+## Push Notifications E2E Suite (DS iOS)
+
+### Run Commands
+
+| Scenario / Suite                                             | Command                                                                                                                       |
+| :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **New Offer Push Smoke (`[E2E-PUSH-002]`, ~45s)**            | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts`                      |
+| **5th Finished Shift Push (`[E2E-PUSH-001]`, keep data)**    | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts`           |
+| **5th Finished Shift Push (`[E2E-PUSH-001]`, with cleanup)** | `npm run run:tests -- e2e --env=dev --cleanup --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts` |
+| **All Push E2E Tests**                                       | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/*.e2e.spec.ts`                                            |
+
+### Coverage Summary
+
+- **`new-offer-push.positive.e2e.spec.ts`**
+    - **`[E2E-PUSH-002]`** (`@e2e @ds @smoke @regression @positive @mutating @orders`): Fast canary test verifying end-to-end iOS push delivery (device token registration + SpringBoard Notification Center card + iOS `apsd` syslog) right after CRM approves a matching vacancy (`change-status -> active`).
+- **`fifth-finished-shift-push.positive.e2e.spec.ts`**
+    - **`[E2E-PUSH-001]`** (`@e2e @ds @regression @positive @mutating @orders`): Registers fresh Contractor 2 via API, completes Shifts #1–#4 via API with HR ratings (`5, 4, 5, 5`) submitted before confirmation (`agreed`), logs into DS iOS on a real iPhone (verifying `GET /v1/notifications/uids/` push token registration + moderation canary push), executes Shift #5 in DS iOS UI (`Start → Hold → Stop → Report`), submits HR rating `5` + confirms `agreed` (`completed_shifts_count == 5`), opens **"Завдання"** → confirmed Shift #5 (**"Зміну підтверджено"**), and runs a 5-layer push check for **`FIFTH_FINISHED_SHIFT`** (`🏆 Ви — надійний виконавець!`).
 
 ---
 

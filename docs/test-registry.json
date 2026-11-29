@@ -1,31 +1,31 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 39,
+        "totalTests": 41,
         "byDomain": {
             "API": 30,
             "DS": 5,
             "DSB": 1,
-            "E2E": 3
+            "E2E": 5
         },
         "byTag": {
             "@ds_crm_api": 17,
-            "@smoke": 6,
-            "@regression": 37,
-            "@positive": 10,
+            "@smoke": 7,
+            "@regression": 39,
+            "@positive": 12,
             "@prod_safe": 7,
             "@auth": 8,
             "@negative": 29,
             "@boundary": 19,
-            "@mutating": 32,
+            "@mutating": 34,
             "@registration": 13,
             "@ds_api": 25,
             "@security": 13,
-            "@orders": 16,
-            "@ds": 8,
+            "@orders": 18,
+            "@ds": 10,
             "@launch": 2,
             "@dsb": 1,
-            "@e2e": 3
+            "@e2e": 5
         }
     },
     "tests": [
@@ -724,6 +724,45 @@
             "severity": "blocker",
             "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
             "line": 6
+        },
+        {
+            "id": "E2E-PUSH-001",
+            "domain": "E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Milestone Push — 5th Finished Shift (FIFTH_FINISHED_SHIFT)",
+            "title": "should complete 4 API shifts + 5th UI shift with HR ratings (4-5) before confirm and verify FIFTH_FINISHED_SHIFT push delivery",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts",
+            "line": 39
+        },
+        {
+            "id": "E2E-PUSH-002",
+            "domain": "E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Notifications — New Offer After CRM Moderation",
+            "title": "should deliver \"new job / offer\" push to DS iOS on real iPhone right after CRM approves a matching vacancy",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts",
+            "line": 28
         },
         {
             "id": "E2E-RATE-001",

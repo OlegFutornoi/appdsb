@@ -132,4 +132,20 @@ export class NotificationsApi {
         }
         return collected;
     }
+
+    /**
+     * Fetches registered push notification device UIDs for a contractor (`GET /v1/notifications/uids/`).
+     * Used as a forensic pre-check before triggering mobile push notifications.
+     */
+    async listDeviceUids(contractorToken: string): Promise<{ status: number; devices: unknown[] }> {
+        const res = await this.client.get<unknown>('/v1/notifications/uids/', {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            return { status: res.status, devices: [] };
+        }
+        const raw = res.data as { results?: unknown[] } | unknown[];
+        const devices = Array.isArray(raw) ? raw : Array.isArray(raw?.results) ? raw.results : [];
+        return { status: res.status, devices };
+    }
 }

@@ -74,6 +74,10 @@ export const hrShiftStatusResponseSchema = z.looseObject({
     confirmation_by: z.string().nullable().optional(),
     confirmation_at: z.string().nullable().optional(),
     confirmation_action: z.string().nullable().optional(),
+    control_rating: z.number().int().min(1).max(5).nullable().optional(),
+    control_comment: z.string().nullable().optional(),
+    control_name: z.string().nullable().optional(),
+    control_phone: z.string().nullable().optional(),
 });
 
 export type ContractorShiftDetail = z.infer<typeof contractorShiftDetailSchema>;
