@@ -12,6 +12,12 @@ import {
 } from '@shared/api/schemas/order.schema.js';
 import { recordTrackedOrder, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
+export interface ExplicitShiftSchedule {
+    dateStr: string;
+    startTime: string;
+    endTime: string;
+}
+
 export interface CreateVacancyOptions {
     categoryId: string;
     categoryName: string;
@@ -22,6 +28,7 @@ export interface CreateVacancyOptions {
     hourlyRate?: string;
     amount?: number;
     timingOverrides?: Partial<ShiftTimingConfig>;
+    explicitSchedule?: ExplicitShiftSchedule;
     trackOrder?: boolean;
 }
 
@@ -61,7 +68,15 @@ export class OrdersApi {
     }> {
         const env = getEnv();
         const hrProfile = await this.getHrProfile();
-        const schedule = buildShiftSchedule(options.timingOverrides);
+        const baseSchedule = buildShiftSchedule(options.timingOverrides);
+        const schedule = options.explicitSchedule
+            ? {
+                  ...baseSchedule,
+                  shiftPeriod: [options.explicitSchedule.dateStr, options.explicitSchedule.dateStr] as [string, string],
+                  startTime: options.explicitSchedule.startTime,
+                  endTime: options.explicitSchedule.endTime,
+              }
+            : baseSchedule;
         const hourlyRate = options.hourlyRate ?? '200';
         // Order name matches the real specialization/vacancy name; dedicated company identifies AQA runs
         const name = options.categoryName;
@@ -144,6 +159,25 @@ export class OrdersApi {
             );
         }
         return assertSchema(orderEntitySchema, res.data, `POST /v1/orders/external/${orderId}/change-status/`);
+    }
+
+    async updateShiftTimesAsCrm(
+        orderId: string,
+        shiftId: string,
+        dateStartIso: string,
+        dateEndIso: string
+    ): Promise<void> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.put<unknown>(
+            `/v1/orders/external/${orderId}/shifts/${shiftId}/`,
+            { date_start: dateStartIso, date_end: dateEndIso },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `PUT /v1/orders/external/${orderId}/shifts/${shiftId}/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
     }
 
     async getOrderAsHr(orderId: string): Promise<OrderEntity> {

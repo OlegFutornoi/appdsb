@@ -1,31 +1,31 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 41,
+        "totalTests": 42,
         "byDomain": {
             "API": 30,
             "DS": 5,
             "DSB": 1,
-            "E2E": 5
+            "E2E": 6
         },
         "byTag": {
             "@ds_crm_api": 17,
             "@smoke": 7,
-            "@regression": 39,
-            "@positive": 12,
+            "@regression": 40,
+            "@positive": 13,
             "@prod_safe": 7,
             "@auth": 8,
             "@negative": 29,
             "@boundary": 19,
-            "@mutating": 34,
+            "@mutating": 35,
             "@registration": 13,
             "@ds_api": 25,
             "@security": 13,
-            "@orders": 18,
-            "@ds": 10,
+            "@orders": 19,
+            "@ds": 11,
             "@launch": 2,
             "@dsb": 1,
-            "@e2e": 5
+            "@e2e": 6
         }
     },
     "tests": [
@@ -763,6 +763,25 @@
             "severity": "critical",
             "file": "tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts",
             "line": 28
+        },
+        {
+            "id": "E2E-PUSH-003",
+            "domain": "E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Notifications — Shift End Reminder 5m Before End (REMINDER_END)",
+            "title": "should deliver REMINDER_END push (\"Завершення зміни 🙌🏻\") 5 min before date_end while shift is in working state",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts",
+            "line": 33
         },
         {
             "id": "E2E-RATE-001",

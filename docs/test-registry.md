@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 41
-- **By domain:** API: 30 | DS: 5 | DSB: 1 | E2E: 5
-- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 7 | `@regression`: 39 | `@positive`: 12 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 29 | `@boundary`: 19 | `@mutating`: 34 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 18 | `@ds`: 10 | `@launch`: 2 | `@dsb`: 1 | `@e2e`: 5
+- **Total tests:** 42
+- **By domain:** API: 30 | DS: 5 | DSB: 1 | E2E: 6
+- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 7 | `@regression`: 40 | `@positive`: 13 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 29 | `@boundary`: 19 | `@mutating`: 35 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 19 | `@ds`: 11 | `@launch`: 2 | `@dsb`: 1 | `@e2e`: 6
 
 ## DS (5)
 
@@ -24,12 +24,13 @@
 | --- | --- | --- | --- | --- | --- |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:6`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L6) |
 
-## E2E (5)
+## E2E (6)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
 | `E2E-PUSH-001` | `milestone-push` | should complete 4 API shifts + 5th UI shift with HR ratings (4-5) before confirm and verify FIFTH_FINISHED_SHIFT push delivery | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts:39`](../tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts#L39) |
 | `E2E-PUSH-002` | `milestone-push` | should deliver "new job / offer" push to DS iOS on real iPhone right after CRM approves a matching vacancy | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts:28`](../tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts#L28) |
+| `E2E-PUSH-003` | `milestone-push` | should deliver REMINDER_END push ("Завершення зміни 🙌🏻") 5 min before date_end while shift is in working state | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts:33`](../tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts#L33) |
 | `E2E-RATE-001` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Подобається" to App Store In-App Review | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.positive.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.positive.e2e.spec.ts#L25) |
 | `E2E-RATE-002` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Є зауваження" through internal feedback form to "Дякуємо!" | `@e2e` `@ds` `@regression` `@negative` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.negative.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.negative.e2e.spec.ts#L25) |
 | `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:56`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L56) |

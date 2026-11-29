@@ -512,3 +512,207 @@ export async function collectMilestonePushEvidence(params: {
         return evidence;
     });
 }
+
+export interface BeatAlignedSchedule {
+    dateStr: string;
+    startTime: string;
+    endTime: string;
+    nextBeatTickIso: string;
+    nextBeatTickMs: number;
+    waitUntilBeatMs: number;
+}
+
+/**
+ * Computes a short shift schedule aligned precisely to the next Celery Beat 5-minute tick
+ * (`:00, :05, :10, ...`) so time-based Beat notifications (e.g. `REMINDER_END` at `date_end - 5m`)
+ * trigger in ~1–5 minutes instead of waiting 4 hours.
+ */
+export function computeNextBeatAlignedSchedule(options?: {
+    minLeadSeconds?: number;
+    endOffsetMinutesAfterBeat?: number;
+}): BeatAlignedSchedule {
+    const minLeadSeconds = options?.minLeadSeconds ?? 60;
+    const endOffsetMinutesAfterBeat = options?.endOffsetMinutesAfterBeat ?? 5;
+    const fiveMinMs = 5 * 60_000;
+
+    const now = new Date();
+    const earliestBeatMs = now.getTime() + minLeadSeconds * 1000;
+    const nextBeatTickMs = Math.ceil(earliestBeatMs / fiveMinMs) * fiveMinMs;
+
+    const startDate = new Date(now.getTime() + 60_000);
+    const endDate = new Date(nextBeatTickMs + endOffsetMinutesAfterBeat * 60_000);
+
+    const fmtDate = (d: Date): string => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+    const fmtTime = (d: Date): string =>
+        d.toLocaleTimeString('en-GB', {
+            timeZone: 'Europe/Kyiv',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        });
+
+    return {
+        dateStr: fmtDate(startDate),
+        startTime: fmtTime(startDate),
+        endTime: fmtTime(endDate),
+        nextBeatTickIso: new Date(nextBeatTickMs).toISOString(),
+        nextBeatTickMs,
+        waitUntilBeatMs: Math.max(0, nextBeatTickMs - Date.now()),
+    };
+}
+
+export interface WaitForAppPushResult {
+    delivered: boolean;
+    matchedPush: IosPushNotification | null;
+    matchedKeywords: string[];
+    allNewIosPushes: IosPushNotification[];
+    toworkRemoteNotifSyslogLines: string[];
+    waitDurationMs: number;
+}
+
+/**
+ * Reusable binary PASS/FAIL iOS push waiter for any DS push notification test.
+ * Activates SpringBoard, opens Notification Center once, polls for a new push matching
+ * `expectedKeywords`, captures screenshot + iOS APNs syslog, and returns focus to `bundleId`.
+ */
+export async function waitForAppPush(params: {
+    testId: string;
+    pushName: string;
+    bundleId: string;
+    expectedKeywords: readonly string[];
+    preEventSnapshot: ReadonlySet<string>;
+    telemetry: E2eTelemetry;
+    timeoutMs: number;
+    intervalMs?: number;
+    screenshotName?: string;
+}): Promise<WaitForAppPushResult> {
+    const {
+        testId,
+        pushName,
+        bundleId,
+        expectedKeywords,
+        preEventSnapshot,
+        telemetry,
+        timeoutMs,
+        intervalMs = 4000,
+        screenshotName = 'ios-push-notification-center.png',
+    } = params;
+
+    return allure.step(`Wait for iOS Push "${pushName}" (timeout ${Math.round(timeoutMs / 1000)}s)`, async () => {
+        const startedAt = Date.now();
+        const collected = new Map<string, IosPushNotification>();
+        const seen = new Set<string>(preEventSnapshot);
+
+        const matchKeywords = (text: string): string[] => {
+            const lower = text.toLowerCase();
+            return expectedKeywords.filter((kw) => lower.includes(kw.toLowerCase()));
+        };
+
+        try {
+            await openIosNotificationCenter(true);
+            try {
+                await pollUntil(
+                    async () => {
+                        const visible = await readVisibleIosPushNotifications();
+                        for (const p of visible) {
+                            if (!seen.has(p.rawText)) {
+                                seen.add(p.rawText);
+                                collected.set(p.rawText, p);
+                            }
+                        }
+                        const match = [...collected.values()].find((p) => matchKeywords(p.rawText).length > 0);
+                        return match ?? null;
+                    },
+                    {
+                        timeoutMs,
+                        intervalMs,
+                        description: `iOS push "${pushName}" matching [${expectedKeywords.join(', ')}]`,
+                    }
+                );
+            } catch {
+                for (const p of await readVisibleIosPushNotifications()) {
+                    if (!seen.has(p.rawText)) {
+                        seen.add(p.rawText);
+                        collected.set(p.rawText, p);
+                    }
+                }
+            }
+
+            const png = await driver.takeScreenshot();
+            await allure.addAttachment(screenshotName, Buffer.from(png, 'base64'), 'image/png');
+        } finally {
+            try {
+                await closeIosNotificationCenter(bundleId);
+            } catch {
+                // ignore
+            }
+        }
+
+        const allNewIosPushes = [...collected.values()];
+        let matchedPush: IosPushNotification | null = null;
+        let matchedKeywords: string[] = [];
+        for (const p of allNewIosPushes) {
+            const kws = matchKeywords(p.rawText);
+            if (kws.length > 0) {
+                matchedPush = p;
+                matchedKeywords = kws;
+                break;
+            }
+        }
+
+        let toworkRemoteNotifSyslogLines: string[];
+        try {
+            const rawEntries = (await driver.getLogs('syslog')) as Array<
+                { message?: string; timestamp?: number } | string
+            >;
+            const lines = rawEntries.map((entry) =>
+                typeof entry === 'string' ? entry : `${entry.timestamp ?? ''} ${entry.message ?? ''}`.trim()
+            );
+            toworkRemoteNotifSyslogLines = lines.filter(
+                (l) => /received remote notification|usernotificationscore/i.test(l) && /towork/i.test(l)
+            );
+        } catch {
+            toworkRemoteNotifSyslogLines = [];
+        }
+
+        const waitDurationMs = Date.now() - startedAt;
+        const delivered = matchedPush !== null;
+        const result: WaitForAppPushResult = {
+            delivered,
+            matchedPush,
+            matchedKeywords,
+            allNewIosPushes,
+            toworkRemoteNotifSyslogLines,
+            waitDurationMs,
+        };
+
+        telemetry.setEntity(`pushCheck_${pushName}`, {
+            delivered,
+            matchedPush,
+            matchedKeywords,
+            newIosPushesCount: allNewIosPushes.length,
+            toworkSyslogLinesCount: toworkRemoteNotifSyslogLines.length,
+            waitDurationMs,
+        });
+        telemetry.logStep(
+            60,
+            `Push "${pushName}" -> delivered=${delivered} (${Math.round(waitDurationMs / 1000)}s) | newIosPushes=${allNewIosPushes.length} | toworkSyslogNotifs=${toworkRemoteNotifSyslogLines.length}${matchedPush ? ` | text="${matchedPush.rawText}"` : ''}`
+        );
+
+        const json = JSON.stringify(result, null, 2);
+        await allure.addAttachment(
+            `${testId.toLowerCase()}-${pushName.toLowerCase()}-push.json`,
+            json,
+            'application/json'
+        );
+        const logsDir = path.resolve(process.cwd(), 'logs');
+        fs.mkdirSync(logsDir, { recursive: true });
+        fs.writeFileSync(
+            path.join(logsDir, `${testId.toLowerCase()}-${pushName.toLowerCase()}-push.json`),
+            json,
+            'utf8'
+        );
+
+        return result;
+    });
+}
