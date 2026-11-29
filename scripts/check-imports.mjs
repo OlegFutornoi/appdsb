@@ -27,15 +27,14 @@ const violations = [];
 for (const dir of SCAN_DIRS) {
     for (const file of walkTsFiles(path.join(root, dir))) {
         const rel = path.relative(root, file).split(path.sep).join('/');
-        const lines = fs.readFileSync(file, 'utf8').split('\n');
-        for (let i = 0; i < lines.length; i++) {
-            DEEP_RELATIVE_RE.lastIndex = 0;
-            let match;
-            while ((match = DEEP_RELATIVE_RE.exec(lines[i])) !== null) {
-                violations.push(
-                    `${rel}:${i + 1} — forbidden deep relative import "${match[1]}". Use path alias (@config/*, @shared/*, @ds/*, @dsb/*, @admin/*).`
-                );
-            }
+        const content = fs.readFileSync(file, 'utf8');
+        DEEP_RELATIVE_RE.lastIndex = 0;
+        let match;
+        while ((match = DEEP_RELATIVE_RE.exec(content)) !== null) {
+            const lineNumber = content.slice(0, match.index).split('\n').length;
+            violations.push(
+                `${rel}:${lineNumber} — forbidden deep relative import "${match[1]}". Use path alias (@config/*, @shared/*, @ds/*, @dsb/*, @tests/*).`
+            );
         }
     }
 }

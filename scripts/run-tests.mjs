@@ -175,7 +175,7 @@ if (envName === 'prod' && !opts.allowProdMutations) {
     if (!excludes.includes('@mutating')) {
         excludes.push('@mutating');
     }
-    if (!tags.includes('@prod_safe') && !opts.spec) {
+    if (!tags.includes('@prod_safe')) {
         tags.push('@prod_safe');
     }
 }
@@ -231,7 +231,7 @@ if (isPlaywright) {
         lookaheads.push(`(?!.*${escapeRegex(e)}(?![a-zA-Z0-9_]))`);
     }
     if (lookaheads.length > 0) {
-        args.push(`--mochaOpts.grep=${lookaheads.join('')}`);
+        args.push(`--mochaOpts.grep=^${lookaheads.join('')}`);
     }
 }
 

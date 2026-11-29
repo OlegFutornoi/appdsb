@@ -16,9 +16,13 @@ function assertPersistedCategoriesIfReturned(
     categories: Array<string | { id: string }> | undefined,
     expectedIds: string[]
 ): void {
-    if (!Array.isArray(categories) || categories.length === 0) {
+    if (categories === undefined) {
         return;
     }
+    expect(Array.isArray(categories), 'Expected categories to be an array').toBe(true);
+    expect(categories.length, 'Expected persisted categories not to be empty').toBeGreaterThanOrEqual(
+        expectedIds.length
+    );
     const persistedIds = categories.map((c) => (typeof c === 'string' ? c : c.id));
     for (const id of expectedIds) {
         expect(persistedIds).toContain(id);
@@ -91,6 +95,7 @@ test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @p
 
             const afterDeleteCheck = await contractorsApi.checkPhone(phone);
             expect(afterDeleteCheck.exists).toBe(false);
+            cleanup.clear();
         });
     });
 
@@ -144,6 +149,7 @@ test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @p
 
             const afterDeleteCheck = await contractorsApi.checkPhone(phone);
             expect(afterDeleteCheck.exists).toBe(false);
+            cleanup.clear();
         });
     });
 });

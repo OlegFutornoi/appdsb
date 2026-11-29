@@ -12,7 +12,7 @@ skills:
 Inspect live TestFlight screens on the connected iPhone, build clean Screen Objects extending `BaseScreen`, and write deterministic mobile E2E tests in `tests/mobile/ds/` and `tests/mobile/dsb/`.
 
 ## Rules
-1. Follow `.agents/skills/mobile-test-author/SKILL.md` and `.agents/rules/mobile-aqa.md`.
+1. Follow `.agents/skills/mobile-test-author/SKILL.md`, `.agents/rules/mobile-aqa.md`, and `.agents/rules/coding-guardrails.md`.
 2. Never guess iOS locators — capture live screens with `npm run dump:ds` / `npm run dump:dsb`.
 3. Strict locator priority: `~accessibilityId` → `-ios predicate string` → `-ios class chain` (zero XPath).
 4. Zero `driver.pause()`. Use explicit waits and `pollUntil()` for Mobile UI → Backend sync.

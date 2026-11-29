@@ -27,12 +27,21 @@ describe('До Справи (DS) — Authentication (Negative & Boundary) @ds @r
         }
     });
 
+    afterEach(async () => {
+        const bundleId = requireMobileEnv().DS_BUNDLE_ID;
+        if (bundleId) {
+            await relaunchApp(bundleId);
+        }
+    });
+
     it('[DS-AUTH-002] should block progression to OTP when phone number is incomplete (8 digits)', async () => {
         await allure.addFeature('Authentication');
         await allure.addSeverity('normal');
 
         await homeScreen.openLoginModal();
-        const stayedOnPhoneScreen = await loginModal.attemptIncompletePhoneAndVerifyBlocked('50123456');
-        expect(stayedOnPhoneScreen).toBe(true);
+        await allure.step('Verify progression to OTP is blocked for incomplete 8-digit phone', async () => {
+            const stayedOnPhoneScreen = await loginModal.attemptIncompletePhoneAndVerifyBlocked('50123456');
+            expect(stayedOnPhoneScreen).toBe(true);
+        });
     });
 });

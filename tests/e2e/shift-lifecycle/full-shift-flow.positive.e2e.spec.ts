@@ -191,7 +191,10 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
         await telemetry.measure('4.hr_confirm_application', () =>
             shiftsApi.assignContractorShiftAsHr(contractorId, contractorShiftId)
         );
-        await pushCollector.capture('4.hr_confirm_application', { openNotificationCenter: true });
+        await pushCollector.capture('4.hr_confirm_application', {
+            openNotificationCenter: true,
+            returnBundleId: bundleId,
+        });
 
         await relaunchApp(bundleId);
         await homeScreen.waitForLoaded();
@@ -228,7 +231,11 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
         expect(backendWorking.status).toBe('working');
 
         await telemetry.measure(`5b.hold_active_shift_${shiftCfg.workHoldSeconds}s`, () =>
-            holdActiveShift(shiftCfg.workHoldSeconds)
+            holdActiveShift(shiftCfg.workHoldSeconds, {
+                onHeartbeat: async () => {
+                    await driver.getWindowRect();
+                },
+            })
         );
 
         await telemetry.measure('5c.ios_stop_shift', async () => {
@@ -310,6 +317,7 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
         expect(cleanupSummary).toBeTruthy();
         telemetry.logStep(8, `Cleanup: ${cleanupSummary}`);
 
+        await pushCollector.attachReport();
         const report = telemetry.buildReport();
         await allure.addAttachment('e2e-telemetry-report.json', JSON.stringify(report, null, 2), 'application/json');
         expect(report.anomalies.filter((a) => a.severity === 'bug')).toEqual([]);

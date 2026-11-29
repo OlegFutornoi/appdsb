@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
+import { requireDualContractorApiEnv, requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
@@ -7,6 +7,7 @@ import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA @ds_api @regression @negative @boundary @security @mutating @orders', () => {
     test.describe.configure({ mode: 'serial' });
@@ -24,10 +25,7 @@ test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating
     test('[API-SHIFT-012] should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA)', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;
@@ -93,26 +91,35 @@ test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating
         );
         telemetry.logStep(3, `agreed -> compliance -> HTTP ${switchToCompliance.status}`);
 
-        // 3. Negative: Rating out-of-bounds (-1, 6, "abc")
+        // 3. Negative: Rating out-of-bounds (-1, 6, "abc") using real contract field `control_rating`
         const badRateLow = await client.post<unknown>(
             `/v1/users/contact-person/orders/contractor-shift/${csId}/rate/`,
-            { rate: -1 },
+            { control_rating: -1 },
             { headers: hrHeaders }
         );
         const badRateHigh = await client.post<unknown>(
             `/v1/users/contact-person/orders/contractor-shift/${csId}/rate/`,
-            { rate: 6 },
+            { control_rating: 6 },
+            { headers: hrHeaders }
+        );
+        const badRateStr = await client.post<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${csId}/rate/`,
+            { control_rating: 'abc' },
             { headers: hrHeaders }
         );
         telemetry.logStep(
             4,
-            `Invalid ratings -> rate=-1: HTTP ${badRateLow.status} | rate=6: HTTP ${badRateHigh.status}`
+            `Invalid ratings -> control_rating=-1: HTTP ${badRateLow.status} | control_rating=6: HTTP ${badRateHigh.status} | control_rating="abc": HTTP ${badRateStr.status}`
         );
 
         expect([400, 409, 422]).toContain(doubleAgreed.status);
         expect([400, 409, 422]).toContain(switchToCompliance.status);
         expect([400, 422]).toContain(badRateLow.status);
         expect([400, 422]).toContain(badRateHigh.status);
+        expect([400, 422]).toContain(badRateStr.status);
+        assertNoServerInfoLeak(badRateLow.data);
+        assertNoServerInfoLeak(badRateHigh.data);
+        assertNoServerInfoLeak(badRateStr.data);
 
         await contractorsApi.deleteContractor(createdC.contractor.id);
         const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
@@ -128,16 +135,7 @@ test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating
     test('[API-SHIFT-013] should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift)', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (
-            !env.ADMIN_API_URL ||
-            !env.DS_CONTRACTOR_2_PHONE ||
-            !env.DS_CONTRACTOR_2_OTP ||
-            !env.DS_CONTRACTOR_3_PHONE ||
-            !env.DS_CONTRACTOR_3_OTP
-        ) {
-            throw new Error(`Missing ADMIN_API_URL or Contractor 2/3 credentials for ${env.TEST_ENV}`);
-        }
+        const env = requireDualContractorApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const telemetry = new E2eTelemetry('API-SHIFT-013', env.TEST_ENV);
         const client = new HttpClient(apiUrl);
@@ -218,7 +216,10 @@ test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating
 
         expect([403, 404]).toContain(bolaGet.status);
         expect([403, 404]).toContain(bolaStart.status);
-        expect([400, 403, 404]).toContain(bolaWithdraw.status);
+        expect([403, 404]).toContain(bolaWithdraw.status);
+        assertNoServerInfoLeak(bolaGet.data);
+        assertNoServerInfoLeak(bolaStart.data);
+        assertNoServerInfoLeak(bolaWithdraw.data);
 
         await contractorsApi.deleteContractor(c2.contractor.id);
         await contractorsApi.deleteContractor(c3.contractor.id);

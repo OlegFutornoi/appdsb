@@ -192,8 +192,11 @@ export class IosPushCollector {
     private readonly items: CollectedIosPush[] = [];
     private readonly seen = new Set<string>();
 
-    async capture(step: string, options: { openNotificationCenter?: boolean } = {}): Promise<CollectedIosPush[]> {
-        const { openNotificationCenter = false } = options;
+    async capture(
+        step: string,
+        options: { openNotificationCenter?: boolean; returnBundleId?: string } = {}
+    ): Promise<CollectedIosPush[]> {
+        const { openNotificationCenter = false, returnBundleId } = options;
         const newlyCaptured: CollectedIosPush[] = [];
 
         try {
@@ -220,7 +223,7 @@ export class IosPushCollector {
         } finally {
             if (openNotificationCenter) {
                 try {
-                    await closeIosNotificationCenter();
+                    await closeIosNotificationCenter(returnBundleId);
                 } catch {
                     // ignore close errors
                 }

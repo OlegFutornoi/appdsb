@@ -13,6 +13,6 @@ This repository uses a stage-based QA workflow. Activate **only** the agent role
 
 ## Project Standards
 
-- All stages MUST follow [.agents/rules/mobile-aqa.md](.agents/rules/mobile-aqa.md).
+- All stages MUST follow [.agents/rules/mobile-aqa.md](.agents/rules/mobile-aqa.md) and [.agents/rules/coding-guardrails.md](.agents/rules/coding-guardrails.md).
 - **Plan-as-Source-of-Truth & Checkbox Tracking:** Active work lives in `plans/active/*.md` written in **concise, structured English** (for token efficiency) with ordered checkboxes (`- [ ]`). Planners keep all context, decisions, and updates inside the plan file (short summaries in chat). Coding agents MUST mark each completed step `[x]` in the active plan immediately after verification and record findings there so work can resume cleanly after any interruption.
 - **Feature `README.md` & Auto-Generated `wiki/`:** Every test feature folder containing `*.spec.ts` MUST include a concise `README.md` (Run Commands table first, then short coverage summary). Coding agents MUST run `npm run wiki:sync` after adding/updating specs so `wiki/` stays synced.

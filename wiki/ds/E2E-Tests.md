@@ -50,7 +50,7 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
 | **Shift End Reminder `-5m` (`[E2E-PUSH-003]`, ~2–5m)**       | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts`             |
 | **5th Finished Shift Push (`[E2E-PUSH-001]`, keep data)**    | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts`           |
 | **5th Finished Shift Push (`[E2E-PUSH-001]`, with cleanup)** | `npm run run:tests -- e2e --env=dev --cleanup --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts` |
-| **All Push E2E Tests**                                       | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/*.e2e.spec.ts`                                            |
+| **All Push E2E Tests**                                       | `npm run run:tests -- e2e --env=dev --spec="tests/e2e/milestone-push/*.e2e.spec.ts"`                                          |
 
 ### Coverage Summary
 

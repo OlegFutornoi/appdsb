@@ -5,10 +5,12 @@ const env = getEnv();
 
 export default defineConfig({
     testDir: '../tests',
-    fullyParallel: true,
+    // Mutating API specs share fixed OTP phone slots (DS_CONTRACTOR_2_PHONE / DS_CONTRACTOR_3_PHONE),
+    // so run serially across specs to prevent cross-worker contractor deletion collisions.
+    fullyParallel: false,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 2 : undefined,
+    workers: 1,
     reporter: [
         ['list'],
         [

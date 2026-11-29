@@ -38,8 +38,6 @@ const NEW_JOB_CONTROL_KEYWORDS = [
     'пропозиц',
     'ваканс',
     'нове завдання',
-    'до справи',
-    'towork',
 ] as const;
 
 export interface ControlPushCheckResult {
@@ -531,7 +529,7 @@ export function computeNextBeatAlignedSchedule(options?: {
     minLeadSeconds?: number;
     endOffsetMinutesAfterBeat?: number;
 }): BeatAlignedSchedule {
-    const minLeadSeconds = options?.minLeadSeconds ?? 60;
+    const minLeadSeconds = options?.minLeadSeconds ?? 90;
     const endOffsetMinutesAfterBeat = options?.endOffsetMinutesAfterBeat ?? 5;
     const fiveMinMs = 5 * 60_000;
 
@@ -544,15 +542,25 @@ export function computeNextBeatAlignedSchedule(options?: {
 
     const fmtDate = (d: Date): string => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
     const fmtTime = (d: Date): string =>
-        d.toLocaleTimeString('en-GB', {
-            timeZone: 'Europe/Kyiv',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-        });
+        d
+            .toLocaleTimeString('en-GB', {
+                timeZone: 'Europe/Kyiv',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            })
+            .replace(/^24:/, '00:');
+
+    const startDateStr = fmtDate(startDate);
+    const endDateStr = fmtDate(endDate);
+    if (endDateStr !== startDateStr) {
+        throw new Error(
+            `Beat-aligned short shift crosses Kyiv midnight (${startDateStr} ${fmtTime(startDate)} -> ${endDateStr} ${fmtTime(endDate)}). Re-run after 00:00 Europe/Kyiv.`
+        );
+    }
 
     return {
-        dateStr: fmtDate(startDate),
+        dateStr: startDateStr,
         startTime: fmtTime(startDate),
         endTime: fmtTime(endDate),
         nextBeatTickIso: new Date(nextBeatTickMs).toISOString(),

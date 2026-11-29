@@ -72,6 +72,8 @@ export class OrdersApi {
         const schedule = options.explicitSchedule
             ? {
                   ...baseSchedule,
+                  startDate: options.explicitSchedule.dateStr,
+                  endDate: options.explicitSchedule.dateStr,
                   shiftPeriod: [options.explicitSchedule.dateStr, options.explicitSchedule.dateStr] as [string, string],
                   startTime: options.explicitSchedule.startTime,
                   endTime: options.explicitSchedule.endTime,

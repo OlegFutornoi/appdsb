@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
+import { requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
@@ -22,10 +22,7 @@ test.describe('Shift Lifecycle — Moderation RBAC & Illegal Status Jumps @ds_ap
     test('[API-SHIFT-005] should block HR self-activation, invalid order status enum, and contractor apply on paused/declined orders', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;

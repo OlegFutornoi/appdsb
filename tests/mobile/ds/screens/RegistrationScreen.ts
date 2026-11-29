@@ -2,10 +2,6 @@ import allure from '@wdio/allure-reporter';
 import { $, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
-function escapePredicateValue(value: string): string {
-    return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-}
-
 export class RegistrationScreen extends BaseScreen {
     private get titleSelector(): string {
         return this.byAccessibilityId('Додайте кілька даних');
@@ -183,7 +179,7 @@ export class RegistrationScreen extends BaseScreen {
                 await searchInput.clearValue();
                 await searchInput.setValue(name);
 
-                const escaped = escapePredicateValue(name);
+                const escaped = this.escapePredicate(name);
                 const exactSuggestion = this.byPredicate(
                     `(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeCell") AND label == "${escaped}"`
                 );

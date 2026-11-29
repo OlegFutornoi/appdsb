@@ -30,6 +30,21 @@ describe('До Справи (DS) — Authentication (Positive) @ds @smoke @regre
         }
     });
 
+    afterEach(async () => {
+        const bundleId = requireMobileEnv().DS_BUNDLE_ID;
+        if (!bundleId) return;
+        try {
+            await relaunchApp(bundleId);
+            await homeScreen.waitForLoaded(10000);
+            if (!(await homeScreen.isGuest())) {
+                await homeScreen.openProfileTab();
+                await profileScreen.logout();
+            }
+        } catch {
+            // Best-effort cleanup so appium:noReset: true does not leak auth state
+        }
+    });
+
     it('[DS-AUTH-001] should log in with phone + OTP, match backend profile, and preserve session across background/relaunch', async () => {
         await allure.addFeature('Authentication');
         await allure.addSeverity('blocker');
@@ -57,14 +72,14 @@ describe('До Справи (DS) — Authentication (Positive) @ds @smoke @regre
         await homeScreen.openProfileTab();
         await allure.step('Verify contractor phone matches backend profile API', async () => {
             expect(await profileScreen.hasPhoneDisplayed(phone)).toBe(true);
-            if (env.ADMIN_API_URL) {
-                const authApi = new ToworkAuthApi(env.ADMIN_API_URL);
-                const { token } = await authApi.loginContractorWithOtp(phone, otp);
-                const backendProfile = await authApi.getContractorProfile(token);
-                if (backendProfile.phone) {
-                    expect(backendProfile.phone.replace(/\D/g, '')).toContain(phone.replace(/\D/g, '').slice(-9));
-                }
+            if (!env.ADMIN_API_URL) {
+                throw new Error(`Missing ADMIN_API_URL in .env.${env.TEST_ENV}`);
             }
+            const authApi = new ToworkAuthApi(env.ADMIN_API_URL);
+            const { token } = await authApi.loginContractorWithOtp(phone, otp);
+            const backendProfile = await authApi.getContractorProfile(token);
+            expect(backendProfile.phone).toBeTruthy();
+            expect(backendProfile.phone!.replace(/\D/g, '')).toContain(phone.replace(/\D/g, '').slice(-9));
         });
 
         // 3. Mobile Lifecycle: Background -> Foreground & Cold Relaunch Session Persistence

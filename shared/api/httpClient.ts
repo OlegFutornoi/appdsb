@@ -43,8 +43,24 @@ const SENSITIVE_KEYS = new Set([
     'apikey',
     'x-api-key',
     'csrftoken',
+    'csrfmiddlewaretoken',
+    'sessionid',
     'x-csrftoken',
 ]);
+
+function sanitizeUrlForLog(rawUrl: string): string {
+    try {
+        const parsed = new URL(rawUrl);
+        for (const key of parsed.searchParams.keys()) {
+            if (SENSITIVE_KEYS.has(key.toLowerCase())) {
+                parsed.searchParams.set(key, '***REDACTED***');
+            }
+        }
+        return parsed.toString();
+    } catch {
+        return rawUrl;
+    }
+}
 
 export function maskSensitive(value: unknown): unknown {
     if (Array.isArray(value)) {
@@ -82,9 +98,13 @@ export class HttpClient {
             ...this.defaultHeaders,
             ...options.headers,
         };
+        if (options.body === undefined && !options.headers?.['Content-Type']) {
+            delete headers['Content-Type'];
+        }
 
         const maxAttempts = 3;
         let lastError: unknown;
+        let finalResult: HttpResponse<T> | undefined;
 
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
             const controller = new AbortController();
@@ -104,25 +124,14 @@ export class HttpClient {
                 const data = this.parseBody<T>(rawText);
                 const responseHeaders = Object.fromEntries(response.headers.entries());
 
-                if (this.onLog) {
-                    await this.onLog({
-                        method,
-                        url,
-                        status: response.status,
-                        durationMs,
-                        requestHeaders: maskSensitive(headers) as Record<string, string>,
-                        requestBody: maskSensitive(options.body),
-                        responseBody: maskSensitive(data),
-                    });
-                }
-
-                return {
+                finalResult = {
                     status: response.status,
                     ok: response.ok,
                     headers: responseHeaders,
                     data,
                     durationMs,
                 };
+                break;
             } catch (error) {
                 lastError = error;
                 const code = (error as { cause?: { code?: string } })?.cause?.code ?? '';
@@ -140,7 +149,23 @@ export class HttpClient {
             }
         }
 
-        throw lastError;
+        if (!finalResult) {
+            throw lastError;
+        }
+
+        if (this.onLog) {
+            await this.onLog({
+                method,
+                url: sanitizeUrlForLog(url),
+                status: finalResult.status,
+                durationMs: finalResult.durationMs,
+                requestHeaders: maskSensitive(headers) as Record<string, string>,
+                requestBody: maskSensitive(options.body),
+                responseBody: maskSensitive(finalResult.data),
+            });
+        }
+
+        return finalResult;
     }
 
     get<T = unknown>(endpoint: string, options?: Omit<HttpRequestOptions, 'method' | 'body'>) {

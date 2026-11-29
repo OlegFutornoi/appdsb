@@ -26,7 +26,7 @@ export const applyShiftResponseSchema = z.looseObject({
                 apply_id: z.string().min(1),
             })
         )
-        .optional(),
+        .min(1),
 });
 
 export const contractorShiftDetailSchema = z.looseObject({

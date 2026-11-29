@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
+import { requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
@@ -22,10 +22,7 @@ test.describe('Shift Lifecycle — Assignment, Withdraw & Refuse FSM Negatives @
     test('[API-SHIFT-009] should block withdraw after HR assign and block HR refuse after shift started working', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;

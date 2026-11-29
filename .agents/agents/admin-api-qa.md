@@ -15,7 +15,7 @@ skills:
 Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone API & OWASP security tests (`tests/api/<feature>/*.{positive,negative}.api.spec.ts`), and Playwright Web Page Objects/tests (`tests/web/crm/`, `tests/web/hr/`, `shared/web/`).
 
 ## Rules
-1. Prefer **API-first** (`HttpClient` + `AuthManager` + `zod`) over browser automation whenever an HTTP endpoint exists.
+1. Follow `.agents/rules/mobile-aqa.md` and `.agents/rules/coding-guardrails.md`; prefer **API-first** (`HttpClient` + `AuthManager` + `zod`) over browser automation whenever an HTTP endpoint exists.
 2. Browser exploration & visual QA tool routing:
    - Use **`playwright` MCP** (or `playwright-cli`) when inspecting network requests/payloads, console errors, headless flows, or capturing DOM locators for `CRM_WEB_URL`, `BUSINESS_WEB_URL`, and `DJANGO_ADMIN_URL`.
    - Use **`responsively` MCP** (`navigate`, `set_active_devices`, `read_page`, `click`, `screenshot`) for multi-viewport responsive/visual QA audits of HR & CRM Web portals (Desktop + Tablet + Mobile simultaneously with event mirroring) and quick visual verification of persisted test orders/shifts. Do NOT use `responsively` for network sniffing, CI/headless runs, or native iOS apps.

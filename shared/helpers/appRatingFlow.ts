@@ -348,7 +348,11 @@ export async function executeShiftCycleInUi(
         expect(working.status).toBe('working');
 
         await ctx.telemetry.measure(`s${shiftNumber}.hold_active_${ctx.shiftCfg.workHoldSeconds}s`, () =>
-            holdActiveShift(ctx.shiftCfg.workHoldSeconds)
+            holdActiveShift(ctx.shiftCfg.workHoldSeconds, {
+                onHeartbeat: async () => {
+                    await driver.getWindowRect();
+                },
+            })
         );
 
         await ctx.telemetry.measure(`s${shiftNumber}.ios_stop_and_report`, async () => {

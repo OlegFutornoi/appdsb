@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
+import { requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
@@ -7,6 +7,7 @@ import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_api @regression @negative @boundary @mutating @orders', () => {
     test.describe.configure({ mode: 'serial' });
@@ -24,10 +25,7 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
     test('[API-SHIFT-010] should block illegal shift transit jumps (pause from assigned, double start, resume from working, double stop, double report)', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;
@@ -117,10 +115,7 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
     test('[API-SHIFT-011] should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;
@@ -169,32 +164,29 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
 
         const payloads: Array<{ label: string; body: Record<string, unknown> }> = [
             { label: 'negative_time', body: { extra_time: -60 } },
+            { label: 'zero_time', body: { extra_time: 0 } },
             { label: 'huge_time_99999', body: { extra_time: 99999 } },
             { label: 'non_numeric', body: { extra_time: 'abc' } },
         ];
 
-        const holes: Array<{ label: string; status: number }> = [];
         for (let i = 0; i < payloads.length; i++) {
             const p = payloads[i];
             const res = await client.post<unknown>(`/v1/orders/contractor/shifts/${csId}/add-time/`, p.body, {
                 headers: cHeaders,
             });
             telemetry.logStep(i + 1, `add-time ${p.label} -> HTTP ${res.status}`);
-            if (res.ok || res.status >= 500) {
-                holes.push({ label: p.label, status: res.status });
-            }
+            expect([400, 422], `add-time "${p.label}" returned unexpected HTTP ${res.status}`).toContain(res.status);
+            assertNoServerInfoLeak(res.data);
         }
 
         await contractorsApi.deleteContractor(createdC.contractor.id);
         const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
         cleanup.clear();
-        telemetry.logStep(4, `Cleanup verified: contractor deleted | order ${orderAction}`);
+        telemetry.logStep(payloads.length + 1, `Cleanup verified: contractor deleted | order ${orderAction}`);
 
         await testInfo.attach('add-time-negative-report.json', {
             body: JSON.stringify(telemetry.buildReport(), null, 2),
             contentType: 'application/json',
         });
-
-        expect(holes, `add-time accepted invalid values or returned 5xx: ${JSON.stringify(holes)}`).toEqual([]);
     });
 });

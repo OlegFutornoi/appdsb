@@ -82,7 +82,7 @@ export class ShiftsApi {
         );
     }
 
-    async findContractorShiftForOrder(contractorToken: string, orderId: string): Promise<ContractorShiftDetail | null> {
+    async listMyShiftsForOrder(contractorToken: string, orderId: string): Promise<ContractorShiftDetail[]> {
         const res = await this.client.get<unknown>('/v1/orders/contractor/shifts/my/', {
             headers: { Authorization: `Bearer ${contractorToken}` },
         });
@@ -91,14 +91,20 @@ export class ShiftsApi {
         }
         const raw = res.data as { results?: unknown[] } | unknown[];
         const list = Array.isArray(raw) ? raw : raw?.results || [];
+        const matches: ContractorShiftDetail[] = [];
         for (const item of list) {
             const parsed = assertSchema(contractorShiftDetailSchema, item, 'GET /v1/orders/contractor/shifts/my/');
             const itemOrderId = typeof parsed.order === 'string' ? parsed.order : parsed.order?.id;
             if (itemOrderId === orderId) {
-                return parsed;
+                matches.push(parsed);
             }
         }
-        return null;
+        return matches;
+    }
+
+    async findContractorShiftForOrder(contractorToken: string, orderId: string): Promise<ContractorShiftDetail | null> {
+        const matches = await this.listMyShiftsForOrder(contractorToken, orderId);
+        return matches[0] ?? null;
     }
 
     async confirmSecurityCheckAsCrm(contractorShiftId: string): Promise<void> {

@@ -31,11 +31,11 @@ export class HomeScreen extends BaseScreen {
         await allure.step('Wait for DS Home screen to load', async () => {
             await driver.waitUntil(
                 async () => {
-                    const [guest, auth] = await Promise.all([
-                        this.isDisplayed(this.loginCtaSelector, 500),
-                        this.isDisplayed(this.authenticatedBannerSelector, 500),
-                    ]);
-                    return guest || auth;
+                    // Check sequentially to prevent concurrent WDA HTTP contention on single-threaded iOS sessions
+                    if (await this.isDisplayed(this.loginCtaSelector, 500)) {
+                        return true;
+                    }
+                    return this.isDisplayed(this.authenticatedBannerSelector, 500);
                 },
                 {
                     timeout,

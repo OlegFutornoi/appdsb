@@ -79,15 +79,19 @@ export class ActiveShiftScreen extends BaseScreen {
             const rect = await driver.getWindowRect();
             const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
             for (const btn of candidates) {
-                const size = await btn.getSize();
-                if (size.width >= 56 && size.width <= 68 && size.height >= 56 && size.height <= 68) {
-                    const loc = await btn.getLocation();
-                    const centerX = loc.x + size.width / 2;
-                    if (Math.abs(centerX - rect.width / 2) < 60) {
-                        await btn.click();
-                        await this.confirmDialogIfShown();
-                        return;
+                try {
+                    const size = await btn.getSize();
+                    if (size.width >= 56 && size.width <= 68 && size.height >= 56 && size.height <= 68) {
+                        const loc = await btn.getLocation();
+                        const centerX = loc.x + size.width / 2;
+                        if (Math.abs(centerX - rect.width / 2) < 60) {
+                            await btn.click();
+                            await this.confirmDialogIfShown();
+                            return;
+                        }
                     }
+                } catch {
+                    // Skip stale elements if the Flutter timer re-rendered mid-iteration
                 }
             }
             // Viewport-relative fallback for the centered Start button (x=195/390, y=532/844)
@@ -119,10 +123,14 @@ export class ActiveShiftScreen extends BaseScreen {
             const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
             const actionButtons: Array<{ el: WebdriverIO.Element; x: number }> = [];
             for (const btn of candidates) {
-                const size = await btn.getSize();
-                if (size.width >= 56 && size.width <= 68 && size.height >= 56 && size.height <= 68) {
-                    const loc = await btn.getLocation();
-                    actionButtons.push({ el: btn, x: loc.x });
+                try {
+                    const size = await btn.getSize();
+                    if (size.width >= 56 && size.width <= 68 && size.height >= 56 && size.height <= 68) {
+                        const loc = await btn.getLocation();
+                        actionButtons.push({ el: btn, x: loc.x });
+                    }
+                } catch {
+                    // Skip stale elements if the Flutter timer re-rendered mid-iteration
                 }
             }
             if (actionButtons.length > 0) {
@@ -179,18 +187,23 @@ export class ActiveShiftScreen extends BaseScreen {
             const rect = await driver.getWindowRect();
             const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
             for (const btn of candidates) {
-                const loc = await btn.getLocation();
-                const size = await btn.getSize();
-                if (
-                    loc.x >= rect.width * 0.78 &&
-                    loc.y <= rect.height * 0.16 &&
-                    size.width <= 60 &&
-                    size.height <= 60
-                ) {
-                    await btn.click();
-                    return;
+                try {
+                    const loc = await btn.getLocation();
+                    const size = await btn.getSize();
+                    if (
+                        loc.x >= rect.width * 0.78 &&
+                        loc.y <= rect.height * 0.16 &&
+                        size.width <= 60 &&
+                        size.height <= 60
+                    ) {
+                        await btn.click();
+                        return;
+                    }
+                } catch {
+                    // Skip stale elements during screen transition
                 }
             }
+            throw new Error('Could not find close ("X") button on shift summary screen');
         });
     }
 

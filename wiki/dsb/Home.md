@@ -10,16 +10,16 @@
 
 ## Розділи Wiki
 
-| Розділ                                                         | Фічі    | Опис                                                                                                         |
-| :------------------------------------------------------------- | :------ | :----------------------------------------------------------------------------------------------------------- |
+| Розділ | Фічі | Опис |
+| :--- | :--- | :--- |
 | [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
 
 ## Основні команди запуску
 
-| Задача                                                              | Команда                                                  |
-| :------------------------------------------------------------------ | :------------------------------------------------------- |
-| Запустити конкретний тест на `dev` (дані залишаються для перегляду) | `npm run run:tests -- --env=dev --spec=<path>`           |
-| Запустити тест із автовидаленням контрактора й ордера               | `npm run run:tests -- --env=dev --cleanup --spec=<path>` |
-| Запуск smoke-тестів (DSB)                                           | `npm run test:dsb:smoke`                                 |
-| Оновити реєстр тестів та Wiki                                       | `npm run registry:sync && npm run wiki:sync`             |
-| Відкрити Allure-звіт                                                | `npm run report:generate && npm run report:open`         |
+| Задача | Команда |
+| :--- | :--- |
+| Запустити конкретний тест на `dev` (дані залишаються для перегляду) | `npm run run:tests -- --env=dev --spec=<path>` |
+| Запустити тест із автовидаленням контрактора й ордера | `npm run run:tests -- --env=dev --cleanup --spec=<path>` |
+| Запуск smoke-тестів (DSB) | `npm run test:dsb:smoke` |
+| Оновити реєстр тестів та Wiki | `npm run registry:sync && npm run wiki:sync` |
+| Відкрити Allure-звіт | `npm run report:generate && npm run report:open` |

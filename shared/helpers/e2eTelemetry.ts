@@ -67,17 +67,29 @@ export class E2eTelemetry {
         extractMeta?: (result: T) => { status?: string; notes?: Record<string, unknown> }
     ): Promise<T> {
         const start = Date.now();
-        const result = await fn();
-        const durationMs = Date.now() - start;
-        const meta = extractMeta ? extractMeta(result) : undefined;
-        this.steps.push({
-            step,
-            timestamp: new Date().toISOString(),
-            durationMs,
-            status: meta?.status,
-            notes: meta?.notes,
-        });
-        return result;
+        try {
+            const result = await fn();
+            const durationMs = Date.now() - start;
+            const meta = extractMeta ? extractMeta(result) : undefined;
+            this.steps.push({
+                step,
+                timestamp: new Date().toISOString(),
+                durationMs,
+                status: meta?.status,
+                notes: meta?.notes,
+            });
+            return result;
+        } catch (error) {
+            const durationMs = Date.now() - start;
+            this.steps.push({
+                step,
+                timestamp: new Date().toISOString(),
+                durationMs,
+                status: 'ERROR',
+                notes: { error: error instanceof Error ? error.message : String(error) },
+            });
+            throw error;
+        }
     }
 
     recordAnomaly(severity: TelemetryAnomaly['severity'], code: string, message: string, evidence?: unknown): void {

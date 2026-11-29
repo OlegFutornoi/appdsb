@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
+import { requireDualContractorApiEnv, requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
@@ -25,10 +25,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
     test('[API-SHIFT-006] should handle concurrent duplicate apply race (Promise.all) without creating duplicate shifts or 500', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;
@@ -38,6 +35,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         const authApi = new ToworkAuthApi(apiUrl);
         const contractorsApi = new ContractorsApi(apiUrl);
         const ordersApi = new OrdersApi(apiUrl);
+        const shiftsApi = new ShiftsApi(apiUrl);
 
         await contractorsApi.deleteByPhoneIfExists(phone);
         const picked = await contractorsApi.getRandomLeafCategories(3);
@@ -77,11 +75,8 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         ]);
 
         // Verify contractor only has 1 ContractorShift for this order
-        const myShiftsRes = await client.get<
-            Array<{ order?: { id?: string } }> | { results?: Array<{ order?: { id?: string } }> }
-        >('/v1/orders/contractor/shifts/my/', { headers: cHeaders });
-        const list = Array.isArray(myShiftsRes.data) ? myShiftsRes.data : myShiftsRes.data?.results || [];
-        const matchingCount = list.filter((s) => s.order?.id === order.id).length;
+        const matchingShifts = await shiftsApi.listMyShiftsForOrder(cToken, order.id);
+        const matchingCount = matchingShifts.length;
 
         telemetry.logStep(
             1,
@@ -106,16 +101,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
     test('[API-SHIFT-007] should block capacity overflow when HR assigns 2nd contractor to a 1-slot shift', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (
-            !env.ADMIN_API_URL ||
-            !env.DS_CONTRACTOR_2_PHONE ||
-            !env.DS_CONTRACTOR_2_OTP ||
-            !env.DS_CONTRACTOR_3_PHONE ||
-            !env.DS_CONTRACTOR_3_OTP
-        ) {
-            throw new Error(`Missing ADMIN_API_URL or Contractor 2/3 credentials for ${env.TEST_ENV}`);
-        }
+        const env = requireDualContractorApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const telemetry = new E2eTelemetry('API-SHIFT-007', env.TEST_ENV);
         const client = new HttpClient(apiUrl);
@@ -216,10 +202,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
     test('[API-SHIFT-008] should reject contractor apply on a shift whose start time is in the past', async ({
         request: _request,
     }, testInfo) => {
-        const env = getEnv();
-        if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-            throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
-        }
+        const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
         const otp = env.DS_CONTRACTOR_3_OTP;

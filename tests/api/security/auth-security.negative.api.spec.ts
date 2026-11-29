@@ -73,11 +73,14 @@ test.describe('Towork API Security & Boundary Audit @ds_api @ds_crm_api @securit
         }
 
         for (const [label, badPhone] of Object.entries(PHONE_BOUNDARY_CASES)) {
-            const otpRes = await client.post<unknown>('/v1/users/otp/request/', {
+            const otpRes = await client.post<unknown>('/v1/users/contractor/otp/request/', {
                 phone: badPhone,
                 device_type: 'ios',
             });
             expect(otpRes.status, `5xx error on OTP phone boundary (${label}: "${badPhone}")`).toBeLessThan(500);
+            expect([400, 422], `Expected 400/422 on OTP phone boundary (${label}: "${badPhone}")`).toContain(
+                otpRes.status
+            );
             assertNoServerInfoLeak(otpRes.data);
         }
     });

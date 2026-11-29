@@ -131,3 +131,39 @@ export function requireMobileEnv(): AppEnv & { IOS_UDID: string; IOS_PLATFORM_VE
     }
     return env as AppEnv & { IOS_UDID: string; IOS_PLATFORM_VERSION: string };
 }
+
+export function requireShiftApiEnv(): AppEnv & {
+    ADMIN_API_URL: string;
+    DS_CONTRACTOR_3_PHONE: string;
+    DS_CONTRACTOR_3_OTP: string;
+} {
+    const env = getEnv();
+    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
+        throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_3_PHONE/OTP for ${env.TEST_ENV}`);
+    }
+    return env as AppEnv & {
+        ADMIN_API_URL: string;
+        DS_CONTRACTOR_3_PHONE: string;
+        DS_CONTRACTOR_3_OTP: string;
+    };
+}
+
+export function requireDualContractorApiEnv(): AppEnv & {
+    ADMIN_API_URL: string;
+    DS_CONTRACTOR_2_PHONE: string;
+    DS_CONTRACTOR_2_OTP: string;
+    DS_CONTRACTOR_3_PHONE: string;
+    DS_CONTRACTOR_3_OTP: string;
+} {
+    const env = requireShiftApiEnv();
+    if (!env.DS_CONTRACTOR_2_PHONE || !env.DS_CONTRACTOR_2_OTP) {
+        throw new Error(`Missing DS_CONTRACTOR_2_PHONE/OTP for ${env.TEST_ENV}`);
+    }
+    return env as AppEnv & {
+        ADMIN_API_URL: string;
+        DS_CONTRACTOR_2_PHONE: string;
+        DS_CONTRACTOR_2_OTP: string;
+        DS_CONTRACTOR_3_PHONE: string;
+        DS_CONTRACTOR_3_OTP: string;
+    };
+}

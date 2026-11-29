@@ -129,7 +129,12 @@ describe('E2E Push Notifications — Shift End Reminder 5m Before End (REMINDER_
                 if (!reportedInUi) {
                     await ctx.shiftsApi.transitShiftAsContractor(ctx.contractorToken, contractorShiftId, 'report');
                 }
-            } catch {
+            } catch (uiErr) {
+                ctx.telemetry.recordAnomaly(
+                    'warning',
+                    'IOS_STOP_SHIFT_UI_FALLBACK',
+                    `UI stop/report failed (${uiErr instanceof Error ? uiErr.message : String(uiErr)}); falling back to API`
+                );
                 const detail = await ctx.shiftsApi.getContractorShiftDetail(ctx.contractorToken, contractorShiftId);
                 if (detail.status === 'working' || detail.status === 'paused') {
                     await ctx.shiftsApi.transitShiftAsContractor(ctx.contractorToken, contractorShiftId, 'stop');

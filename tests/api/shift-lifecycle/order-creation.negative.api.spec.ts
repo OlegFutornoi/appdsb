@@ -7,6 +7,7 @@ import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 function requireApiUrl(): { apiUrl: string; envName: string } {
     const env = getEnv();
@@ -14,6 +15,75 @@ function requireApiUrl(): { apiUrl: string; envName: string } {
         throw new Error(`Missing ADMIN_API_URL for ${env.TEST_ENV}`);
     }
     return { apiUrl: env.ADMIN_API_URL, envName: env.TEST_ENV };
+}
+
+function extractCreatedId(ok: boolean, data: Record<string, unknown> | undefined): string | undefined {
+    return ok && typeof data?.id === 'string' ? data.id : undefined;
+}
+
+function extractCompanyList(
+    data: { results?: Array<{ id: string }> } | Array<{ id: string }> | undefined
+): Array<{ id: string }> {
+    return Array.isArray(data) ? data : (data?.results ?? []);
+}
+
+function recordOrderCreationHoleIfAny(params: {
+    cleanup: CleanupRegistry;
+    ordersApi: OrdersApi;
+    telemetry: E2eTelemetry;
+    holes: Array<{ label: string; status: number; createdId?: string }>;
+    label: string;
+    ok: boolean;
+    status: number;
+    data: Record<string, unknown> | undefined;
+}): string | undefined {
+    const { cleanup, ordersApi, telemetry, holes, label, ok, status, data } = params;
+    const createdId = extractCreatedId(ok, data);
+    if (createdId) {
+        cleanup.register(`Cleanup leaked order (${label}: ${createdId})`, async () => {
+            await ordersApi.cleanupOrderAsCrm(createdId);
+        });
+        holes.push({ label, status, createdId });
+        telemetry.recordAnomaly(
+            'bug',
+            `ORDER_VALIDATION_HOLE_${label.toUpperCase()}`,
+            `POST /v1/orders/external/ accepted invalid payload "${label}" with HTTP ${status}`,
+            { orderId: createdId }
+        );
+    } else if (![400, 422].includes(status)) {
+        holes.push({ label, status });
+        telemetry.recordAnomaly(
+            'bug',
+            `ORDER_UNEXPECTED_STATUS_${label.toUpperCase()}`,
+            `POST /v1/orders/external/ returned unexpected HTTP ${status} on "${label}"`
+        );
+    }
+    return createdId;
+}
+
+function registerIdorLeakIfCreated(params: {
+    cleanup: CleanupRegistry;
+    ordersApi: OrdersApi;
+    telemetry: E2eTelemetry;
+    hrCompanyId: string;
+    foreignCompanyId: string;
+    ok: boolean;
+    status: number;
+    data: Record<string, unknown> | undefined;
+}): string | undefined {
+    const { cleanup, ordersApi, telemetry, hrCompanyId, foreignCompanyId, ok, status, data } = params;
+    const createdId = extractCreatedId(ok, data);
+    if (createdId) {
+        cleanup.register(`Cleanup IDOR leaked order (${createdId})`, async () => {
+            await ordersApi.cleanupOrderAsCrm(createdId);
+        });
+        telemetry.recordAnomaly(
+            'bug',
+            'CROSS_COMPANY_ORDER_CREATE_IDOR',
+            `HR from company ${hrCompanyId} created order ${createdId} for foreign company ${foreignCompanyId} (HTTP ${status})`
+        );
+    }
+    return createdId;
 }
 
 test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regression @negative @boundary @security @mutating @orders', () => {
@@ -103,6 +173,19 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
                 },
             },
             {
+                label: 'end_before_start',
+                body: {
+                    ...basePayload,
+                    order_time: [
+                        {
+                            shift_period: validSchedule.shiftPeriod,
+                            shifts: [{ start: '18:00', end: '10:00', amount: 1 }],
+                            hourly_rate: '200',
+                        },
+                    ],
+                },
+            },
+            {
                 label: 'empty_order_time',
                 body: {
                     ...basePayload,
@@ -118,27 +201,17 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
             const res = await client.post<Record<string, unknown>>('/v1/orders/external/', c.body, {
                 headers: hrHeaders,
             });
-            const createdId = res.ok && typeof res.data?.id === 'string' ? res.data.id : undefined;
-            if (createdId) {
-                cleanup.register(`Cleanup leaked order (${c.label}: ${createdId})`, async () => {
-                    await ordersApi.cleanupOrderAsCrm(createdId);
-                });
-                holes.push({ label: c.label, status: res.status, createdId });
-                telemetry.recordAnomaly(
-                    'bug',
-                    `ORDER_VALIDATION_HOLE_${c.label.toUpperCase()}`,
-                    `POST /v1/orders/external/ accepted invalid payload "${c.label}" with HTTP ${res.status}`,
-                    { orderId: createdId }
-                );
-            }
-            if (res.status >= 500) {
-                holes.push({ label: c.label, status: res.status });
-                telemetry.recordAnomaly(
-                    'bug',
-                    `ORDER_500_${c.label.toUpperCase()}`,
-                    `POST /v1/orders/external/ returned HTTP ${res.status} on "${c.label}"`
-                );
-            }
+            assertNoServerInfoLeak(res.data);
+            const createdId = recordOrderCreationHoleIfAny({
+                cleanup,
+                ordersApi,
+                telemetry,
+                holes,
+                label: c.label,
+                ok: res.ok,
+                status: res.status,
+                data: res.data,
+            });
             telemetry.logStep(
                 idx + 1,
                 `${c.label} -> HTTP ${res.status}${createdId ? ` (HOLE: created ${createdId})` : ''}`
@@ -175,7 +248,8 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
             '/v1/companies/company/',
             { headers: crmHeaders, query: { limit: 10 } }
         );
-        const companiesList = Array.isArray(companiesRes.data) ? companiesRes.data : companiesRes.data?.results || [];
+        expect(companiesRes.ok, `GET /v1/companies/company/ failed (${companiesRes.status})`).toBe(true);
+        const companiesList = extractCompanyList(companiesRes.data);
         const foreignCompany = companiesList.find((c) => c.id && c.id !== hrProfile.company.id);
         expect(foreignCompany?.id).toBeTruthy();
 
@@ -203,17 +277,17 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
             { headers: hrHeaders }
         );
 
-        const createdId = res.ok && typeof res.data?.id === 'string' ? res.data.id : undefined;
-        if (createdId) {
-            cleanup.register(`Cleanup IDOR leaked order (${createdId})`, async () => {
-                await ordersApi.cleanupOrderAsCrm(createdId);
-            });
-            telemetry.recordAnomaly(
-                'bug',
-                'CROSS_COMPANY_ORDER_CREATE_IDOR',
-                `HR from company ${hrProfile.company.id} created order ${createdId} for foreign company ${foreignCompany!.id} (HTTP ${res.status})`
-            );
-        }
+        const createdId = registerIdorLeakIfCreated({
+            cleanup,
+            ordersApi,
+            telemetry,
+            hrCompanyId: hrProfile.company.id,
+            foreignCompanyId: foreignCompany!.id,
+            ok: res.ok,
+            status: res.status,
+            data: res.data,
+        });
+        assertNoServerInfoLeak(res.data);
 
         telemetry.logStep(
             1,

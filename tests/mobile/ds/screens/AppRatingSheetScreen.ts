@@ -70,7 +70,7 @@ export class AppRatingSheetScreen extends BaseScreen {
     }
 
     private get closeThankYouButtonSelector(): string {
-        return this.byPredicate('label == "Закрити" OR name == "Закрити"');
+        return this.byAccessibilityId('Закрити');
     }
 
     async isConfirmedShiftScreenVisible(timeout = 4000): Promise<boolean> {
@@ -176,13 +176,12 @@ export class AppRatingSheetScreen extends BaseScreen {
         await allure.step('Wait for rating/feedback bottom sheet to dismiss', async () => {
             await driver.waitUntil(
                 async () => {
-                    const [prompt, store, feedback, thanks] = await Promise.all([
-                        this.isDisplayed(this.ratingPromptTitleSelector, 400),
-                        this.isDisplayed(this.appStoreSheetTitleSelector, 400),
-                        this.isDisplayed(this.feedbackFormTitleSelector, 400),
-                        this.isDisplayed(this.thankYouTitleSelector, 400),
-                    ]);
-                    return !prompt && !store && !feedback && !thanks;
+                    // Check sequentially to prevent concurrent WDA HTTP contention on single-threaded iOS sessions
+                    if (await this.isDisplayed(this.ratingPromptTitleSelector, 400)) return false;
+                    if (await this.isDisplayed(this.appStoreSheetTitleSelector, 400)) return false;
+                    if (await this.isDisplayed(this.feedbackFormTitleSelector, 400)) return false;
+                    if (await this.isDisplayed(this.thankYouTitleSelector, 400)) return false;
+                    return true;
                 },
                 { timeout, interval: 500, timeoutMsg: 'App rating bottom sheet did not dismiss in time' }
             );

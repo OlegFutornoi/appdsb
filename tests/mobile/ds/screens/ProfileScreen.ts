@@ -1,5 +1,4 @@
 import allure from '@wdio/allure-reporter';
-import { driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
 export class ProfileScreen extends BaseScreen {
@@ -27,10 +26,9 @@ export class ProfileScreen extends BaseScreen {
 
     async hasPhoneDisplayed(phone: string): Promise<boolean> {
         await this.dismissCoachMarkIfPresent();
-        const normalized = phone.replace(/\s+/g, '');
+        const normalized = this.escapePredicate(phone.replace(/\s+/g, ''));
         const selector = this.byPredicate(`label CONTAINS "${normalized}"`);
-        const element = await driver.$(selector);
-        return element.isExisting();
+        return this.isDisplayed(selector, 10000);
     }
 
     async logout(): Promise<void> {

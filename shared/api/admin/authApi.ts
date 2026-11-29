@@ -7,6 +7,7 @@ import {
     assertSchema,
     contractorProfileSchema,
     crmLoginResponseSchema,
+    hrOtpRequestResponseSchema,
     otpVerifyResponseSchema,
 } from '@shared/api/schemas/core.schema.js';
 import { pollUntil } from '@shared/helpers/polling.js';
@@ -46,7 +47,7 @@ function writeCachedHrToken(cacheKey: string, token: string): void {
         }
         data[cacheKey] = { token, expiresAt: Date.now() + HR_TOKEN_TTL_MS };
         const tmp = `${HR_TOKEN_CACHE_PATH}.${process.pid}.${Date.now()}.tmp`;
-        fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
+        fs.writeFileSync(tmp, JSON.stringify(data), { encoding: 'utf8', mode: 0o600 });
         fs.renameSync(tmp, HR_TOKEN_CACHE_PATH);
     } catch {
         // Non-fatal cache write failure
@@ -148,10 +149,12 @@ export class ToworkAuthApi {
                 if (!reqRes.ok) {
                     throw new Error(`HR OTP request failed (${reqRes.status}) for ${phone}`);
                 }
-                const companyId = reqRes.data?.company_id as string | undefined;
-                if (!companyId) {
-                    throw new Error(`HR OTP request did not return company_id for ${phone}`);
-                }
+                const parsedReq = assertSchema(
+                    hrOtpRequestResponseSchema,
+                    reqRes.data,
+                    'POST /v1/users/contact-person/otp/request/'
+                );
+                const companyId = parsedReq.company_id;
 
                 const verifyRes = await this.client.post<unknown>('/v1/users/contact-person/otp/verify/', {
                     phone,
@@ -194,15 +197,12 @@ export class ToworkAuthApi {
             return existing;
         }
 
+        const initialToken = readCachedHrToken(cacheKey) ?? undefined;
         const manager = new AuthManager(async () => {
-            const cached = readCachedHrToken(cacheKey);
-            if (cached) {
-                return cached;
-            }
             const { token } = await this.loginHrWithOtp(phone, otp);
             writeCachedHrToken(cacheKey, token);
             return token;
-        });
+        }, initialToken);
         hrAuthManagers.set(cacheKey, manager);
         return manager;
     }

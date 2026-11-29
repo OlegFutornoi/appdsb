@@ -38,6 +38,19 @@ describe('До Справи (DS) — Contractor Registration (Positive) @ds @smo
     });
 
     afterEach(async () => {
+        const bundleId = requireMobileEnv().DS_BUNDLE_ID;
+        if (bundleId) {
+            try {
+                await relaunchApp(bundleId);
+                await homeScreen.waitForLoaded(10000);
+                if (!(await homeScreen.isGuest())) {
+                    await homeScreen.openProfileTab();
+                    await profileScreen.logout();
+                }
+            } catch {
+                // Best-effort UI logout before backend cleanup under appium:noReset: true
+            }
+        }
         await cleanup.runAll();
     });
 
@@ -110,16 +123,17 @@ describe('До Справи (DS) — Contractor Registration (Positive) @ds @smo
             const created = found.results.find((c) => c.id === check.contractor_id);
             expect(created).toBeDefined();
             expect(created?.city_desired).toContain(contractorData.cityDesired);
-            if (created?.first_name) {
-                expect(contractorData.fullName).toContain(created.first_name);
-            }
+            expect(created?.first_name).toBeTruthy();
+            expect(contractorData.fullName).toContain(created!.first_name!);
 
-            if (check.contractor_id) {
-                const delStatus = await contractorsApi.deleteContractor(check.contractor_id);
-                expect([200, 204]).toContain(delStatus);
-                const afterDelete = await contractorsApi.checkPhone(phone);
-                expect(afterDelete.exists).toBe(false);
-            }
+            // Log out from iOS app BEFORE deleting contractor from backend to avoid stale-token state
+            await profileScreen.logout();
+
+            const delStatus = await contractorsApi.deleteContractor(check.contractor_id!);
+            expect([200, 204]).toContain(delStatus);
+            const afterDelete = await contractorsApi.checkPhone(phone);
+            expect(afterDelete.exists).toBe(false);
+            cleanup.clear();
         });
     });
 });

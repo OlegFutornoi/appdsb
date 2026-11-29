@@ -21,10 +21,18 @@ function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'ar
 
 async function main(): Promise<void> {
     const opts = parseArgs(process.argv.slice(2));
-    if (opts.env) {
-        process.env.TEST_ENV = opts.env;
+    const targetEnv = (opts.env ?? process.env.TEST_ENV ?? '').toLowerCase();
+    if (!targetEnv || !['dev', 'staging'].includes(targetEnv)) {
+        console.error(
+            `[cleanup:orders] ERROR: Valid --env=<dev|staging> is required (received: "${targetEnv}"). Production ("prod") is strictly blocked.`
+        );
+        process.exit(1);
     }
+    process.env.TEST_ENV = targetEnv;
     const env = getEnv();
+    if (!env.ADMIN_API_URL) {
+        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
+    }
     const tracked = loadTrackedOrders();
     const targetOrders = tracked.filter((o) => o.env === env.TEST_ENV);
 

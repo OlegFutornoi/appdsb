@@ -131,21 +131,31 @@ async function main(): Promise<void> {
     const ordersApi = new OrdersApi(env.ADMIN_API_URL);
     const shiftsApi = new ShiftsApi(env.ADMIN_API_URL);
 
+    const normalizePhone = (phone: string): string => phone.replace(/\D/g, '');
+    const reservedPhoneDigits = env.DS_CONTRACTOR_PHONE ? normalizePhone(env.DS_CONTRACTOR_PHONE) : '';
+    const isReservedPhone = (phone: string): boolean =>
+        Boolean(reservedPhoneDigits && normalizePhone(phone) === reservedPhoneDigits);
+
     // 1. Resolve target contractor phones (slot 2, slot 3, and any explicit --phone)
     const targets: Array<{ label: string; phone: string; otp?: string }> = [];
     for (const slot of opts.contractorSlots) {
         const phone = slot === 2 ? env.DS_CONTRACTOR_2_PHONE : env.DS_CONTRACTOR_3_PHONE;
         const otp = slot === 2 ? env.DS_CONTRACTOR_2_OTP : env.DS_CONTRACTOR_3_OTP;
-        if (phone) {
-            targets.push({ label: `Contractor ${slot}`, phone, otp });
+        if (!phone) continue;
+        if (isReservedPhone(phone)) {
+            console.warn(
+                `[cleanup:data] Skipping Contractor ${slot} (${phone}) — matches reserved DS_CONTRACTOR_PHONE.`
+            );
+            continue;
         }
+        targets.push({ label: `Contractor ${slot}`, phone, otp });
     }
     for (const phone of opts.explicitPhones) {
-        if (phone === env.DS_CONTRACTOR_PHONE) {
+        if (isReservedPhone(phone)) {
             console.warn(`[cleanup:data] Skipping DS_CONTRACTOR_PHONE (${phone}) — reserved prod-safe auth account.`);
             continue;
         }
-        if (!targets.some((t) => t.phone === phone)) {
+        if (!targets.some((t) => normalizePhone(t.phone) === normalizePhone(phone))) {
             targets.push({ label: 'Explicit phone', phone });
         }
     }
@@ -154,7 +164,7 @@ async function main(): Promise<void> {
     const existingTargets: Array<{ label: string; phone: string; contractorId: string; orderIds: string[] }> = [];
     for (const t of targets) {
         const search = await contractorsApi.findByPhone(t.phone);
-        const match = search.results.find((c) => c.phone === t.phone) ?? search.results[0];
+        const match = search.results.find((c) => normalizePhone(c.phone ?? '') === normalizePhone(t.phone));
         if (!match) {
             console.log(`  [SKIP] ${t.label} (${t.phone}) — not found on ${env.TEST_ENV}`);
             continue;

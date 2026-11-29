@@ -60,11 +60,16 @@ export class DjangoAdminApi {
         return match?.[1] || this.cookies.get('csrftoken') || '';
     }
 
+    private static readonly REQUEST_TIMEOUT_MS = 30_000;
+
     async login(): Promise<void> {
         if (this.loggedIn) return;
 
         const loginUrl = `${this.baseUrl}/login/`;
-        const getRes = await fetch(loginUrl, { redirect: 'manual' });
+        const getRes = await fetch(loginUrl, {
+            redirect: 'manual',
+            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
+        });
         this.absorbCookies(getRes);
         const getHtml = await getRes.text();
         const csrf = this.extractCsrfToken(getHtml);
@@ -83,10 +88,11 @@ export class DjangoAdminApi {
                 next: '/',
             }).toString(),
             redirect: 'manual',
+            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
         });
         this.absorbCookies(postRes);
 
-        if (postRes.status !== 302) {
+        if (postRes.status !== 302 || !this.cookies.has('sessionid')) {
             throw new Error(`Django Admin login failed (HTTP ${postRes.status}). Check DJANGO_ADMIN_USER/PASSWORD.`);
         }
         this.loggedIn = true;
@@ -99,7 +105,10 @@ export class DjangoAdminApi {
     async findOrderIdsByQuery(query: string): Promise<string[]> {
         await this.login();
         const url = `${this.baseUrl}/order/order/?q=${encodeURIComponent(query)}`;
-        const res = await fetch(url, { headers: { Cookie: this.getCookieHeader() } });
+        const res = await fetch(url, {
+            headers: { Cookie: this.getCookieHeader() },
+            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
+        });
         this.absorbCookies(res);
         if (!res.ok) {
             throw new Error(`Django Admin GET /order/order/?q=${query} failed (HTTP ${res.status})`);
@@ -113,17 +122,26 @@ export class DjangoAdminApi {
      * Physically deletes an Order (and its cascaded shifts/logs) from the database via Django Admin's
      * `/order/order/<uuid>/delete/` confirmation POST.
      */
-    async hardDeleteOrder(orderId: string): Promise<'hard_deleted' | 'not_found'> {
+    async hardDeleteOrder(orderId: string, allowRelogin = true): Promise<'hard_deleted' | 'not_found'> {
         await this.login();
         const deleteUrl = `${this.baseUrl}/order/order/${orderId}/delete/`;
 
         const getRes = await fetch(deleteUrl, {
             headers: { Cookie: this.getCookieHeader() },
             redirect: 'manual',
+            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
         });
         this.absorbCookies(getRes);
 
-        if (getRes.status === 404 || getRes.status === 302) {
+        if (getRes.status === 302) {
+            const location = getRes.headers.get('location') ?? '';
+            if (location.includes('/login/') && allowRelogin) {
+                this.loggedIn = false;
+                return this.hardDeleteOrder(orderId, false);
+            }
+            return 'not_found';
+        }
+        if (getRes.status === 404) {
             return 'not_found';
         }
         if (!getRes.ok) {
@@ -145,6 +163,7 @@ export class DjangoAdminApi {
                 post: 'yes',
             }).toString(),
             redirect: 'manual',
+            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
         });
         this.absorbCookies(postRes);
 

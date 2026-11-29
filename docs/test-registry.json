@@ -102,7 +102,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 37
+            "line": 41
         },
         {
             "id": "API-REG-002",
@@ -221,7 +221,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 97
+            "line": 102
         },
         {
             "id": "API-REG-008",
@@ -419,7 +419,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 30
+            "line": 100
         },
         {
             "id": "API-SHIFT-004",
@@ -439,7 +439,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 157
+            "line": 230
         },
         {
             "id": "API-SHIFT-005",
@@ -496,7 +496,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 106
+            "line": 101
         },
         {
             "id": "API-SHIFT-008",
@@ -515,7 +515,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 216
+            "line": 202
         },
         {
             "id": "API-SHIFT-009",
@@ -552,7 +552,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 24
+            "line": 25
         },
         {
             "id": "API-SHIFT-011",
@@ -571,7 +571,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 117
+            "line": 115
         },
         {
             "id": "API-SHIFT-012",
@@ -591,7 +591,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 24
+            "line": 25
         },
         {
             "id": "API-SHIFT-013",
@@ -611,7 +611,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 128
+            "line": 135
         },
         {
             "id": "DS-AUTH-001",
@@ -630,7 +630,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
-            "line": 33
+            "line": 48
         },
         {
             "id": "DS-AUTH-002",
@@ -649,7 +649,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
-            "line": 30
+            "line": 37
         },
         {
             "id": "DS-REG-001",
@@ -668,7 +668,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 44
+            "line": 57
         },
         {
             "id": "DS-REG-002",
