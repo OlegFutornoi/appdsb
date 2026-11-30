@@ -28,6 +28,7 @@ export const hrProfileSchema = z.looseObject({
         hr_moderation: z.boolean().optional(),
         auto_publish: z.boolean().optional(),
         hr_applications_access: z.boolean().optional(),
+        external_shift_control: z.boolean().optional(),
     }),
 });
 

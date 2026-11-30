@@ -59,21 +59,25 @@
 
 ### Команди запуску
 
-| Сценарій / Область                                                                         | CLI-команда                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                 | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                  |
-| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                   | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                            |
-| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                 |
-| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення              | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                        |
-| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)  | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup` |
-| Усі API-тести DSB за тегом                                                                 | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                               |
+| Сценарій / Область                                                                         | CLI-команда                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                 | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                             |
+| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                   | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                       |
+| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                            |
+| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення              | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                   |
+| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)  | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`            |
+| Недомашній магазин (штрихкод ECC) — Контрактор 3 (Stage, замовлення зберігається)          | `DSB_CONTRACTOR_SLOT=3 npm run run:tests -- api --env=staging --spec="tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts"`                                                            |
+| Недомашній магазин (штрихкод ECC) — Контрактор 4 (Stage, 5 год, автоочищення)              | `DSB_CONTRACTOR_SLOT=4 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=staging --spec="tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts" --cleanup` |
+| Усі API-тести DSB за тегом                                                                 | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                                          |
 
-### Вибір слоту контрактора (1 або 2)
+### Вибір слоту контрактора (1, 2, 3 або 4)
 
 Вибір контрактора для проходження зміни здійснюється через змінну оточення `DSB_CONTRACTOR_SLOT`:
 
-- `DSB_CONTRACTOR_SLOT=1` (або якщо не вказано) — використовує телефон `DSB_CONTRACTOR_1_PHONE` (`+380770000001`) та OTP `DSB_CONTRACTOR_1_OTP`.
-- `DSB_CONTRACTOR_SLOT=2` — використовує телефон `DSB_CONTRACTOR_2_PHONE` (`+380770000002`) та OTP `DSB_CONTRACTOR_2_OTP`.
+- `DSB_CONTRACTOR_SLOT=1` (за замовчуванням для `full-shift-flow`) — використовує `DSB_CONTRACTOR_1_PHONE` (`+380770000001`).
+- `DSB_CONTRACTOR_SLOT=2` — використовує `DSB_CONTRACTOR_2_PHONE` (`+380770000002`).
+- `DSB_CONTRACTOR_SLOT=3` (за замовчуванням для `external-store-barcode`, недомашній магазин) — використовує `DSB_CONTRACTOR_3_PHONE` (`+380991499522`).
+- `DSB_CONTRACTOR_SLOT=4` (для `external-store-barcode`, недомашній магазин) — використовує `DSB_CONTRACTOR_4_PHONE` (`+380964481862`).
 
 ### Доступні змінні та параметри конфігурації
 
@@ -122,6 +126,14 @@ DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run r
         8. HR остаточно підтверджує зміну у статус `agreed` із передачею `new_time` (наприклад, `05:00:00`), що фіксує 5 годин відпрацювання без потреби чекати 5 годин у реальному часі.
         9. Тест перевіряє розрахунок оплати (`paid_time`, `to_pay`), зміну лічильників профілю контрактора (`completed_shifts_count: +1`, `accepted_offers_count: +1`) та надходження нотифікацій.
         10. Контрактор ніколи не видаляється; створене замовлення видаляється лише за наявності прапорця `--cleanup`.
+- **`external-store-barcode.positive.api.spec.ts`**:
+    - **`[DSB-SHIFT-002]`** — Наскрізний API-флоу зміни на **недомашньому магазині** через **Location Work Permit** та **Partner ECC сканування штрихкоду**:
+        1. Авторизує Контрактора 3 (`+380991499522`) або Контрактора 4 (`+380964481862`), перевіряє, що магазин призначення (`DSB_FORA_DESTINATION_HR_PHONE`) відрізняється від домашнього магазину контрактора та має `external_shift_control: true`.
+        2. Фільтрує вакансії виключно з дозволеного списку: `Приймальник товарів`, `Вантажник (денна / нічна зміна)`, `Двірник`.
+        3. HR недомашнього магазину створює автопубліковане замовлення → контрактор подається → HR призначає (`assigned`) → автоматично створюється `LocationWorkPermit`.
+        4. Partner API (`Authorization: ApiKey ...`) знаходить перміт, переводить `new -> pending -> confirmed` із 13-значним штрихкодом `transfer_code`.
+        5. Partner ECC емулює сканування штрихкоду початку зміни (`in_progress` → `working`) та завершення (`completed` → `reported`).
+        6. HR виставляє випадкову оцінку (`1..5`) і підтверджує зміну (`agreed`) із `new_time` за плановою тривалістю; контрактор зберігається, ордер видаляється за `--cleanup`.
 
 ---
 

@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 43
-- **By domain:** API: 31 | DS: 5 | DSB: 1 | E2E: 6
-- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 7 | `@regression`: 41 | `@positive`: 14 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 29 | `@boundary`: 19 | `@mutating`: 36 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 20 | `@ds`: 11 | `@launch`: 2 | `@dsb_api`: 1 | `@dsb`: 1 | `@e2e`: 6
+- **Total tests:** 44
+- **By domain:** API: 32 | DS: 5 | DSB: 1 | E2E: 6
+- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 7 | `@regression`: 42 | `@positive`: 15 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 29 | `@boundary`: 19 | `@mutating`: 37 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 21 | `@ds`: 11 | `@launch`: 2 | `@dsb_api`: 2 | `@dsb`: 1 | `@e2e`: 6
 
 ## DS (5)
 
@@ -35,7 +35,7 @@
 | `E2E-RATE-002` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Є зауваження" through internal feedback form to "Дякуємо!" | `@e2e` `@ds` `@regression` `@negative` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.negative.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.negative.e2e.spec.ts#L25) |
 | `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:56`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L56) |
 
-## API (31)
+## API (32)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -70,4 +70,5 @@
 | `API-SHIFT-012` | `shift-lifecycle` | should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:25`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L25) |
 | `API-SHIFT-013` | `shift-lifecycle` | should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:135`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L135) |
 | `DSB-SHIFT-001` | `dsb-shift-lifecycle` | should create auto-published store order by contractor specialty, complete full shift lifecycle without moderation, and verify audit data | `@dsb_api` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts:26`](../tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts#L26) |
+| `DSB-SHIFT-002` | `dsb-shift-lifecycle` | should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events | `@dsb_api` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts:28`](../tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts#L28) |
 

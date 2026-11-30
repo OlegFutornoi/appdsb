@@ -129,11 +129,25 @@ export class TenantsApi {
     async resolveStoreMatchingCategories(
         contractorCategories: Array<{ id: string; name: string }>,
         companyId: string,
-        fallbackHourlyRate = '200'
+        fallbackHourlyRate = '200',
+        allowedCategoryNames?: string[]
     ): Promise<MatchedStoreCategory[]> {
         if (contractorCategories.length === 0) {
             throw new Error('Contractor has no configured categories/specialties');
         }
+        const allowedSet = allowedCategoryNames
+            ? new Set(allowedCategoryNames.map((n) => n.trim().toLowerCase()))
+            : null;
+        const filteredContractorCategories = allowedSet
+            ? contractorCategories.filter((c) => allowedSet.has(c.name.trim().toLowerCase()))
+            : contractorCategories;
+
+        if (filteredContractorCategories.length === 0) {
+            throw new Error(
+                `Contractor categories [${contractorCategories.map((c) => c.name).join(', ')}] do not match allowed list [${(allowedCategoryNames ?? []).join(', ')}]`
+            );
+        }
+
         const storePrices = await this.getCompanyCategoryPrices(companyId);
         const activePriceByCategoryId = new Map<string, CompanyCategoryPrice>();
         for (const item of storePrices) {
@@ -143,7 +157,7 @@ export class TenantsApi {
         }
 
         const matched: MatchedStoreCategory[] = [];
-        for (const cat of contractorCategories) {
+        for (const cat of filteredContractorCategories) {
             const price = activePriceByCategoryId.get(cat.id);
             if (price) {
                 const rawRate =
@@ -160,7 +174,7 @@ export class TenantsApi {
 
         if (matched.length === 0) {
             throw new Error(
-                `No active store category-prices matched contractor categories [${contractorCategories.map((c) => c.name).join(', ')}] for store ${companyId}`
+                `No active store category-prices matched allowed contractor categories [${filteredContractorCategories.map((c) => c.name).join(', ')}] for store ${companyId}`
             );
         }
         return matched;

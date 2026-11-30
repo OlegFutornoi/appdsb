@@ -67,6 +67,9 @@ const envSchema = z.object({
     DSB_FORA_AGENT_PASSWORD: z.string().optional(),
     DSB_FORA_HR_PHONE: z.string().optional(),
     DSB_FORA_HR_OTP: z.string().optional(),
+    DSB_FORA_DESTINATION_HR_PHONE: z.string().optional(),
+    DSB_FORA_DESTINATION_HR_OTP: z.string().optional(),
+    DSB_PARTNER_API_KEY: z.string().optional(),
     DSB_SILPO_ADMIN_EMAIL: z.string().optional(),
     DSB_SILPO_ADMIN_PASSWORD: z.string().optional(),
     DSB_SILPO_AGENT_EMAIL: z.string().optional(),
@@ -79,6 +82,8 @@ const envSchema = z.object({
     DSB_CONTRACTOR_2_OTP: z.string().optional(),
     DSB_CONTRACTOR_3_PHONE: z.string().optional(),
     DSB_CONTRACTOR_3_OTP: z.string().optional(),
+    DSB_CONTRACTOR_4_PHONE: z.string().optional(),
+    DSB_CONTRACTOR_4_OTP: z.string().optional(),
 
     // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
     SHIFT_START_OFFSET_MINUTES: z.coerce.number().int().min(0).max(1440).default(5),
@@ -240,6 +245,57 @@ export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
         agentPassword: env.DSB_FORA_AGENT_PASSWORD,
         tenantAdminEmail: env.DSB_FORA_ADMIN_EMAIL,
         tenantAdminPassword: env.DSB_FORA_ADMIN_PASSWORD,
+        contractorPhone,
+        contractorOtp,
+    };
+}
+
+export interface DsbPartnerBarcodeApiEnv {
+    apiUrl: string;
+    envName: AppEnv['TEST_ENV'];
+    slot: 3 | 4;
+    partnerApiKey: string;
+    hrPhone: string;
+    hrOtp: string;
+    agentEmail: string;
+    agentPassword: string;
+    contractorPhone: string;
+    contractorOtp: string;
+}
+
+export function requireDsbPartnerBarcodeApiEnv(requestedSlot?: 3 | 4): DsbPartnerBarcodeApiEnv {
+    const env = getEnv();
+    const envSlot = process.env.DSB_CONTRACTOR_SLOT ? Number(process.env.DSB_CONTRACTOR_SLOT) : undefined;
+    const slot: 3 | 4 = requestedSlot ?? (envSlot === 4 ? 4 : 3);
+
+    const hrPhone = env.DSB_FORA_DESTINATION_HR_PHONE ?? env.DSB_FORA_HR_PHONE;
+    const hrOtp = env.DSB_FORA_DESTINATION_HR_OTP ?? env.DSB_FORA_HR_OTP;
+    const contractorPhone = slot === 4 ? env.DSB_CONTRACTOR_4_PHONE : env.DSB_CONTRACTOR_3_PHONE;
+    const contractorOtp = slot === 4 ? env.DSB_CONTRACTOR_4_OTP : env.DSB_CONTRACTOR_3_OTP;
+
+    if (
+        !env.DSB_ADMIN_API_URL ||
+        !env.DSB_PARTNER_API_KEY ||
+        !hrPhone ||
+        !hrOtp ||
+        !env.DSB_FORA_AGENT_EMAIL ||
+        !env.DSB_FORA_AGENT_PASSWORD ||
+        !contractorPhone ||
+        !contractorOtp
+    ) {
+        throw new Error(
+            `Missing DSB_ADMIN_API_URL, DSB_PARTNER_API_KEY, DSB_FORA_DESTINATION_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_${slot}_PHONE/OTP for ${env.TEST_ENV}`
+        );
+    }
+    return {
+        apiUrl: env.DSB_ADMIN_API_URL,
+        envName: env.TEST_ENV,
+        slot,
+        partnerApiKey: env.DSB_PARTNER_API_KEY,
+        hrPhone,
+        hrOtp,
+        agentEmail: env.DSB_FORA_AGENT_EMAIL,
+        agentPassword: env.DSB_FORA_AGENT_PASSWORD,
         contractorPhone,
         contractorOtp,
     };

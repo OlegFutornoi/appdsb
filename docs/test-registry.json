@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 43,
+        "totalTests": 44,
         "byDomain": {
-            "API": 31,
+            "API": 32,
             "DS": 5,
             "DSB": 1,
             "E2E": 6
@@ -11,20 +11,20 @@
         "byTag": {
             "@ds_crm_api": 17,
             "@smoke": 7,
-            "@regression": 41,
-            "@positive": 14,
+            "@regression": 42,
+            "@positive": 15,
             "@prod_safe": 7,
             "@auth": 8,
             "@negative": 29,
             "@boundary": 19,
-            "@mutating": 36,
+            "@mutating": 37,
             "@registration": 13,
             "@ds_api": 25,
             "@security": 13,
-            "@orders": 20,
+            "@orders": 21,
             "@ds": 11,
             "@launch": 2,
-            "@dsb_api": 1,
+            "@dsb_api": 2,
             "@dsb": 1,
             "@e2e": 6
         }
@@ -725,6 +725,24 @@
             "severity": "normal",
             "file": "tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts",
             "line": 26
+        },
+        {
+            "id": "DSB-SHIFT-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dsb-shift-lifecycle",
+            "suite": "DSB External Store Shift Lifecycle — Location Work Permit & Partner ECC Barcode Scan",
+            "title": "should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts",
+            "line": 28
         },
         {
             "id": "DSB-SMOKE-001",
