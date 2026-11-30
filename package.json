@@ -68,7 +68,7 @@
         "@wdio/cli": "^9.0.0",
         "@wdio/local-runner": "^9.0.0",
         "@wdio/mocha-framework": "^9.0.0",
-        "@wdio/spec-reporter": "^9.0.0",
+        "@wdio/spec-reporter": "^10.2.0",
         "@wdio/types": "^9.0.0",
         "allure-commandline": "^2.46.2",
         "allure-playwright": "^3.15.0",
