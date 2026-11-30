@@ -70,12 +70,6 @@ const envSchema = z.object({
     DSB_FORA_DESTINATION_HR_PHONE: z.string().optional(),
     DSB_FORA_DESTINATION_HR_OTP: z.string().optional(),
     DSB_PARTNER_API_KEY: z.string().optional(),
-    DSB_SILPO_ADMIN_EMAIL: z.string().optional(),
-    DSB_SILPO_ADMIN_PASSWORD: z.string().optional(),
-    DSB_SILPO_AGENT_EMAIL: z.string().optional(),
-    DSB_SILPO_AGENT_PASSWORD: z.string().optional(),
-    DSB_SILPO_HR_PHONE: z.string().optional(),
-    DSB_SILPO_HR_OTP: z.string().optional(),
     DSB_CONTRACTOR_1_PHONE: z.string().optional(),
     DSB_CONTRACTOR_1_OTP: z.string().optional(),
     DSB_CONTRACTOR_2_PHONE: z.string().optional(),
@@ -298,5 +292,65 @@ export function requireDsbPartnerBarcodeApiEnv(requestedSlot?: 3 | 4): DsbPartne
         agentPassword: env.DSB_FORA_AGENT_PASSWORD,
         contractorPhone,
         contractorOtp,
+    };
+}
+
+export interface DsbBillingApiEnv {
+    apiUrl: string;
+    envName: AppEnv['TEST_ENV'];
+    adminEmail: string;
+    adminPassword: string;
+    agentEmail: string;
+    agentPassword: string;
+    hrPhone: string;
+    hrOtp: string;
+    contractorPhone: string;
+    contractorOtp: string;
+}
+
+export function requireDsbBillingApiEnv(): DsbBillingApiEnv {
+    const env = getEnv();
+    if (
+        !env.DSB_ADMIN_API_URL ||
+        !env.DSB_FORA_ADMIN_EMAIL ||
+        !env.DSB_FORA_ADMIN_PASSWORD ||
+        !env.DSB_FORA_AGENT_EMAIL ||
+        !env.DSB_FORA_AGENT_PASSWORD ||
+        !env.DSB_FORA_HR_PHONE ||
+        !env.DSB_FORA_HR_OTP ||
+        !env.DSB_CONTRACTOR_1_PHONE ||
+        !env.DSB_CONTRACTOR_1_OTP
+    ) {
+        throw new Error(
+            `Missing DSB billing API env vars (DSB_ADMIN_API_URL, DSB_FORA_ADMIN_*, DSB_FORA_AGENT_*, DSB_FORA_HR_*, DSB_CONTRACTOR_1_*) for TEST_ENV=${env.TEST_ENV}`
+        );
+    }
+    return {
+        apiUrl: env.DSB_ADMIN_API_URL,
+        envName: env.TEST_ENV,
+        adminEmail: env.DSB_FORA_ADMIN_EMAIL,
+        adminPassword: env.DSB_FORA_ADMIN_PASSWORD,
+        agentEmail: env.DSB_FORA_AGENT_EMAIL,
+        agentPassword: env.DSB_FORA_AGENT_PASSWORD,
+        hrPhone: env.DSB_FORA_HR_PHONE,
+        hrOtp: env.DSB_FORA_HR_OTP,
+        contractorPhone: env.DSB_CONTRACTOR_1_PHONE,
+        contractorOtp: env.DSB_CONTRACTOR_1_OTP,
+    };
+}
+
+export interface DsbBillingWebEnv extends DsbBillingApiEnv {
+    crmWebUrl: string;
+}
+
+export function requireDsbBillingWebEnv(): DsbBillingWebEnv {
+    const base = requireDsbBillingApiEnv();
+    const env = getEnv();
+    if (!env.DSB_CRM_WEB_URL) {
+        throw new Error(`Missing DSB_CRM_WEB_URL for TEST_ENV=${env.TEST_ENV}`);
+    }
+    return {
+        ...base,
+        crmWebUrl: env.DSB_CRM_WEB_URL.replace(/\/+$/, ''),
     };
 }

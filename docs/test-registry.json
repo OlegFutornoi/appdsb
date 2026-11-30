@@ -1,31 +1,35 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 44,
+        "totalTests": 55,
         "byDomain": {
-            "API": 32,
+            "API": 39,
             "DS": 5,
             "DSB": 1,
+            "CRM Web": 4,
             "E2E": 6
         },
         "byTag": {
             "@ds_crm_api": 17,
-            "@smoke": 7,
-            "@regression": 42,
-            "@positive": 15,
-            "@prod_safe": 7,
-            "@auth": 8,
-            "@negative": 29,
-            "@boundary": 19,
+            "@smoke": 14,
+            "@regression": 53,
+            "@positive": 22,
+            "@prod_safe": 18,
+            "@auth": 12,
+            "@negative": 33,
+            "@boundary": 22,
             "@mutating": 37,
             "@registration": 13,
             "@ds_api": 25,
-            "@security": 13,
+            "@security": 17,
             "@orders": 21,
             "@ds": 11,
             "@launch": 2,
+            "@dsb_crm_api": 7,
+            "@profile": 7,
             "@dsb_api": 2,
             "@dsb": 1,
+            "@dsb_crm": 4,
             "@e2e": 6
         }
     },
@@ -709,6 +713,142 @@
             "line": 6
         },
         {
+            "id": "DSB-BILLING-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Tenant Admin billing dashboard matches Redmine #23169 contract, flat-tier math, and requisites",
+            "tags": [
+                "@dsb_crm_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "line": 26
+        },
+        {
+            "id": "DSB-BILLING-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Billing snapshots list and detail preserve tiers, NBU conversion, VAT 20%, HTTPS URLs, and contractor breakdown",
+            "tags": [
+                "@dsb_crm_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "line": 44
+        },
+        {
+            "id": "DSB-BILLING-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Snapshot Invoice PDF generates valid rakhunok-YYYY-MM.pdf with customer requisites, clean formatting, and VAT 20%",
+            "tags": [
+                "@dsb_crm_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "line": 66
+        },
+        {
+            "id": "DSB-BILLING-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Snapshot Report PDF generates valid zvit-YYYY-MM.pdf with NBU rate, tier list, and active contractors table",
+            "tags": [
+                "@dsb_crm_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "line": 91
+        },
+        {
+            "id": "DSB-BILLING-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Unauthenticated requests to all billing endpoints return 401 without info leaks",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@boundary",
+                "@prod_safe",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "line": 23
+        },
+        {
+            "id": "DSB-BILLING-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "BFLA: CRM Agent, HR, and Contractor roles receive 403 on all billing endpoints",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@boundary",
+                "@prod_safe",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "line": 48
+        },
+        {
+            "id": "DSB-BILLING-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Invalid, non-existent, and fuzz snapshot IDs & pagination return 400/404 without 5xx leaks",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@boundary",
+                "@prod_safe",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "line": 88
+        },
+        {
             "id": "DSB-SHIFT-001",
             "domain": "API",
             "runner": "playwright-api",
@@ -761,6 +901,82 @@
             "severity": "blocker",
             "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
             "line": 6
+        },
+        {
+            "id": "DSBCRM-BILLING-001",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Tenant Admin /billing page displays current period, backend payment profile, and snapshot cards with VAT total & status",
+            "tags": [
+                "@dsb_crm",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "line": 20
+        },
+        {
+            "id": "DSBCRM-BILLING-002",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Date range inputs and search filter snapshot cards on /billing",
+            "tags": [
+                "@dsb_crm",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "line": 44
+        },
+        {
+            "id": "DSBCRM-BILLING-003",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Clicking Рахунок and Звіт downloads valid Invoice and Report PDFs",
+            "tags": [
+                "@dsb_crm",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "line": 73
+        },
+        {
+            "id": "DSBCRM-BILLING-004",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "billing",
+            "suite": "DSB Billing & Invoices Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23169",
+            "title": "Non-admin CRM Agent cannot view /billing dashboard or billing API data",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@negative",
+                "@security",
+                "@prod_safe",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/billing/billing.negative.web.spec.ts",
+            "line": 18
         },
         {
             "id": "E2E-PUSH-001",

@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 44
-- **By domain:** API: 32 | DS: 5 | DSB: 1 | E2E: 6
-- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 7 | `@regression`: 42 | `@positive`: 15 | `@prod_safe`: 7 | `@auth`: 8 | `@negative`: 29 | `@boundary`: 19 | `@mutating`: 37 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 13 | `@orders`: 21 | `@ds`: 11 | `@launch`: 2 | `@dsb_api`: 2 | `@dsb`: 1 | `@e2e`: 6
+- **Total tests:** 55
+- **By domain:** API: 39 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 6
+- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 14 | `@regression`: 53 | `@positive`: 22 | `@prod_safe`: 18 | `@auth`: 12 | `@negative`: 33 | `@boundary`: 22 | `@mutating`: 37 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 17 | `@orders`: 21 | `@ds`: 11 | `@launch`: 2 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 6
 
 ## DS (5)
 
@@ -35,7 +35,7 @@
 | `E2E-RATE-002` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Є зауваження" through internal feedback form to "Дякуємо!" | `@e2e` `@ds` `@regression` `@negative` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.negative.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.negative.e2e.spec.ts#L25) |
 | `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:56`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L56) |
 
-## API (32)
+## API (39)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -69,6 +69,22 @@
 | `API-SHIFT-011` | `shift-lifecycle` | should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time | `@ds_api` `@regression` `@negative` `@boundary` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts:115`](../tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts#L115) |
 | `API-SHIFT-012` | `shift-lifecycle` | should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:25`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L25) |
 | `API-SHIFT-013` | `shift-lifecycle` | should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift) | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@orders` | normal | [`tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts:135`](../tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts#L135) |
+| `DSB-BILLING-001` | `billing` | Tenant Admin billing dashboard matches Redmine #23169 contract, flat-tier math, and requisites | `@dsb_crm_api` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/api/billing/billing.positive.api.spec.ts:26`](../tests/api/billing/billing.positive.api.spec.ts#L26) |
+| `DSB-BILLING-002` | `billing` | Billing snapshots list and detail preserve tiers, NBU conversion, VAT 20%, HTTPS URLs, and contractor breakdown | `@dsb_crm_api` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/api/billing/billing.positive.api.spec.ts:44`](../tests/api/billing/billing.positive.api.spec.ts#L44) |
+| `DSB-BILLING-003` | `billing` | Snapshot Invoice PDF generates valid rakhunok-YYYY-MM.pdf with customer requisites, clean formatting, and VAT 20% | `@dsb_crm_api` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/api/billing/billing.positive.api.spec.ts:66`](../tests/api/billing/billing.positive.api.spec.ts#L66) |
+| `DSB-BILLING-004` | `billing` | Snapshot Report PDF generates valid zvit-YYYY-MM.pdf with NBU rate, tier list, and active contractors table | `@dsb_crm_api` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/api/billing/billing.positive.api.spec.ts:91`](../tests/api/billing/billing.positive.api.spec.ts#L91) |
+| `DSB-BILLING-005` | `billing` | Unauthenticated requests to all billing endpoints return 401 without info leaks | `@dsb_crm_api` `@regression` `@negative` `@security` `@boundary` `@prod_safe` `@auth` | normal | [`tests/api/billing/billing.negative.api.spec.ts:23`](../tests/api/billing/billing.negative.api.spec.ts#L23) |
+| `DSB-BILLING-006` | `billing` | BFLA: CRM Agent, HR, and Contractor roles receive 403 on all billing endpoints | `@dsb_crm_api` `@regression` `@negative` `@security` `@boundary` `@prod_safe` `@auth` | normal | [`tests/api/billing/billing.negative.api.spec.ts:48`](../tests/api/billing/billing.negative.api.spec.ts#L48) |
+| `DSB-BILLING-007` | `billing` | Invalid, non-existent, and fuzz snapshot IDs & pagination return 400/404 without 5xx leaks | `@dsb_crm_api` `@regression` `@negative` `@security` `@boundary` `@prod_safe` `@auth` | normal | [`tests/api/billing/billing.negative.api.spec.ts:88`](../tests/api/billing/billing.negative.api.spec.ts#L88) |
 | `DSB-SHIFT-001` | `dsb-shift-lifecycle` | should create auto-published store order by contractor specialty, complete full shift lifecycle without moderation, and verify audit data | `@dsb_api` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts:26`](../tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts#L26) |
 | `DSB-SHIFT-002` | `dsb-shift-lifecycle` | should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events | `@dsb_api` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts:28`](../tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts#L28) |
+
+## CRM Web (4)
+
+| ID | Feature | Test Case | Tags | Severity | Spec |
+| --- | --- | --- | --- | --- | --- |
+| `DSBCRM-BILLING-001` | `billing` | Tenant Admin /billing page displays current period, backend payment profile, and snapshot cards with VAT total & status | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:20`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L20) |
+| `DSBCRM-BILLING-002` | `billing` | Date range inputs and search filter snapshot cards on /billing | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:44`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L44) |
+| `DSBCRM-BILLING-003` | `billing` | Clicking Рахунок and Звіт downloads valid Invoice and Report PDFs | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:73`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L73) |
+| `DSBCRM-BILLING-004` | `billing` | Non-admin CRM Agent cannot view /billing dashboard or billing API data | `@dsb_crm` `@regression` `@negative` `@security` `@prod_safe` `@auth` | normal | [`tests/web/crm/specs/billing/billing.negative.web.spec.ts:18`](../tests/web/crm/specs/billing/billing.negative.web.spec.ts#L18) |
 

@@ -78,6 +78,8 @@ function parseSpecFile(absPath, specRoot) {
     const cases = [];
 
     const describeRe = /(?:test\.)?describe\(\s*(['"`])(.+?)\1/;
+    const describeOpenRe = /(?:test\.)?describe\(\s*$/;
+    const stringLineRe = /^\s*(['"`])(.+?)\1/;
     const testRe = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1/;
     const severityRe = /addSeverity\(\s*(['"`])(.+?)\1\s*\)/;
     const idRe = /^\[([A-Z0-9]+-[A-Z0-9]+-\d{3,})\]\s*(.*)$/;
@@ -86,9 +88,22 @@ function parseSpecFile(absPath, specRoot) {
         const line = lines[i];
 
         const dMatch = line.match(describeRe);
-        if (dMatch) {
-            currentSuite = dMatch[2].trim();
-            currentSuiteTags = extractTags(currentSuite);
+        if (dMatch || describeOpenRe.test(line)) {
+            let suiteLineIdx = i;
+            if (dMatch) {
+                currentSuite = dMatch[2].trim();
+            } else if (i + 1 < lines.length) {
+                const nextMatch = lines[i + 1].match(stringLineRe);
+                if (nextMatch) {
+                    currentSuite = nextMatch[2].trim();
+                    suiteLineIdx = i + 1;
+                }
+            }
+            const suiteTagBlock = lines
+                .slice(i, Math.min(lines.length, suiteLineIdx + 16))
+                .join('\n')
+                .split('=>')[0];
+            currentSuiteTags = extractTags(`${currentSuite}\n${suiteTagBlock}`);
             continue;
         }
 

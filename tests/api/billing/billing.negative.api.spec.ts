@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test';
+import { requireDsbBillingApiEnv } from '@config/env.js';
+import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import { BillingApi } from '@shared/api/admin/billingApi.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
+
+const NON_EXISTENT_UUID = '00000000-0000-4000-8000-000000000000';
+
+test.describe(
+    'DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169',
+    {
+        tag: [
+            '@dsb_crm_api', // product / layer
+            '@regression', // suite level
+            '@negative', // test type
+            '@security', // RBAC / auth security
+            '@boundary', // boundary & fuzz inputs
+            '@prod_safe', // env safety (read-only)
+            '@auth', // feature
+        ],
+    },
+    () => {
+        test('[DSB-BILLING-005] Unauthenticated requests to all billing endpoints return 401 without info leaks', async () => {
+            const env = requireDsbBillingApiEnv();
+            const billingApi = new BillingApi({
+                baseUrl: env.apiUrl,
+                adminEmail: env.adminEmail,
+                adminPassword: env.adminPassword,
+            });
+
+            const snapshotId = await billingApi.getFirstSnapshotId();
+
+            const endpoints = [
+                '/v1/tenants/billing/',
+                '/v1/tenants/billing/snapshots/',
+                `/v1/tenants/billing/snapshots/${snapshotId}/`,
+                `/v1/tenants/billing/snapshots/${snapshotId}/invoice/`,
+                `/v1/tenants/billing/snapshots/${snapshotId}/report/`,
+            ];
+
+            for (const endpoint of endpoints) {
+                const res = await billingApi.probeEndpoint(endpoint);
+                expect(res.status, `Expected 401 on unauthenticated GET ${endpoint}`).toBe(401);
+                assertNoServerInfoLeak(res.data);
+            }
+        });
+
+        test('[DSB-BILLING-006] BFLA: CRM Agent, HR, and Contractor roles receive 403 on all billing endpoints', async () => {
+            const env = requireDsbBillingApiEnv();
+            const authApi = new ToworkAuthApi(env.apiUrl);
+            const billingApi = new BillingApi({
+                baseUrl: env.apiUrl,
+                adminEmail: env.adminEmail,
+                adminPassword: env.adminPassword,
+            });
+
+            const snapshotId = await billingApi.getFirstSnapshotId();
+
+            const [agentAuth, hrAuth, contractorAuth] = await Promise.all([
+                authApi.loginWithEmail(env.agentEmail, env.agentPassword),
+                authApi.loginHrWithOtp(env.hrPhone, env.hrOtp),
+                authApi.loginContractorWithOtp(env.contractorPhone, env.contractorOtp),
+            ]);
+
+            const roleTokens = [
+                { role: 'CRM Agent', token: agentAuth.token },
+                { role: 'HR', token: hrAuth.token },
+                { role: 'Contractor', token: contractorAuth.token },
+            ];
+
+            const endpoints = [
+                '/v1/tenants/billing/',
+                '/v1/tenants/billing/snapshots/',
+                `/v1/tenants/billing/snapshots/${snapshotId}/`,
+                `/v1/tenants/billing/snapshots/${snapshotId}/invoice/`,
+                `/v1/tenants/billing/snapshots/${snapshotId}/report/`,
+            ];
+
+            for (const { role, token } of roleTokens) {
+                for (const endpoint of endpoints) {
+                    const res = await billingApi.probeEndpoint(endpoint, { token });
+                    expect(res.status, `SECURITY BFLA: ${role} gained ${res.status} on ${endpoint}`).toBe(403);
+                    assertNoServerInfoLeak(res.data);
+                }
+            }
+        });
+
+        test('[DSB-BILLING-007] Invalid, non-existent, and fuzz snapshot IDs & pagination return 400/404 without 5xx leaks', async () => {
+            const env = requireDsbBillingApiEnv();
+            const billingApi = new BillingApi({
+                baseUrl: env.apiUrl,
+                adminEmail: env.adminEmail,
+                adminPassword: env.adminPassword,
+            });
+            const authHeader = await billingApi.getAuthHeader();
+            const token = authHeader.Authorization.replace(/^Bearer\s+/, '');
+
+            const nonExistentEndpoints = [
+                `/v1/tenants/billing/snapshots/${NON_EXISTENT_UUID}/`,
+                `/v1/tenants/billing/snapshots/${NON_EXISTENT_UUID}/invoice/`,
+                `/v1/tenants/billing/snapshots/${NON_EXISTENT_UUID}/report/`,
+            ];
+            for (const endpoint of nonExistentEndpoints) {
+                const res = await billingApi.probeEndpoint(endpoint, { token });
+                expect(res.status, `Expected 404 on non-existent snapshot ${endpoint}`).toBe(404);
+                assertNoServerInfoLeak(res.data);
+            }
+
+            const malformedIds = ['not-a-uuid', '123', "' OR '1'='1", '..%2F..%2F'];
+            for (const badId of malformedIds) {
+                const res = await billingApi.probeEndpoint(
+                    `/v1/tenants/billing/snapshots/${encodeURIComponent(badId)}/`,
+                    {
+                        token,
+                    }
+                );
+                expect(res.status, `5xx leak on malformed snapshot ID "${badId}"`).toBeLessThan(500);
+                expect([400, 404]).toContain(res.status);
+                assertNoServerInfoLeak(res.data);
+            }
+
+            const badPagination = await billingApi.probeEndpoint('/v1/tenants/billing/snapshots/', {
+                token,
+                query: { limit: -1, offset: -5 },
+            });
+            expect(badPagination.status, '5xx error on negative pagination').toBeLessThan(500);
+            assertNoServerInfoLeak(badPagination.data);
+        });
+    }
+);
