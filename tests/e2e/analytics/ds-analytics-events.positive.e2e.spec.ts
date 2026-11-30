@@ -25,6 +25,14 @@ function requireAnalyticsE2eEnv(): { bundleId: string; apiDomain: string } {
 }
 
 describe('E2E DS Mobile Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @smoke @regression @positive @mutating @launch', () => {
+    afterEach(async () => {
+        try {
+            await new DevToolsScreen().disableProxy();
+        } catch {
+            // Best-effort proxy teardown so subsequent noReset tests are not routed to a closed Proxyman port
+        }
+    });
+
     it('[E2E-ANALYTICS-001] Real iPhone DS app emits valid session_onboarding, session_search, session_search_action, session_jdp, session_jdp_action, and session_action batches via POST /api/v1/analytics/sessions/events/', async () => {
         await allure.addFeature('Mobile Analytics Events');
         await allure.addSeverity('critical');

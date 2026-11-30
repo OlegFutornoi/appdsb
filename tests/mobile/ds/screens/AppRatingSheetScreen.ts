@@ -129,10 +129,10 @@ export class AppRatingSheetScreen extends BaseScreen {
     }
 
     async isSubmitFeedbackEnabled(): Promise<boolean> {
-        const el = await $(this.submitFeedbackButtonSelector);
-        if (!(await el.isExisting())) {
+        if (!(await this.isDisplayed(this.submitFeedbackButtonSelector, 2000))) {
             return false;
         }
+        const el = await $(this.submitFeedbackButtonSelector);
         return el.isEnabled();
     }
 

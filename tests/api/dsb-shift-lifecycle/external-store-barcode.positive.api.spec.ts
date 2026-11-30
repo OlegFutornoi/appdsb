@@ -1,5 +1,5 @@
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { faker } from '@faker-js/faker';
-import { expect, test } from '@playwright/test';
 import { requireDsbPartnerBarcodeApiEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/admin/authApi.js';
@@ -7,28 +7,24 @@ import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { PartnerPermitsApi } from '@shared/api/admin/partnerPermitsApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { TenantsApi } from '@shared/api/admin/tenantsApi.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
 
 const ALLOWED_EXTERNAL_VACANCIES = ['Приймальник товарів', 'Вантажник (денна / нічна зміна)', 'Двірник'];
 
+/** Use the permit clock anchor when it is >30 min away from now, otherwise the current time. */
+function pickEccStartedAt(deltaMin: number, anchorIso: string, now: Date): string {
+    return deltaMin > 30 ? anchorIso : now.toISOString();
+}
+
 test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Partner ECC Barcode Scan @dsb_api @regression @positive @mutating @orders', () => {
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[DSB-SHIFT-002] should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
         const dsbEnv = requireDsbPartnerBarcodeApiEnv();
+        await leaseSlot(`dsb-contractor-${dsbEnv.slot}`);
         const shiftCfg = getShiftTestConfig({
             durationHours: process.env.SHIFT_DURATION_HOURS ? undefined : 5,
         });
@@ -213,7 +209,7 @@ test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Par
         const startNow = new Date();
         const anchorMs = Date.parse(shiftClockStart as string);
         const deltaMin = Math.abs(startNow.getTime() - anchorMs) / 60_000;
-        const eccStartedAt = deltaMin > 30 ? (shiftClockStart as string) : startNow.toISOString();
+        const eccStartedAt = pickEccStartedAt(deltaMin, shiftClockStart as string, startNow);
 
         const startEventRes = await telemetry.measure(
             '5a.partner_ecc_start_shift',
@@ -240,7 +236,9 @@ test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Par
         const eccHoldSeconds = Math.min(shiftCfg.workHoldSeconds, 3);
         await telemetry.measure(`5b.ecc_hold_${eccHoldSeconds}s`, () => holdActiveShift(eccHoldSeconds));
 
-        const completeNowIso = new Date().toISOString();
+        // Guarantee ended_at > started_at even when eccStartedAt was anchored to a future shiftClockStart
+        const completeMs = Math.max(Date.now(), Date.parse(eccStartedAt) + eccHoldSeconds * 1000);
+        const completeNowIso = new Date(completeMs).toISOString();
         const completeEventRes = await telemetry.measure(
             '5c.partner_ecc_complete_shift',
             () =>
@@ -277,8 +275,14 @@ test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Par
         expect(rated.control_rating).toBe(randomRating);
         expect(rated.control_comment).toBe(ratingComment);
 
-        const plannedNewTime = `${String(shiftCfg.durationHours).padStart(2, '0')}:00:00`;
-        const expectedPaidSeconds = shiftCfg.durationHours * 3600;
+        const expectedPaidSeconds = Math.max(
+            60,
+            Math.round((Date.parse(shiftClockEnd as string) - Date.parse(shiftClockStart as string)) / 1000)
+        );
+        const h = Math.floor(expectedPaidSeconds / 3600);
+        const m = Math.floor((expectedPaidSeconds % 3600) / 60);
+        const s = expectedPaidSeconds % 60;
+        const plannedNewTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         const agreed = await telemetry.measure(
             '7.hr_confirm_shift_agreed',
             () => shiftsApi.confirmShiftAsHr(contractorShiftId, 'agreed', plannedNewTime),
@@ -297,7 +301,10 @@ test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Par
         expect(agreed.is_ended).toBe(true);
         expect(agreed.control_rating).toBe(randomRating);
         expect(Number(agreed.paid_time)).toBe(expectedPaidSeconds);
+        expect(agreed.to_pay).not.toBeNull();
+        expect(String(agreed.to_pay).trim()).not.toBe('');
         expect(Number(agreed.to_pay)).toBeGreaterThanOrEqual(0);
+        telemetry.auditFinalShift(agreed, eccHoldSeconds);
 
         // 7. Data integrity audit (existing contractor is preserved — never deleted)
         const profileAfter = await authApi.getContractorProfile(contractorToken);

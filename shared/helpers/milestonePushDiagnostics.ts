@@ -139,10 +139,11 @@ export async function verifyControlPushAfterModeration(params: {
                             }
                         }
                         const all = [...collected.values()];
+                        const uniqueOrderToken = orderName.trim().slice(-12).toLowerCase();
                         const match = all.find(
                             (p) =>
                                 matchNewJobControlKeywords(p.rawText).length > 0 ||
-                                p.rawText.toLowerCase().includes(orderName.toLowerCase().slice(0, 12))
+                                (uniqueOrderToken.length >= 6 && p.rawText.toLowerCase().includes(uniqueOrderToken))
                         );
                         return match ?? null;
                     },
@@ -178,16 +179,20 @@ export async function verifyControlPushAfterModeration(params: {
         const newIosPushes = [...collected.values()];
         let matchedControlPush: IosPushNotification | null = null;
         let matchedKeywords: string[] = [];
+        const uniqueOrderToken = orderName.trim().slice(-12).toLowerCase();
         for (const p of newIosPushes) {
             const kws = matchNewJobControlKeywords(p.rawText);
-            if (kws.length > 0 || p.rawText.toLowerCase().includes(orderName.toLowerCase().slice(0, 12))) {
+            if (
+                kws.length > 0 ||
+                (uniqueOrderToken.length >= 6 && p.rawText.toLowerCase().includes(uniqueOrderToken))
+            ) {
                 matchedControlPush = p;
                 matchedKeywords = kws;
                 break;
             }
         }
 
-        // Check syslog for ANY remote APNs notification delivered to com.towork
+        // Check syslog for ANY remote APNs notification delivered to com.towork (diagnostic evidence only)
         let toworkRemoteNotifSyslogLines: string[];
         try {
             const rawEntries = (await driver.getLogs('syslog')) as Array<
@@ -196,14 +201,17 @@ export async function verifyControlPushAfterModeration(params: {
             const lines = rawEntries.map((entry) =>
                 typeof entry === 'string' ? entry : `${entry.timestamp ?? ''} ${entry.message ?? ''}`.trim()
             );
-            toworkRemoteNotifSyslogLines = lines.filter(
-                (l) => /received remote notification|usernotificationscore/i.test(l) && /towork/i.test(l)
-            );
+            toworkRemoteNotifSyslogLines = lines
+                .filter((l) => /received remote notification|usernotificationscore/i.test(l) && /towork/i.test(l))
+                .map((l) =>
+                    l.replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer ***').replace(/\+380\d{5}(\d{4})/g, '+380*****$1')
+                );
         } catch {
             toworkRemoteNotifSyslogLines = [];
         }
 
-        const receivedOnDevice = matchedControlPush !== null || toworkRemoteNotifSyslogLines.length > 0;
+        // Require an actual visible iOS push notification — never pass solely on generic syslog lines.
+        const receivedOnDevice = matchedControlPush !== null;
         const result: ControlPushCheckResult = {
             orderId,
             orderName,

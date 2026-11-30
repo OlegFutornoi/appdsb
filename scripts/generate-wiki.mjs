@@ -20,6 +20,7 @@ const PRODUCTS = [
                 slug: 'API-Tests',
                 title: 'API Tests (Backend Contracts, Lifecycle & Security)',
                 rootDir: 'tests/api',
+                excludeFeatures: ['billing', 'dsb-shift-lifecycle'],
                 intro: 'Швидкі headless API-тести на Playwright + Zod v4. Не потребують iPhone.',
             },
             {
@@ -38,6 +39,7 @@ const PRODUCTS = [
                 slug: 'Web-CRM-Tests',
                 title: 'Web Tests — CRM Cabinet',
                 rootDir: 'tests/web/crm/specs',
+                excludeFeatures: ['billing'],
                 intro: 'Playwright Web UI тести кабінету менеджера / агента (CRM).',
             },
             {
@@ -52,10 +54,24 @@ const PRODUCTS = [
         id: 'dsb',
         title: 'До Справи Бізнес (DSB) — QA Wiki',
         description:
-            'Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Mobile iOS DSB (`ua.com.dospravy.business.app`).',
-        domains: ['DSB'],
+            'Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Backend API, CRM Web та Mobile iOS DSB (`ua.com.dospravy.business.app`).',
+        domains: ['DSB', 'API', 'CRM Web'],
         includeNotifBaseline: false,
         sections: [
+            {
+                slug: 'API-Tests',
+                title: 'API Tests — До Справи Бізнес (DSB)',
+                rootDir: 'tests/api',
+                includeFeatures: ['billing', 'dsb-shift-lifecycle'],
+                intro: 'Headless API-тести для DSB (зміни магазинів, Partner ECC, білінг та рахунки).',
+            },
+            {
+                slug: 'Web-CRM-Tests',
+                title: 'Web Tests — DSB CRM Cabinet',
+                rootDir: 'tests/web/crm/specs',
+                includeFeatures: ['billing'],
+                intro: 'Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки).',
+            },
             {
                 slug: 'Mobile-Tests',
                 title: 'Mobile iOS Tests — До Справи Бізнес (DSB)',
@@ -66,11 +82,13 @@ const PRODUCTS = [
     },
 ];
 
-function findFeatureFoldersWithSpecs(absRootDir) {
+function findFeatureFoldersWithSpecs(absRootDir, section = {}) {
     if (!fs.existsSync(absRootDir)) return [];
     const folders = [];
     for (const entry of fs.readdirSync(absRootDir, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
+        if (section.includeFeatures && !section.includeFeatures.includes(entry.name)) continue;
+        if (section.excludeFeatures && section.excludeFeatures.includes(entry.name)) continue;
         const full = path.join(absRootDir, entry.name);
         const hasSpec = fs.readdirSync(full).some((f) => f.endsWith('.spec.ts'));
         if (hasSpec) {
@@ -117,7 +135,7 @@ for (const product of PRODUCTS) {
 
     for (const sec of product.sections) {
         const absSectionDir = path.join(root, sec.rootDir);
-        const featureFolders = findFeatureFoldersWithSpecs(absSectionDir);
+        const featureFolders = findFeatureFoldersWithSpecs(absSectionDir, sec);
         if (featureFolders.length === 0) continue;
 
         activeSections.push({

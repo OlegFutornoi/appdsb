@@ -223,22 +223,34 @@ export class ContractorsApi {
 
     /**
      * Idempotent helper for test pre-cleanup and teardown: deletes contractor by phone if present.
-     * Falls back to CRM search if check-phone returns exists=true without contractor_id.
+     * Enforces reserved DS_CONTRACTOR_PHONE protection and exact full-digit matching (never wildcard `.includes()`).
      */
     async deleteByPhoneIfExists(phone: string): Promise<boolean> {
+        const targetDigits = phone.replace(/\D/g, '');
+        if (targetDigits.length < 9) {
+            throw new Error(`Refusing deleteByPhoneIfExists: invalid phone "${phone}" (< 9 digits).`);
+        }
+        const reservedPhone = getEnv().DS_CONTRACTOR_PHONE;
+        if (reservedPhone && reservedPhone.replace(/\D/g, '') === targetDigits) {
+            throw new Error(
+                `SAFETY BLOCK: Refusing to delete reserved DS_CONTRACTOR_PHONE (***${targetDigits.slice(-4)}).`
+            );
+        }
+
         const check = await this.checkPhone(phone);
         if (!check.exists) {
             return false;
         }
         let contractorId = check.contractor_id ?? null;
         if (!contractorId) {
-            const digitsTail = phone.replace(/\D/g, '').slice(-9);
             const search = await this.findByPhone(phone);
-            const matched = search.results.find((c) => c.phone.replace(/\D/g, '').includes(digitsTail));
+            const matched = search.results.find((c) => c.phone.replace(/\D/g, '') === targetDigits);
             contractorId = matched?.id ?? null;
         }
         if (!contractorId) {
-            throw new Error(`Contractor ${phone} exists according to check-phone, but ID could not be resolved`);
+            throw new Error(
+                `Contractor ***${targetDigits.slice(-4)} exists according to check-phone, but exact ID could not be resolved`
+            );
         }
         await this.deleteContractor(contractorId);
         return true;

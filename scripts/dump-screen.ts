@@ -77,7 +77,9 @@ try {
     const xmlPath = path.join(dumpsDir, `${baseName}.xml`);
     const pngPath = path.join(dumpsDir, `${baseName}.png`);
 
-    const [source, screenshot] = await Promise.all([client.getPageSource(), client.takeScreenshot()]);
+    // WDA is single-threaded — query page source and screenshot sequentially (never Promise.all)
+    const source = await client.getPageSource();
+    const screenshot = await client.takeScreenshot();
     fs.writeFileSync(xmlPath, source, 'utf8');
     fs.writeFileSync(pngPath, Buffer.from(screenshot, 'base64'));
 

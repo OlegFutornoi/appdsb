@@ -2,13 +2,17 @@ import { z } from 'zod';
 
 export const PARTNER_PERMIT_STATUSES = ['new', 'pending', 'confirmed', 'declined', 'cancelled'] as const;
 
-export const partnerPermitShiftSchema = z.looseObject({
-    id: z.string().min(1).optional(),
-    order_shift_id: z.string().min(1).optional(),
-    contractor_shift_id: z.string().min(1).optional(),
-    date_start: z.string().min(1),
-    date_end: z.string().min(1),
-});
+export const partnerPermitShiftSchema = z
+    .looseObject({
+        id: z.string().min(1).optional(),
+        order_shift_id: z.string().min(1).optional(),
+        contractor_shift_id: z.string().min(1).optional(),
+        date_start: z.string().min(1),
+        date_end: z.string().min(1),
+    })
+    .refine((s) => Boolean(s.id || s.order_shift_id || s.contractor_shift_id), {
+        message: 'Partner permit shift must specify id, order_shift_id, or contractor_shift_id',
+    });
 
 export const partnerPermitSchema = z.looseObject({
     id: z.string().min(1),

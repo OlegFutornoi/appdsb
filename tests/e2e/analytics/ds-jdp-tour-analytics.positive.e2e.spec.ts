@@ -26,6 +26,14 @@ function requireJdpTourEnv(): { bundleId: string; apiDomain: string } {
 }
 
 describe('E2E DS JDP Onboarding Tour & Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @regression @positive @mutating @launch', () => {
+    afterEach(async () => {
+        try {
+            await new DevToolsScreen().disableProxy();
+        } catch {
+            // Best-effort proxy teardown under appium:noReset: true
+        }
+    });
+
     it('[E2E-ANALYTICS-003] First JDP open displays 1/3..3/3 coach-mark tour (with Back navigation) and emits session_onboarding + session_jdp batches via POST /api/v1/analytics/sessions/events/', async () => {
         await allure.addFeature('Mobile JDP Onboarding Tour & Analytics');
         await allure.addSeverity('critical');

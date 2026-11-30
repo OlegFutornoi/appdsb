@@ -2,7 +2,7 @@ import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
-import { assertSchema, paginatedOrdersSchema } from '@shared/api/schemas/core.schema.js';
+import { assertSchema } from '@shared/api/schemas/core.schema.js';
 import {
     billingDashboardSchema,
     billingSnapshotDetailSchema,
@@ -83,15 +83,7 @@ export class BillingApi {
     }
 
     async getFirstSnapshotId(token?: string): Promise<string> {
-        const headers = token ? { Authorization: `Bearer ${token}` } : await this.getAuthHeader();
-        const res = await this.client.get<unknown>('/v1/tenants/billing/snapshots/', {
-            headers,
-            query: { limit: 1, offset: 0 },
-        });
-        if (!res.ok) {
-            throw new Error(`GET /v1/tenants/billing/snapshots/ failed (${res.status}): ${safeErrorBody(res.data)}`);
-        }
-        const parsed = assertSchema(paginatedOrdersSchema, res.data, 'GET /v1/tenants/billing/snapshots/ (id lookup)');
+        const parsed = await this.listSnapshots({ limit: 1, offset: 0 }, token);
         if (parsed.results.length === 0) {
             throw new Error('Expected at least 1 billing snapshot for RBAC/auth probing.');
         }

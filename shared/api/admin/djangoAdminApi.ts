@@ -101,15 +101,28 @@ export class DjangoAdminApi {
     /**
      * Searches `/order/order/?q=<query>` in Django Admin and returns all matching Order UUIDs
      * (including soft-deleted `status=deleted` and `archived` orders).
+     * Uses `redirect: 'manual'` so expired sessions re-login instead of silently returning `[]`.
      */
-    async findOrderIdsByQuery(query: string): Promise<string[]> {
+    async findOrderIdsByQuery(query: string, allowRelogin = true): Promise<string[]> {
         await this.login();
         const url = `${this.baseUrl}/order/order/?q=${encodeURIComponent(query)}`;
         const res = await fetch(url, {
             headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
             signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
         });
         this.absorbCookies(res);
+        if (res.status === 302) {
+            const location = res.headers.get('location') ?? '';
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(`Django Admin session expired during GET /order/order/?q=${query}`);
+                }
+                this.loggedIn = false;
+                return this.findOrderIdsByQuery(query, false);
+            }
+            throw new Error(`Django Admin GET /order/order/?q=${query} unexpected redirect (302 -> ${location})`);
+        }
         if (!res.ok) {
             throw new Error(`Django Admin GET /order/order/?q=${query} failed (HTTP ${res.status})`);
         }
@@ -135,7 +148,10 @@ export class DjangoAdminApi {
 
         if (getRes.status === 302) {
             const location = getRes.headers.get('location') ?? '';
-            if (location.includes('/login/') && allowRelogin) {
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(`Django Admin session expired during GET delete confirmation for ${orderId}`);
+                }
                 this.loggedIn = false;
                 return this.hardDeleteOrder(orderId, false);
             }
@@ -167,8 +183,11 @@ export class DjangoAdminApi {
         });
         this.absorbCookies(postRes);
 
-        if (postRes.status !== 302) {
-            throw new Error(`Django Admin POST hard-delete for ${orderId} failed (HTTP ${postRes.status})`);
+        const postLocation = postRes.headers.get('location') ?? '';
+        if (postRes.status !== 302 || postLocation.includes('/login/')) {
+            throw new Error(
+                `Django Admin POST hard-delete for ${orderId} failed (HTTP ${postRes.status}, location="${postLocation}")`
+            );
         }
         return 'hard_deleted';
     }

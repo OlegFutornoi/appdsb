@@ -48,7 +48,7 @@ const SENSITIVE_KEYS = new Set([
     'x-csrftoken',
 ]);
 
-function sanitizeUrlForLog(rawUrl: string): string {
+export function sanitizeUrlForLog(rawUrl: string): string {
     try {
         const parsed = new URL(rawUrl);
         for (const key of parsed.searchParams.keys()) {
@@ -62,7 +62,19 @@ function sanitizeUrlForLog(rawUrl: string): string {
     }
 }
 
+function scrubSensitiveString(input: string): string {
+    return input
+        .replace(/(Bearer|ApiKey)\s+[A-Za-z0-9._~+/-]+=*/gi, '$1 ***REDACTED***')
+        .replace(
+            /\b(password|token|access_token|refresh_token|api_key|apikey|csrfmiddlewaretoken|sessionid|secret)=([^&\s;"']+)/gi,
+            '$1=***REDACTED***'
+        );
+}
+
 export function maskSensitive(value: unknown): unknown {
+    if (typeof value === 'string') {
+        return scrubSensitiveString(value);
+    }
     if (Array.isArray(value)) {
         return value.map(maskSensitive);
     }
@@ -123,6 +135,14 @@ export class HttpClient {
                 const rawText = await response.text();
                 const data = this.parseBody<T>(rawText);
                 const responseHeaders = Object.fromEntries(response.headers.entries());
+
+                // Transient gateway errors on safe idempotent calls (dev nginx under load) — retry with backoff.
+                // Never auto-retry DELETE: if the server completed deletion before 502, retry #2 would 404.
+                const isSafeIdempotent = method === 'GET' || method === 'PUT';
+                if (isSafeIdempotent && [502, 503, 504].includes(response.status) && attempt < maxAttempts) {
+                    await new Promise<void>((resolve) => setTimeout(resolve, attempt * 1000));
+                    continue;
+                }
 
                 finalResult = {
                     status: response.status,

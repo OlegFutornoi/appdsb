@@ -52,6 +52,9 @@ function parseArgs(argv) {
             opts.spec = argv[++i];
         } else if (!arg.startsWith('-') && !opts.target && VALID_TARGETS.has(arg.toLowerCase())) {
             opts.target = arg.toLowerCase();
+        } else {
+            console.error(`[run:tests] Unknown argument "${arg}". Run with --help to see valid options.`);
+            process.exit(1);
         }
     }
 
@@ -155,13 +158,14 @@ if (!VALID_TARGETS.has(target)) {
 }
 
 const envFilePath = path.join(root, `.env.${envName}`);
-if (!fs.existsSync(envFilePath)) {
+let parsedTargetEnv = {};
+if (fs.existsSync(envFilePath)) {
+    parsedTargetEnv = dotenv.parse(fs.readFileSync(envFilePath, 'utf8'));
+} else if (!process.env.CI) {
     console.error(`[run:tests] Missing environment file: .env.${envName}`);
     console.error(`Create .env.${envName} based on .env.example before running tests against "${envName}".`);
     process.exit(1);
 }
-
-const parsedTargetEnv = dotenv.parse(fs.readFileSync(envFilePath, 'utf8'));
 
 // PROD Safety Guard: block @mutating tests on prod unless explicitly opted in
 const tags = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
@@ -181,16 +185,24 @@ if (envName === 'prod' && !opts.allowProdMutations) {
 }
 
 const isPlaywright = target === 'api' || target === 'crm' || target === 'hr';
+const isDsbRun =
+    target === 'dsb' ||
+    tags.some((t) => t.startsWith('@dsb')) ||
+    Boolean(opts.spec && (opts.spec.includes('dsb') || opts.spec.includes('billing')));
+const displayApiUrl = isDsbRun
+    ? parsedTargetEnv.DSB_ADMIN_API_URL || process.env.DSB_ADMIN_API_URL || parsedTargetEnv.ADMIN_API_URL
+    : parsedTargetEnv.ADMIN_API_URL || process.env.ADMIN_API_URL;
 const childEnv = {
     ...process.env,
     TEST_ENV: envName,
     ...(opts.cleanup ? { CLEANUP_AFTER_TEST: 'true' } : {}),
+    ...(opts.allowProdMutations ? { ALLOW_PROD_MUTATIONS: 'true' } : {}),
 };
 
 console.log(
     `[run:tests] ENV=${envName} | TARGET=${target} | CLEANUP=${opts.cleanup || process.env.CLEANUP_AFTER_TEST === 'true'} | TAGS=${tags.join(',') || '(all)'} | EXCLUDE=${excludes.join(',') || '(none)'}` +
         `${opts.spec ? ` | SPEC=${opts.spec}` : ''}` +
-        `${parsedTargetEnv.ADMIN_API_URL ? ` | API=${parsedTargetEnv.ADMIN_API_URL}` : ''}`
+        `${displayApiUrl ? ` | API=${displayApiUrl}` : ''}`
 );
 
 let cmd;

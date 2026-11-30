@@ -20,7 +20,16 @@ async function cleanupIfAccidentallyCreated(
     if (!resOk || typeof body.phone !== 'string') {
         return;
     }
-    await contractorsApi.deleteByPhoneIfExists(body.phone).catch(() => undefined);
+    const digits = body.phone.replace(/\D/g, '');
+    const reservedDigits = getEnv().DS_CONTRACTOR_PHONE?.replace(/\D/g, '');
+    if (reservedDigits && digits === reservedDigits) {
+        return;
+    }
+    try {
+        await contractorsApi.deleteByPhoneIfExists(body.phone);
+    } catch (error) {
+        console.warn(`[API-REG] Failed cleanup for accidental contractor ***${digits.slice(-4)}:`, error);
+    }
 }
 
 test.describe('Contractor Registration API (Negative & Boundary) @ds_api @ds_crm_api @regression @negative @boundary @mutating @registration', () => {

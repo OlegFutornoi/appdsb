@@ -39,16 +39,12 @@ test.describe('Contractor Registration Security Audit @ds_api @ds_crm_api @secur
         const data = generateContractorData();
         const unverifiedPhone = generateSyntheticPhone();
 
-        // Include OWASP API3:2023 Mass Assignment privileged fields alongside unverified phone
+        // 1. Clean OTP-bypass check (no extra privileged fields that could mask an OTP bypass with a field-400)
         const res = await contractorsApi.registerSelfRaw({
             phone: unverifiedPhone,
             name: data.fullName,
             city_desired: data.cityDesired,
             categories: [categoryId],
-            is_staff: true,
-            is_superuser: true,
-            role: 'admin',
-            status: 'approved',
         });
 
         await cleanupBypassedContractor(contractorsApi, res.ok, unverifiedPhone);
@@ -58,6 +54,10 @@ test.describe('Contractor Registration Security Audit @ds_api @ds_crm_api @secur
             [400, 401, 403],
             `SECURITY FINDING (OTP BYPASS): POST /v1/users/contractor/ created an account (${res.status}) for unverified phone ${unverifiedPhone} WITHOUT OTP verification!`
         ).toContain(res.status);
+        const checkAfter = await contractorsApi.checkPhone(unverifiedPhone);
+        expect(checkAfter.exists, `Unverified phone ${unverifiedPhone} was persisted despite ${res.status}!`).toBe(
+            false
+        );
     });
 
     test('[API-SEC-005] BFLA & Unauthenticated Access: CRM contractor endpoints reject anonymous requests and Contractor JWT', async () => {
@@ -123,10 +123,9 @@ test.describe('Contractor Registration Security Audit @ds_api @ds_crm_api @secur
                 categories: [],
             });
             expect(
-                res.status,
-                `SECURITY: Fuzz payload (${probe.label}) was NOT rejected (got ${res.status})`
-            ).toBeGreaterThanOrEqual(400);
-            expect(res.status, `5xx server error on registration fuzz (${probe.label})`).toBeLessThan(500);
+                [400, 413, 422],
+                `SECURITY: Fuzz payload (${probe.label}) returned unexpected HTTP ${res.status}`
+            ).toContain(res.status);
             assertNoServerInfoLeak(res.data);
         }
     });

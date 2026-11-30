@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { maskSensitive } from '@shared/api/httpClient.js';
+import { maskSensitive, sanitizeUrlForLog } from '@shared/api/httpClient.js';
 import {
     analyticsEventSchema,
     analyticsSessionEventsResponseSchema,
@@ -81,7 +81,10 @@ export function captureAnalyticsRequestsFromProxyman(domain: string): CapturedAn
         const rawHar = JSON.parse(fs.readFileSync(outPath, 'utf8')) as { log?: { entries?: HarEntry[] } };
         const entries = rawHar.log?.entries ?? [];
         const sessionHits = entries.filter(
-            (e) => e.request.method === 'POST' && e.request.url.includes('/analytics/sessions/events')
+            (e) =>
+                e.request.method === 'POST' &&
+                e.request.url.includes('/analytics/sessions/events') &&
+                e.response.status > 0
         );
 
         return sessionHits.map((entry) => {
@@ -108,7 +111,7 @@ export function captureAnalyticsRequestsFromProxyman(domain: string): CapturedAn
 
             return {
                 startedAt: entry.startedDateTime || '',
-                url: entry.request.url,
+                url: sanitizeUrlForLog(entry.request.url),
                 status: entry.response.status,
                 headers: maskedHeaders,
                 events,

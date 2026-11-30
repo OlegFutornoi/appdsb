@@ -38,19 +38,65 @@ export function saveTrackedOrders(orders: TrackedTestOrder[], filePath = DEFAULT
     fs.renameSync(tmpPath, filePath);
 }
 
-export function recordTrackedOrder(entry: TrackedTestOrder, filePath = DEFAULT_TRACKER_PATH): void {
-    const existing = loadTrackedOrders(filePath);
-    const idx = existing.findIndex((o) => o.orderId === entry.orderId);
-    if (idx >= 0) {
-        existing[idx] = entry;
-    } else {
-        existing.push(entry);
+/**
+ * Synchronous cross-process mutex (mkdir is atomic) so concurrent Playwright workers
+ * cannot lose updates in the read-modify-write cycle on the tracker file.
+ */
+function withTrackerLock<T>(filePath: string, fn: () => T): T {
+    const lockDir = `${filePath}.lock`;
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+        try {
+            fs.mkdirSync(lockDir);
+            break;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+            const stat = fs.statSync(lockDir, { throwIfNoEntry: false });
+            const age = stat ? Date.now() - stat.mtimeMs : 0;
+            if (age > 15_000) {
+                // Atomic rename prevents deleting a live lock that another worker just acquired.
+                const reclaimDir = `${lockDir}.reclaim.${process.pid}.${Date.now()}`;
+                try {
+                    fs.renameSync(lockDir, reclaimDir);
+                    fs.rmSync(reclaimDir, { recursive: true, force: true });
+                } catch {
+                    // Another worker already reclaimed it; retry loop.
+                }
+                continue;
+            }
+            if (Date.now() > deadline) {
+                throw new Error(`Timed out after 10000ms waiting for order tracker lock: ${lockDir}`, {
+                    cause: error,
+                });
+            }
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+        }
     }
-    saveTrackedOrders(existing, filePath);
+    try {
+        return fn();
+    } finally {
+        fs.rmSync(lockDir, { recursive: true, force: true });
+    }
+}
+
+export function recordTrackedOrder(entry: TrackedTestOrder, filePath = DEFAULT_TRACKER_PATH): void {
+    withTrackerLock(filePath, () => {
+        const existing = loadTrackedOrders(filePath);
+        const idx = existing.findIndex((o) => o.orderId === entry.orderId);
+        if (idx >= 0) {
+            existing[idx] = entry;
+        } else {
+            existing.push(entry);
+        }
+        saveTrackedOrders(existing, filePath);
+    });
 }
 
 export function removeTrackedOrders(orderIds: string[], filePath = DEFAULT_TRACKER_PATH): void {
     const idSet = new Set(orderIds);
-    const remaining = loadTrackedOrders(filePath).filter((o) => !idSet.has(o.orderId));
-    saveTrackedOrders(remaining, filePath);
+    withTrackerLock(filePath, () => {
+        const remaining = loadTrackedOrders(filePath).filter((o) => !idSet.has(o.orderId));
+        saveTrackedOrders(remaining, filePath);
+    });
 }

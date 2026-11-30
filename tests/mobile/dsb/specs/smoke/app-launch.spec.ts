@@ -1,6 +1,7 @@
 import allure from '@wdio/allure-reporter';
 import { driver, expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
+import { getAppState } from '@shared/helpers/appLifecycle.js';
 
 describe('До Справи Бізнес (DSB) — App Launch @dsb @smoke @positive @prod_safe @launch', () => {
     it('[DSB-SMOKE-001] should launch the TestFlight app and render UI hierarchy', async () => {
@@ -11,6 +12,11 @@ describe('До Справи Бізнес (DSB) — App Launch @dsb @smoke @posit
         if (!bundleId) {
             throw new Error('Missing DSB_BUNDLE_ID in .env / .env.<env>');
         }
+
+        const appState = await allure.step('Verify app is running in foreground', async () => {
+            return getAppState(bundleId);
+        });
+        expect(appState).toBe(4);
 
         const pageSource = await allure.step('Capture initial iOS UI hierarchy', async () => {
             return driver.getPageSource();

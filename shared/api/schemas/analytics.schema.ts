@@ -98,12 +98,16 @@ export const analyticsEventSchema = z.discriminatedUnion('table', [
     installSessionEventSchema,
 ]);
 
-export const analyticsRejectedItemSchema = z.looseObject({
-    index: z.number().int().nonnegative().optional(),
-    reason: z.string().optional(),
-    error: z.string().optional(),
-    detail: z.string().optional(),
-});
+export const analyticsRejectedItemSchema = z
+    .looseObject({
+        index: z.number().int().nonnegative().optional(),
+        reason: z.string().optional(),
+        error: z.string().optional(),
+        detail: z.string().optional(),
+    })
+    .refine((r) => r.index !== undefined || Boolean(r.reason || r.error || r.detail), {
+        message: 'Rejected analytics item must include index or reason/error/detail',
+    });
 
 export const analyticsSessionEventsResponseSchema = z.looseObject({
     accepted: z.number().int().nonnegative(),

@@ -18,15 +18,38 @@ export default tseslint.config(
             '.husky/**',
             '.agents/**',
             '.agent/**',
-            '*.mjs',
-            'scripts/*.mjs',
         ],
     },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     {
+        files: ['**/*.mjs'],
+        languageOptions: {
+            globals: {
+                process: 'readonly',
+                console: 'readonly',
+                Buffer: 'readonly',
+                URL: 'readonly',
+                fetch: 'readonly',
+                AbortSignal: 'readonly',
+                setTimeout: 'readonly',
+                clearTimeout: 'readonly',
+            },
+        },
+        rules: {
+            'no-console': 'off',
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+        },
+    },
+    {
         ...wdioConfigs['flat/recommended'],
-        files: ['tests/mobile/**/*.ts', 'tests/e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: [
+            'tests/mobile/**/*.ts',
+            'tests/e2e/**/*.ts',
+            'config/wdio.*.ts',
+            'shared/helpers/**/*.ts',
+            'scripts/**/*.ts',
+        ],
     },
     {
         ...playwright.configs['flat/recommended'],
@@ -58,7 +81,55 @@ export default tseslint.config(
         },
     },
     {
-        files: ['tests/mobile/**/*.ts', 'tests/e2e/**/*.ts', 'config/wdio.*.ts', 'shared/helpers/**/*.ts'],
+        files: ['tests/mobile/ds/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['../../*'],
+                            message:
+                                'Use path aliases (@config/*, @shared/*, @ds/*, @dsb/*, @tests/*) instead of deep relative imports.',
+                        },
+                        {
+                            group: ['@dsb/*', '**/tests/mobile/dsb/**'],
+                            message: 'Never import DSB modules into DS tests (mobile-aqa.md §1).',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ['tests/mobile/dsb/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['../../*'],
+                            message:
+                                'Use path aliases (@config/*, @shared/*, @ds/*, @dsb/*, @tests/*) instead of deep relative imports.',
+                        },
+                        {
+                            group: ['@ds/*', '**/tests/mobile/ds/**'],
+                            message: 'Never import DS modules into DSB tests (mobile-aqa.md §1).',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: [
+            'tests/mobile/**/*.ts',
+            'tests/e2e/**/*.ts',
+            'config/wdio.*.ts',
+            'shared/helpers/**/*.ts',
+            'scripts/**/*.ts',
+        ],
         rules: {
             'wdio/no-pause': 'error',
             'wdio/no-debug': 'error',

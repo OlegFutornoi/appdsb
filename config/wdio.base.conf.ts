@@ -85,8 +85,20 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
         mochaOpts: {
             ui: 'bdd',
             timeout: 120000,
+            ...(env.TEST_ENV === 'prod' && process.env.ALLOW_PROD_MUTATIONS !== 'true'
+                ? { grep: '^(?=.*@prod_safe(?![a-zA-Z0-9_]))(?!.*@mutating(?![a-zA-Z0-9_]))' }
+                : {}),
         },
-        beforeTest: async function () {
+        beforeTest: async function (test) {
+            if (env.TEST_ENV === 'prod' && process.env.ALLOW_PROD_MUTATIONS !== 'true') {
+                const fullTitle = `${test.parent ?? ''} ${test.title ?? ''}`;
+                if (/@mutating(?![a-zA-Z0-9_])/.test(fullTitle) || !/@prod_safe(?![a-zA-Z0-9_])/.test(fullTitle)) {
+                    throw new Error(
+                        `PROD SAFETY BLOCK: Refusing to execute "${fullTitle.trim()}" on TEST_ENV=prod without ALLOW_PROD_MUTATIONS=true.`
+                    );
+                }
+            }
+
             await allure.addLabel('app', options.appName);
             await allure.addLabel('device', env.IOS_DEVICE_NAME);
             await allure.addLabel('osVersion', env.IOS_PLATFORM_VERSION);

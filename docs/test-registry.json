@@ -1,20 +1,20 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 62,
+        "totalTests": 65,
         "byDomain": {
-            "API": 42,
+            "API": 45,
             "DS": 5,
             "DSB": 1,
             "CRM Web": 4,
             "E2E": 10
         },
         "byTag": {
-            "@ds_api": 28,
-            "@smoke": 18,
+            "@ds_api": 31,
+            "@smoke": 21,
             "@regression": 60,
-            "@positive": 28,
-            "@mutating": 44,
+            "@positive": 31,
+            "@mutating": 47,
             "@orders": 23,
             "@negative": 34,
             "@boundary": 23,
@@ -150,6 +150,57 @@
             "line": 27
         },
         {
+            "id": "API-INFRA-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Slot Lease (cross-worker exclusivity)",
+            "title": "should grant a lease exclusively and hand it over after release",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/slot-lease.positive.api.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "API-INFRA-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Slot Lease (cross-worker exclusivity)",
+            "title": "should reclaim a stale lease left by a dead process",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/slot-lease.positive.api.spec.ts",
+            "line": 28
+        },
+        {
+            "id": "API-INFRA-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Slot Lease (cross-worker exclusivity)",
+            "title": "should keep different slots independent",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/slot-lease.positive.api.spec.ts",
+            "line": 40
+        },
+        {
             "id": "API-REG-001",
             "domain": "API",
             "runner": "playwright-api",
@@ -165,7 +216,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 39
+            "line": 29
         },
         {
             "id": "API-REG-002",
@@ -185,7 +236,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 27
+            "line": 36
         },
         {
             "id": "API-REG-003",
@@ -205,7 +256,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 57
+            "line": 66
         },
         {
             "id": "API-REG-004",
@@ -225,7 +276,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 146
+            "line": 155
         },
         {
             "id": "API-REG-005",
@@ -245,7 +296,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 163
+            "line": 172
         },
         {
             "id": "API-REG-006",
@@ -265,7 +316,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 274
+            "line": 283
         },
         {
             "id": "API-REG-007",
@@ -284,7 +335,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 100
+            "line": 94
         },
         {
             "id": "API-REG-008",
@@ -304,7 +355,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 341
+            "line": 350
         },
         {
             "id": "API-SEC-001",
@@ -443,7 +494,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
-            "line": 39
+            "line": 28
         },
         {
             "id": "API-SHIFT-002",
@@ -462,7 +513,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
-            "line": 37
+            "line": 26
         },
         {
             "id": "API-SHIFT-003",
@@ -482,7 +533,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 100
+            "line": 90
         },
         {
             "id": "API-SHIFT-004",
@@ -502,7 +553,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 230
+            "line": 220
         },
         {
             "id": "API-SHIFT-005",
@@ -521,7 +572,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/moderation.negative.api.spec.ts",
-            "line": 24
+            "line": 14
         },
         {
             "id": "API-SHIFT-006",
@@ -540,7 +591,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 25
+            "line": 15
         },
         {
             "id": "API-SHIFT-007",
@@ -596,7 +647,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/assignment.negative.api.spec.ts",
-            "line": 24
+            "line": 14
         },
         {
             "id": "API-SHIFT-010",
@@ -615,7 +666,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 25
+            "line": 14
         },
         {
             "id": "API-SHIFT-011",
@@ -634,7 +685,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 115
+            "line": 106
         },
         {
             "id": "API-SHIFT-012",
@@ -654,7 +705,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 25
+            "line": 14
         },
         {
             "id": "API-SHIFT-013",
@@ -674,7 +725,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 135
+            "line": 126
         },
         {
             "id": "DS-AUTH-001",
@@ -731,7 +782,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 57
+            "line": 58
         },
         {
             "id": "DS-REG-002",
@@ -750,7 +801,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
-            "line": 42
+            "line": 56
         },
         {
             "id": "DS-SMOKE-001",
@@ -768,7 +819,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/smoke/app-launch.spec.ts",
-            "line": 6
+            "line": 7
         },
         {
             "id": "DSB-BILLING-001",
@@ -859,12 +910,12 @@
                 "@negative",
                 "@security",
                 "@boundary",
-                "@prod_safe",
+                "@mutating",
                 "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/billing/billing.negative.api.spec.ts",
-            "line": 23
+            "line": 37
         },
         {
             "id": "DSB-BILLING-006",
@@ -879,12 +930,12 @@
                 "@negative",
                 "@security",
                 "@boundary",
-                "@prod_safe",
+                "@mutating",
                 "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/billing/billing.negative.api.spec.ts",
-            "line": 48
+            "line": 62
         },
         {
             "id": "DSB-BILLING-007",
@@ -899,12 +950,12 @@
                 "@negative",
                 "@security",
                 "@boundary",
-                "@prod_safe",
+                "@mutating",
                 "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/billing/billing.negative.api.spec.ts",
-            "line": 88
+            "line": 102
         },
         {
             "id": "DSB-SHIFT-001",
@@ -922,7 +973,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts",
-            "line": 26
+            "line": 15
         },
         {
             "id": "DSB-SHIFT-002",
@@ -940,7 +991,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts",
-            "line": 28
+            "line": 22
         },
         {
             "id": "DSB-SMOKE-001",
@@ -958,7 +1009,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/dsb/specs/smoke/app-launch.spec.ts",
-            "line": 6
+            "line": 7
         },
         {
             "id": "DSBCRM-BILLING-001",
@@ -1054,7 +1105,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts",
-            "line": 28
+            "line": 36
         },
         {
             "id": "E2E-ANALYTICS-002",
@@ -1074,7 +1125,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts",
-            "line": 28
+            "line": 36
         },
         {
             "id": "E2E-ANALYTICS-003",
@@ -1093,7 +1144,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts",
-            "line": 29
+            "line": 37
         },
         {
             "id": "E2E-ANALYTICS-004",
@@ -1112,7 +1163,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts",
-            "line": 27
+            "line": 35
         },
         {
             "id": "E2E-PUSH-001",
@@ -1227,7 +1278,7 @@
             ],
             "severity": "blocker",
             "file": "tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
-            "line": 56
+            "line": 61
         }
     ]
 }

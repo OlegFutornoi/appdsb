@@ -49,3 +49,6 @@ DerivedData/
 .idea/
 *.swp
 *.swo
+
+# Cross-worker slot leases
+.locks/

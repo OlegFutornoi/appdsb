@@ -1,0 +1,31 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main, master]
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            # postinstall patches WDA (macOS-only tooling) — skip scripts, no device needed for static gates
+            - run: npm ci --ignore-scripts
+            - run: npm run typecheck
+            - run: npm run lint
+            - run: npm run format:check
+            - run: npm run imports:check
+            - run: npm run registry:check
+            - run: npm run wiki:check
+            - run: npm audit --omit=dev --audit-level=high
+              continue-on-error: true

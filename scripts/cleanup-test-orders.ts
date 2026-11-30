@@ -14,6 +14,9 @@ function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'ar
             opts.dryRun = true;
         } else if (arg === '--delete') {
             opts.status = 'deleted';
+        } else {
+            console.error(`[cleanup:orders] ERROR: Unknown flag "${arg}". Refusing to run destructive cleanup.`);
+            process.exit(1);
         }
     }
     return opts;
@@ -21,10 +24,10 @@ function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'ar
 
 async function main(): Promise<void> {
     const opts = parseArgs(process.argv.slice(2));
-    const targetEnv = (opts.env ?? process.env.TEST_ENV ?? '').toLowerCase();
+    const targetEnv = (opts.env ?? '').toLowerCase();
     if (!targetEnv || !['dev', 'staging'].includes(targetEnv)) {
         console.error(
-            `[cleanup:orders] ERROR: Valid --env=<dev|staging> is required (received: "${targetEnv}"). Production ("prod") is strictly blocked.`
+            `[cleanup:orders] ERROR: Explicit --env=<dev|staging> is required (received: "${targetEnv}"). Production ("prod") is strictly blocked.`
         );
         process.exit(1);
     }
@@ -72,6 +75,11 @@ async function main(): Promise<void> {
                 } catch {
                     // fall through to warning
                 }
+            }
+            if (msg.includes('(404)')) {
+                cleanedIds.push(o.orderId);
+                console.log(`  [PRUNED 404] ${o.orderId} (already absent on ${env.TEST_ENV})`);
+                continue;
             }
             console.warn(`  [WARN] Failed to clean ${o.orderId}: ${msg}`);
         }

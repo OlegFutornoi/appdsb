@@ -22,9 +22,7 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
             throw new Error('Missing DS_BUNDLE_ID, ADMIN_API_URL, or DS_CONTRACTOR_2_PHONE in .env / .env.<env>');
         }
 
-        // Pre-cleanup: ensure Contractor 2 is not registered so the Registration form always opens
-        await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
-
+        // Under appium:noReset: true, ALWAYS log out in iOS UI BEFORE deleting the contractor on backend
         await relaunchApp(env.DS_BUNDLE_ID);
         await homeScreen.dismissOnboardingIfPresent();
         await homeScreen.waitForLoaded();
@@ -33,9 +31,25 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
             await homeScreen.openProfileTab();
             await profileScreen.logout();
         }
+
+        // Pre-cleanup: ensure Contractor 2 is not registered so the Registration form always opens
+        await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
     });
 
     afterEach(async () => {
+        const bundleId = requireMobileEnv().DS_BUNDLE_ID;
+        if (bundleId) {
+            try {
+                await relaunchApp(bundleId);
+                await homeScreen.waitForLoaded(10000);
+                if (!(await homeScreen.isGuest())) {
+                    await homeScreen.openProfileTab();
+                    await profileScreen.logout();
+                }
+            } catch {
+                // Best-effort UI logout & modal reset before backend cleanup under appium:noReset: true
+            }
+        }
         await cleanup.runAll();
     });
 

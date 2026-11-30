@@ -152,6 +152,32 @@ export class DevToolsScreen extends BaseScreen {
         });
     }
 
+    /**
+     * Disables Flutter in-app HTTP Proxy so subsequent tests under `appium:noReset: true`
+     * do not route traffic to a dead Proxyman port.
+     */
+    async disableProxy(): Promise<void> {
+        await allure.step('Disable Dev Tools HTTP Proxy (teardown)', async () => {
+            await this.openDevToolsSheet();
+            await this.waitForDisplayed(this.proxySettingsRowSelector, 5000);
+            const rowLabel = await this.getText(this.proxySettingsRowSelector, 5000);
+            if (rowLabel.includes('Direct connection') || rowLabel.includes('Disabled')) {
+                await this.closeDevToolsSheet();
+                return;
+            }
+            await this.tap(this.proxySettingsRowSelector, 'Open Dev Tools "Proxy Settings"');
+            await this.waitForDisplayed(this.enableProxySwitchSelector, 5000);
+            const switchEl = await $(this.enableProxySwitchSelector);
+            const switchValue = await switchEl.getAttribute('value');
+            if (switchValue === '1') {
+                await switchEl.click();
+            }
+            await this.tap(this.applyButtonSelector, 'Apply Direct connection (disable proxy)');
+            await this.waitForNotDisplayed(this.proxySettingsTitleSelector, 8000);
+            await this.closeDevToolsSheet();
+        });
+    }
+
     private async acceptLocalNetworkAlertIfPresent(): Promise<boolean> {
         try {
             await driver.waitUntil(

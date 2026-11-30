@@ -25,6 +25,14 @@ function requireOnboardingE2eEnv(): { bundleId: string; apiDomain: string } {
 }
 
 describe('E2E DS Onboarding Flow & Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @smoke @regression @positive @mutating @launch', () => {
+    afterEach(async () => {
+        try {
+            await new DevToolsScreen().disableProxy();
+        } catch {
+            // Best-effort proxy teardown under appium:noReset: true
+        }
+    });
+
     it('[E2E-ANALYTICS-002] Fresh DS onboarding carousel, iOS system alerts, and SERP 1/5..5/5 coach-mark tour work end-to-end and verify session_onboarding transmission via Proxyman', async () => {
         await allure.addFeature('Mobile Onboarding & Analytics');
         await allure.addSeverity('critical');

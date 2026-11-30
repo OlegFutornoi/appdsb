@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { getEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
@@ -6,7 +6,6 @@ import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { NotificationsApi } from '@shared/api/admin/notificationsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
@@ -26,19 +25,11 @@ function requireShiftApiEnv(): { apiUrl: string; phone: string; otp: string; env
 }
 
 test.describe('Shift Lifecycle — Full Cross-System API Flow @ds_api @regression @positive @mutating @orders', () => {
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-001] should complete full HR -> CRM -> Contractor -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-2');
         const { apiUrl, phone, otp, envName } = requireShiftApiEnv();
         const shiftCfg = getShiftTestConfig();
         test.setTimeout(Math.max(150_000, shiftCfg.workHoldSeconds * 1000 + 120_000));

@@ -50,10 +50,18 @@ function parseArgs(argv: string[]): CleanupCliOptions {
             if (!raw || raw === 'none') {
                 opts.contractorSlots = [];
             } else {
-                const slots = raw
-                    .split(',')
-                    .map((s) => Number(s.trim()))
-                    .filter((n): n is 2 | 3 => n === 2 || n === 3);
+                const parts = raw.split(',').map((s) => s.trim());
+                const slots: Array<2 | 3> = [];
+                for (const part of parts) {
+                    const n = Number(part);
+                    if (n !== 2 && n !== 3) {
+                        console.error(
+                            `[cleanup:data] ERROR: Invalid contractor slot "${part}". Only slots 2 and 3 (or "none") are allowed (slot 1 is protected).`
+                        );
+                        process.exit(1);
+                    }
+                    slots.push(n);
+                }
                 opts.contractorSlots = [...new Set(slots)];
             }
         } else if (arg.startsWith('--phone=')) {
@@ -67,6 +75,10 @@ function parseArgs(argv: string[]): CleanupCliOptions {
             opts.hardDeleteOrders = false;
         } else if (arg === '--dry-run') {
             opts.dryRun = true;
+        } else {
+            console.error(`[cleanup:data] ERROR: Unknown flag "${arg}". Refusing to run destructive cleanup.`);
+            printUsage();
+            process.exit(1);
         }
     }
 
@@ -87,6 +99,7 @@ async function discoverOrderIdsForContractor(
         const env = getEnv();
         const res = await fetch(`${env.ADMIN_API_URL}/v1/orders/contractor/shifts/my/?limit=100`, {
             headers: { Authorization: `Bearer ${token}` },
+            signal: AbortSignal.timeout(30_000),
         });
         if (!res.ok) return [];
         const raw = (await res.json()) as
@@ -201,17 +214,23 @@ async function main(): Promise<void> {
         }
 
         if (djangoAdmin) {
-            try {
-                const adminOrderIds = await djangoAdmin.findOrderIdsByQuery(testCompanyName);
-                console.log(
-                    `  [DJANGO ADMIN] "${testCompanyName}" -> orders in DB (incl. soft-deleted)=${adminOrderIds.length}`
+            if (!/AQATEST/i.test(testCompanyName)) {
+                console.warn(
+                    `  [SAFETY SKIP DJANGO ADMIN] Refusing broad Django Admin search for non-test company "${testCompanyName}" (must match /AQATEST/i).`
                 );
-                for (const oid of adminOrderIds) {
-                    orderIdSet.add(oid);
+            } else {
+                try {
+                    const adminOrderIds = await djangoAdmin.findOrderIdsByQuery(testCompanyName);
+                    console.log(
+                        `  [DJANGO ADMIN] "${testCompanyName}" -> orders in DB (incl. soft-deleted)=${adminOrderIds.length}`
+                    );
+                    for (const oid of adminOrderIds) {
+                        orderIdSet.add(oid);
+                    }
+                } catch (err) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    console.warn(`  [WARN DJANGO ADMIN] Failed to query orders: ${msg}`);
                 }
-            } catch (err) {
-                const msg = err instanceof Error ? err.message : String(err);
-                console.warn(`  [WARN DJANGO ADMIN] Failed to query orders: ${msg}`);
             }
         }
 
@@ -271,18 +290,18 @@ async function main(): Promise<void> {
         removeTrackedOrders([...cleanedOrderIds, ...prunedStaleIds]);
     }
 
-    // 5. Delete contractors via CRM API
+    // 5. Delete contractors via CRM API using the exact resolved contractorId
     let deletedContractors = 0;
     for (const c of existingTargets) {
         try {
-            const deleted = await contractorsApi.deleteByPhoneIfExists(c.phone);
-            if (deleted) {
-                deletedContractors++;
-                console.log(`  [OK CONTRACTOR] Deleted ${c.label} (${c.phone}, id=${c.contractorId})`);
-            }
+            await contractorsApi.deleteContractor(c.contractorId);
+            deletedContractors++;
+            console.log(
+                `  [OK CONTRACTOR] Deleted ${c.label} (***${c.phone.replace(/\D/g, '').slice(-4)}, id=${c.contractorId})`
+            );
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            console.warn(`  [WARN CONTRACTOR] Failed to delete ${c.label} (${c.phone}): ${msg}`);
+            console.warn(`  [WARN CONTRACTOR] Failed to delete ${c.label} (id=${c.contractorId}): ${msg}`);
         }
     }
 

@@ -120,6 +120,7 @@ export class ActiveShiftScreen extends BaseScreen {
      */
     async tapStopShift(): Promise<void> {
         await allure.step('Tap Stop shift button on iOS', async () => {
+            const rect = await driver.getWindowRect();
             const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
             const actionButtons: Array<{ el: WebdriverIO.Element; x: number }> = [];
             for (const btn of candidates) {
@@ -127,6 +128,10 @@ export class ActiveShiftScreen extends BaseScreen {
                     const size = await btn.getSize();
                     if (size.width >= 56 && size.width <= 68 && size.height >= 56 && size.height <= 68) {
                         const loc = await btn.getLocation();
+                        // Exclude floating bottom-left DEV Tools button (x < 80, y > height - 220)
+                        if (loc.x < 80 && loc.y > rect.height - 220) {
+                            continue;
+                        }
                         actionButtons.push({ el: btn, x: loc.x });
                     }
                 } catch {
@@ -140,7 +145,6 @@ export class ActiveShiftScreen extends BaseScreen {
                 return;
             }
             // Fallback: left action circle (x=125/390, y=486/844)
-            const rect = await driver.getWindowRect();
             await driver.execute('mobile: tap', {
                 x: Math.round(rect.width * 0.32),
                 y: Math.round(rect.height * 0.576),

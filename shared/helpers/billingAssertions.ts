@@ -90,10 +90,12 @@ export function assertSnapshotContractAndMath(snapshot: BillingSnapshotSummary, 
     expect(snapshot.report_url, 'Snapshot must expose HTTPS report_url').toMatch(/^https:\/\//);
 
     expect(snapshot.applied_tier, 'Billable snapshot must record applied_tier').not.toBeNull();
-    if (snapshot.applied_tier && snapshot.applied_tier.unit_price !== null) {
-        const expectedUsd = Number(snapshot.applied_tier.unit_price) * snapshot.active_contractors_count;
-        expect(Number(snapshot.amount)).toBeCloseTo(expectedUsd, 2);
-    }
+    expect(
+        snapshot.applied_tier?.unit_price,
+        'Billable snapshot applied_tier.unit_price must not be null'
+    ).not.toBeNull();
+    const expectedUsd = Number(snapshot.applied_tier?.unit_price) * snapshot.active_contractors_count;
+    expect(Number(snapshot.amount)).toBeCloseTo(expectedUsd, 2);
 
     if (snapshot.price_currency !== 'UAH') {
         expect(snapshot.nbu_rate, 'Non-UAH snapshot must have NBU rate').not.toBeNull();
@@ -139,11 +141,12 @@ export function assertInvoicePdfContent(pdfText: string, snapshot: BillingSnapsh
     );
     expect(compact, 'Invoice PDF bank name should not be wrapped in parentheses').not.toMatch(/Банк:\([^)]+\)/);
 
-    if (snapshot.amount_uah !== null && snapshot.vat_uah !== null && snapshot.total_uah !== null) {
-        expect(pdfText).toMatch(formatUahRegex(snapshot.amount_uah));
-        expect(pdfText).toMatch(formatUahRegex(snapshot.vat_uah));
-        expect(pdfText).toMatch(formatUahRegex(snapshot.total_uah));
-    }
+    expect(snapshot.amount_uah, 'Invoice snapshot amount_uah must not be null').not.toBeNull();
+    expect(snapshot.vat_uah, 'Invoice snapshot vat_uah must not be null').not.toBeNull();
+    expect(snapshot.total_uah, 'Invoice snapshot total_uah must not be null').not.toBeNull();
+    expect(pdfText).toMatch(formatUahRegex(snapshot.amount_uah!));
+    expect(pdfText).toMatch(formatUahRegex(snapshot.vat_uah!));
+    expect(pdfText).toMatch(formatUahRegex(snapshot.total_uah!));
 }
 
 export function assertReportPdfContent(pdfText: string, detail: BillingSnapshotDetail): void {
@@ -157,22 +160,25 @@ export function assertReportPdfContent(pdfText: string, detail: BillingSnapshotD
     // Per #124743 & #124812: Figma link replaced by inline active contractors table
     expect(compact).not.toContain('Переглянутиповнийдетальнийзвіт');
 
-    if (detail.nbu_rate_date) {
-        const [y, m, d] = detail.nbu_rate_date.split('-');
+    if (detail.price_currency !== 'UAH') {
+        expect(detail.nbu_rate_date, 'Non-UAH report detail must include nbu_rate_date').toBeTruthy();
+        const [y, m, d] = detail.nbu_rate_date!.split('-');
         expect(pdfText).toContain(`${d}.${m}.${y}`);
     }
 
-    if (detail.amount_uah !== null && detail.vat_uah !== null && detail.total_uah !== null) {
-        expect(pdfText).toMatch(formatUahRegex(detail.amount_uah));
-        expect(pdfText).toMatch(formatUahRegex(detail.vat_uah));
-        expect(pdfText).toMatch(formatUahRegex(detail.total_uah));
-    }
+    expect(detail.amount_uah, 'Report detail amount_uah must not be null').not.toBeNull();
+    expect(detail.vat_uah, 'Report detail vat_uah must not be null').not.toBeNull();
+    expect(detail.total_uah, 'Report detail total_uah must not be null').not.toBeNull();
+    expect(pdfText).toMatch(formatUahRegex(detail.amount_uah!));
+    expect(pdfText).toMatch(formatUahRegex(detail.vat_uah!));
+    expect(pdfText).toMatch(formatUahRegex(detail.total_uah!));
 
     expect(pdfText).toMatch(new RegExp(`Разом:\\s*${detail.active_contractors_count}\\s*користувач`));
     const totalClosedShifts = detail.contractors.reduce((sum, c) => sum + c.closed_shifts_count, 0);
     expect(pdfText).toContain(String(totalClosedShifts));
 
-    if (detail.contractors.length > 0) {
+    if (detail.active_contractors_count > 0) {
+        expect(detail.contractors.length).toBeGreaterThan(0);
         expect(pdfText).toContain(detail.contractors[0].full_name);
     }
 }

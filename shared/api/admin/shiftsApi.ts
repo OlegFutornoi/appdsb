@@ -101,6 +101,7 @@ export class ShiftsApi {
     async listMyShiftsForOrder(contractorToken: string, orderId: string): Promise<ContractorShiftDetail[]> {
         const res = await this.client.get<unknown>('/v1/orders/contractor/shifts/my/', {
             headers: { Authorization: `Bearer ${contractorToken}` },
+            query: { orders: orderId, limit: 50 },
         });
         if (!res.ok) {
             throw new Error(`GET /v1/orders/contractor/shifts/my/ failed (${res.status}): ${safeErrorBody(res.data)}`);

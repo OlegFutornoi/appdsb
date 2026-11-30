@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { getEnv } from '@config/env.js';
 import { buildShiftSchedule } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
@@ -87,18 +87,8 @@ function registerIdorLeakIfCreated(params: {
 }
 
 test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regression @negative @boundary @security @mutating @orders', () => {
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-003] should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category)', async ({
-        request: _request,
+        cleanup,
     }, testInfo) => {
         const { apiUrl, envName } = requireApiUrl();
         const telemetry = new E2eTelemetry('API-SHIFT-003', envName);
@@ -228,7 +218,7 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
     });
 
     test('[API-SHIFT-004] should block cross-company IDOR when HR attempts to create an order for another company UUID', async ({
-        request: _request,
+        cleanup,
     }, testInfo) => {
         const { apiUrl, envName } = requireApiUrl();
         const telemetry = new E2eTelemetry('API-SHIFT-004', envName);
@@ -299,6 +289,6 @@ test.describe('Shift Lifecycle — Order Creation Negatives & IDOR @ds_api @regr
             contentType: 'application/json',
         });
 
-        expect([400, 403]).toContain(res.status);
+        expect([403, 404]).toContain(res.status);
     });
 });

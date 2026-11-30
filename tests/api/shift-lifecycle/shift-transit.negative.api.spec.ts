@@ -1,30 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_api @regression @negative @boundary @mutating @orders', () => {
     test.describe.configure({ timeout: 90_000 });
 
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-010] should block illegal shift transit jumps (pause from assigned, double start, resume from working, double stop, double report)', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -113,8 +104,10 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
     });
 
     test('[API-SHIFT-011] should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -162,31 +155,40 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
         await shiftsApi.transitShiftAsContractor(cToken, csId, 'start');
         await shiftsApi.transitShiftAsContractor(cToken, csId, 'stop');
 
+        // Per OpenAPI AddTimelog contract: `reason_id` is required; test invalid duration / start_time / end_time bounds
+        const validReasonId = 'AQA extra time boundary probe';
         const payloads: Array<{ label: string; body: Record<string, unknown> }> = [
-            { label: 'negative_time', body: { extra_time: -60 } },
-            { label: 'zero_time', body: { extra_time: 0 } },
-            { label: 'huge_time_99999', body: { extra_time: 99999 } },
-            { label: 'non_numeric', body: { extra_time: 'abc' } },
+            { label: 'negative_duration', body: { reason_id: validReasonId, duration: -60 } },
+            { label: 'zero_duration', body: { reason_id: validReasonId, duration: 0 } },
+            { label: 'huge_duration_99999', body: { reason_id: validReasonId, duration: 99999 } },
+            { label: 'non_numeric_duration', body: { reason_id: validReasonId, duration: 'abc' } },
+            {
+                label: 'end_before_start',
+                body: {
+                    reason_id: validReasonId,
+                    start_time: '2026-06-01T14:00:00Z',
+                    end_time: '2026-06-01T10:00:00Z',
+                },
+            },
         ];
 
-        for (let i = 0; i < payloads.length; i++) {
-            const p = payloads[i];
-            const res = await client.post<unknown>(`/v1/orders/contractor/shifts/${csId}/add-time/`, p.body, {
-                headers: cHeaders,
+        try {
+            for (let i = 0; i < payloads.length; i++) {
+                const p = payloads[i];
+                const res = await client.post<unknown>(`/v1/orders/contractor/shifts/${csId}/add-time/`, p.body, {
+                    headers: cHeaders,
+                });
+                telemetry.logStep(i + 1, `add-time ${p.label} -> HTTP ${res.status}`);
+                expect([400, 422], `add-time "${p.label}" returned unexpected HTTP ${res.status}`).toContain(
+                    res.status
+                );
+                assertNoServerInfoLeak(res.data);
+            }
+        } finally {
+            await testInfo.attach('add-time-negative-report.json', {
+                body: JSON.stringify(telemetry.buildReport(), null, 2),
+                contentType: 'application/json',
             });
-            telemetry.logStep(i + 1, `add-time ${p.label} -> HTTP ${res.status}`);
-            expect([400, 422], `add-time "${p.label}" returned unexpected HTTP ${res.status}`).toContain(res.status);
-            assertNoServerInfoLeak(res.data);
         }
-
-        await contractorsApi.deleteContractor(createdC.contractor.id);
-        const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
-        cleanup.clear();
-        telemetry.logStep(payloads.length + 1, `Cleanup verified: contractor deleted | order ${orderAction}`);
-
-        await testInfo.attach('add-time-negative-report.json', {
-            body: JSON.stringify(telemetry.buildReport(), null, 2),
-            contentType: 'application/json',
-        });
     });
 });

@@ -7,6 +7,7 @@ export type TokenFetcher = () => Promise<string>;
 export class AuthManager {
     private token: string | null;
     private pendingFetch: Promise<string> | null = null;
+    private generation = 0;
     private readonly fetchToken: TokenFetcher;
 
     constructor(fetchToken: TokenFetcher, initialToken?: string) {
@@ -18,14 +19,22 @@ export class AuthManager {
         if (this.token && !forceRefresh) {
             return this.token;
         }
+        if (forceRefresh) {
+            this.clear();
+        }
         if (!this.pendingFetch) {
+            const fetchGen = this.generation;
             this.pendingFetch = this.fetchToken()
                 .then((newToken) => {
-                    this.token = newToken;
+                    if (this.generation === fetchGen) {
+                        this.token = newToken;
+                    }
                     return newToken;
                 })
                 .finally(() => {
-                    this.pendingFetch = null;
+                    if (this.generation === fetchGen) {
+                        this.pendingFetch = null;
+                    }
                 });
         }
         return this.pendingFetch;
@@ -37,6 +46,8 @@ export class AuthManager {
     }
 
     clear(): void {
+        this.generation++;
         this.token = null;
+        this.pendingFetch = null;
     }
 }

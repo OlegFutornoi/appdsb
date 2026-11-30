@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const numericStringOrNumberSchema = z.union([z.string().min(1), z.number()]);
+const numericStringOrNumberSchema = z.union([z.string().regex(/^-?\d+(\.\d+)?$/), z.number().finite()]);
 
 export const billingPricingTierSchema = z.looseObject({
     min_count: z.number().int().nonnegative(),
@@ -18,17 +18,21 @@ export const billingSnapshotTierSchema = z.looseObject({
     currency: z.string().min(1),
 });
 
-export const billingRequisitesSchema = z.looseObject({
-    company_name: z.string().min(1).optional(),
-    name: z.string().min(1).optional(),
-    edrpou: z.string().min(1).optional(),
-    ipn: z.string().min(1).optional(),
-    tax_status: z.string().min(1).optional(),
-    address: z.string().min(1).optional(),
-    iban: z.string().min(1).optional(),
-    bank: z.string().min(1).optional(),
-    email: z.string().min(1).optional(),
-});
+export const billingRequisitesSchema = z
+    .looseObject({
+        company_name: z.string().min(1).optional(),
+        name: z.string().min(1).optional(),
+        edrpou: z.string().min(1).optional(),
+        ipn: z.string().min(1).optional(),
+        tax_status: z.string().min(1).optional(),
+        address: z.string().min(1).optional(),
+        iban: z.string().min(1).optional(),
+        bank: z.string().min(1).optional(),
+        email: z.string().min(1).optional(),
+    })
+    .refine((r) => Boolean((r.company_name || r.name) && (r.edrpou || r.iban)), {
+        message: 'Billing requisites must contain company name and EDRPOU or IBAN (empty {} is invalid)',
+    });
 
 export const billingCurrentMonthSchema = z.looseObject({
     period: z.string().regex(/^\d{4}-\d{2}-01$/),
@@ -60,7 +64,7 @@ export const billingSnapshotSummarySchema = z.looseObject({
     pricing_tiers_snapshot: z.array(billingSnapshotTierSchema),
     applied_tier: billingSnapshotTierSchema.nullable(),
     price_per_contractor: numericStringOrNumberSchema.nullable(),
-    price_currency: z.string(),
+    price_currency: z.string().regex(/^[A-Z]{3}$/),
     amount: numericStringOrNumberSchema.nullable(),
     nbu_rate: numericStringOrNumberSchema.nullable(),
     nbu_rate_date: z

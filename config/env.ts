@@ -3,9 +3,14 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
+const emptyToUndefined = (v: unknown): unknown => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
 const envSchema = z.object({
     // Target Environment
-    TEST_ENV: z.enum(['dev', 'staging', 'prod']).default('dev'),
+    TEST_ENV: z.preprocess(
+        (v) => (typeof v === 'string' && v.trim() ? v.trim().toLowerCase() : undefined),
+        z.enum(['dev', 'staging', 'prod']).default('dev')
+    ),
 
     // Real iOS Device (optional globally so headless Admin API/Web tests run without an iPhone)
     IOS_DEVICE_NAME: z.string().min(1).default('iPhone'),
@@ -23,7 +28,7 @@ const envSchema = z.object({
 
     // Appium Server
     APPIUM_HOST: z.string().default('127.0.0.1'),
-    APPIUM_PORT: z.coerce.number().int().positive().default(4723),
+    APPIUM_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(4723)),
 
     // Manager Admin Cabinet & Towork API
     ADMIN_API_URL: z.string().url().optional().or(z.literal('')),
@@ -80,23 +85,20 @@ const envSchema = z.object({
     DSB_CONTRACTOR_4_OTP: z.string().optional(),
 
     // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
-    SHIFT_START_OFFSET_MINUTES: z.coerce.number().int().min(0).max(1440).default(5),
-    SHIFT_DURATION_HOURS: z.coerce.number().int().min(1).max(24).default(4),
-    SHIFT_DAYS_COUNT: z.coerce.number().int().min(1).max(30).default(1),
-    SHIFT_WORK_HOLD_SECONDS: z.coerce.number().int().min(1).max(3600).default(15),
+    SHIFT_START_OFFSET_MINUTES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(1440).default(5)),
+    SHIFT_DURATION_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(24).default(4)),
+    SHIFT_DAYS_COUNT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(30).default(1)),
+    SHIFT_WORK_HOLD_SECONDS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(3600).default(15)),
     CLEANUP_AFTER_TEST: z
-        .enum(['true', 'false'])
-        .default('false')
+        .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('false'))
         .transform((v) => v === 'true'),
 
     // Diagnostics & Reporting
     RECORD_VIDEO: z
-        .enum(['true', 'false'])
-        .default('true')
+        .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true'))
         .transform((v) => v === 'true'),
     SHOW_XCODE_LOG: z
-        .enum(['true', 'false'])
-        .default('false')
+        .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('false'))
         .transform((v) => v === 'true'),
 });
 
@@ -210,8 +212,20 @@ export interface DsbShiftApiEnv {
 
 export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
     const env = getEnv();
-    const envSlot = process.env.DSB_CONTRACTOR_SLOT ? Number(process.env.DSB_CONTRACTOR_SLOT) : undefined;
-    const slot: 1 | 2 = requestedSlot ?? (envSlot === 2 ? 2 : 1);
+    let slot: 1 | 2;
+    if (requestedSlot !== undefined) {
+        slot = requestedSlot;
+    } else if (process.env.DSB_CONTRACTOR_SLOT) {
+        const parsedSlot = Number(process.env.DSB_CONTRACTOR_SLOT);
+        if (parsedSlot !== 1 && parsedSlot !== 2) {
+            throw new Error(
+                `Invalid DSB_CONTRACTOR_SLOT="${process.env.DSB_CONTRACTOR_SLOT}" for DSB shift flow. Expected 1 or 2.`
+            );
+        }
+        slot = parsedSlot;
+    } else {
+        slot = 1;
+    }
 
     const contractorPhone = slot === 2 ? env.DSB_CONTRACTOR_2_PHONE : env.DSB_CONTRACTOR_1_PHONE;
     const contractorOtp = slot === 2 ? env.DSB_CONTRACTOR_2_OTP : env.DSB_CONTRACTOR_1_OTP;
@@ -259,8 +273,20 @@ export interface DsbPartnerBarcodeApiEnv {
 
 export function requireDsbPartnerBarcodeApiEnv(requestedSlot?: 3 | 4): DsbPartnerBarcodeApiEnv {
     const env = getEnv();
-    const envSlot = process.env.DSB_CONTRACTOR_SLOT ? Number(process.env.DSB_CONTRACTOR_SLOT) : undefined;
-    const slot: 3 | 4 = requestedSlot ?? (envSlot === 4 ? 4 : 3);
+    let slot: 3 | 4;
+    if (requestedSlot !== undefined) {
+        slot = requestedSlot;
+    } else if (process.env.DSB_CONTRACTOR_SLOT) {
+        const parsedSlot = Number(process.env.DSB_CONTRACTOR_SLOT);
+        if (parsedSlot !== 3 && parsedSlot !== 4) {
+            throw new Error(
+                `Invalid DSB_CONTRACTOR_SLOT="${process.env.DSB_CONTRACTOR_SLOT}" for DSB partner barcode flow. Expected 3 or 4.`
+            );
+        }
+        slot = parsedSlot;
+    } else {
+        slot = 3;
+    }
 
     const hrPhone = env.DSB_FORA_DESTINATION_HR_PHONE ?? env.DSB_FORA_HR_PHONE;
     const hrOtp = env.DSB_FORA_DESTINATION_HR_OTP ?? env.DSB_FORA_HR_OTP;

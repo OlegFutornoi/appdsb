@@ -2,9 +2,23 @@ import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { BillingApi } from '@shared/api/admin/billingApi.js';
+import { billingSnapshotListResponseSchema } from '@shared/api/schemas/billing.schema.js';
+import { assertSchema } from '@shared/api/schemas/core.schema.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 const NON_EXISTENT_UUID = '00000000-0000-4000-8000-000000000000';
+
+function assertSafeNegativePaginationResponse(status: number, data: unknown): void {
+    expect([200, 400, 422], `Unexpected status ${status} on negative pagination`).toContain(status);
+    if (status === 200) {
+        assertSchema(
+            billingSnapshotListResponseSchema,
+            data,
+            'GET /v1/tenants/billing/snapshots/ (negative pagination)'
+        );
+    }
+    assertNoServerInfoLeak(data);
+}
 
 test.describe(
     'DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169',
@@ -15,7 +29,7 @@ test.describe(
             '@negative', // test type
             '@security', // RBAC / auth security
             '@boundary', // boundary & fuzz inputs
-            '@prod_safe', // env safety (read-only)
+            '@mutating', // runs SQLi/path-traversal fuzz probes & live OTP login — never run on prod
             '@auth', // feature
         ],
     },
@@ -56,15 +70,15 @@ test.describe(
 
             const snapshotId = await billingApi.getFirstSnapshotId();
 
-            const [agentAuth, hrAuth, contractorAuth] = await Promise.all([
+            const [agentAuth, hrToken, contractorAuth] = await Promise.all([
                 authApi.loginWithEmail(env.agentEmail, env.agentPassword),
-                authApi.loginHrWithOtp(env.hrPhone, env.hrOtp),
+                authApi.createHrAuthManager({ phone: env.hrPhone, otp: env.hrOtp }).getToken(),
                 authApi.loginContractorWithOtp(env.contractorPhone, env.contractorOtp),
             ]);
 
             const roleTokens = [
                 { role: 'CRM Agent', token: agentAuth.token },
-                { role: 'HR', token: hrAuth.token },
+                { role: 'HR', token: hrToken },
                 { role: 'Contractor', token: contractorAuth.token },
             ];
 
@@ -123,8 +137,7 @@ test.describe(
                 token,
                 query: { limit: -1, offset: -5 },
             });
-            expect(badPagination.status, '5xx error on negative pagination').toBeLessThan(500);
-            assertNoServerInfoLeak(badPagination.data);
+            assertSafeNegativePaginationResponse(badPagination.status, badPagination.data);
         });
     }
 );

@@ -24,6 +24,14 @@ function requireSessionLifecycleEnv(): { bundleId: string; apiDomain: string } {
 }
 
 describe('E2E DS Install Session Lifecycle Analytics (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @regression @positive @mutating @launch', () => {
+    afterEach(async () => {
+        try {
+            await new DevToolsScreen().disableProxy();
+        } catch {
+            // Best-effort proxy teardown under appium:noReset: true
+        }
+    });
+
     it('[E2E-ANALYTICS-004] Backgrounding and killing already-onboarded DS app preserves X-Session-ID within 30m (GA4) and emits install_session with end_date and mobile permission flags', async () => {
         await allure.addFeature('Mobile Install Session Analytics');
         await allure.addSeverity('critical');

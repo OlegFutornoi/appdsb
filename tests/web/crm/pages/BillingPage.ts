@@ -45,17 +45,32 @@ export class BillingPage {
 
     async gotoBillingExpectDenied(): Promise<void> {
         const billingStatuses: number[] = [];
-        const onResponse = (res: { url: () => string; status: () => number }) => {
-            if (res.url().includes('/tenants/billing')) {
+        const onResponse = (res: {
+            url: () => string;
+            status: () => number;
+            request: () => { method: () => string };
+        }) => {
+            if (res.url().includes('/tenants/billing') && res.request().method() !== 'OPTIONS') {
                 billingStatuses.push(res.status());
             }
         };
         this.page.on('response', onResponse);
         try {
-            await this.page.goto(`${this.baseUrl}/billing`, { waitUntil: 'domcontentloaded' });
+            // Wait for SPA hydration & either redirect away from /billing or the /tenants/billing API rejection
+            const settledPromise = Promise.race([
+                this.page.waitForURL((url) => !url.pathname.includes('/billing'), { timeout: 10_000 }),
+                this.page.waitForResponse(
+                    (res) => res.url().includes('/tenants/billing') && res.request().method() !== 'OPTIONS',
+                    { timeout: 10_000 }
+                ),
+            ]).catch(() => undefined);
+            await this.page.goto(`${this.baseUrl}/billing`, { waitUntil: 'load' });
+            await settledPromise;
             await expect(this.pageTitle).toBeHidden({ timeout: 5_000 });
             for (const status of billingStatuses) {
-                expect(status, 'Non-admin browser session must not get 200 from billing API').not.toBe(200);
+                expect([401, 403], `Non-admin browser session received HTTP ${status} from billing API`).toContain(
+                    status
+                );
             }
         } finally {
             this.page.off('response', onResponse);
@@ -86,17 +101,15 @@ export class BillingPage {
         const editBtn = this.page.getByRole('button', { name: 'Редагувати' });
         await expect(editBtn).toHaveCount(0);
 
-        const bodyText = await this.page.locator('body').innerText();
         if (dashboard.requisites === null) {
-            expect(
-                bodyText,
+            await expect(
+                this.page.locator('body'),
                 'Payment Profile must come from backend requisites, not hardcoded ТОВ «ФОРА» when API requisites=null'
-            ).not.toContain('UA303071230000026007010063208');
+            ).not.toContainText('UA303071230000026007010063208');
         } else {
             const expectedName = dashboard.requisites.company_name || dashboard.requisites.name;
-            if (expectedName) {
-                await expect(this.page.getByText(expectedName).first()).toBeVisible();
-            }
+            expect(expectedName, 'Configured requisites must include company_name or name').toBeTruthy();
+            await expect(this.page.getByText(expectedName!).first()).toBeVisible();
             if (dashboard.requisites.iban) {
                 await expect(this.page.getByText(dashboard.requisites.iban).first()).toBeVisible();
             }
@@ -144,10 +157,11 @@ export class BillingPage {
         await expect(button).toBeVisible({ timeout: 15_000 });
 
         const responsePromise = this.page.waitForResponse(
-            (res) => res.url().includes('/invoice') || res.url().includes('/report'),
+            (res) =>
+                res.request().method() === 'GET' && (res.url().includes('/invoice') || res.url().includes('/report')),
             { timeout: 15_000 }
         );
-        const downloadPromise = this.page.waitForEvent('download', { timeout: 15_000 }).catch(() => null);
+        const downloadPromise = this.page.waitForEvent('download', { timeout: 15_000 });
 
         await button.click();
         const [response, download] = await Promise.all([responsePromise, downloadPromise]);

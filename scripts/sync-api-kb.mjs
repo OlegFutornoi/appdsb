@@ -33,7 +33,7 @@ if (process.argv.includes('--refresh') || !fs.existsSync(specPath)) {
     }
     fs.mkdirSync(cacheDir, { recursive: true });
     console.log('Downloading OpenAPI schema from DS_SWAGGER_URL...');
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
         console.error(`Failed to fetch Swagger: HTTP ${res.status}`);
         process.exit(1);

@@ -1,17 +1,19 @@
 # До Справи Бізнес (DSB) — QA Wiki
 
-> Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Mobile iOS DSB (`ua.com.dospravy.business.app`). Щоб оновити після змін у тестах або `README.md`, виконайте `npm run wiki:sync`.
+> Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Backend API, CRM Web та Mobile iOS DSB (`ua.com.dospravy.business.app`). Щоб оновити після змін у тестах або `README.md`, виконайте `npm run wiki:sync`.
 
 ## Статистика покриття
 
-- **Автотестів (DSB):** 1
-- **По доменах:** DSB: 1
+- **Автотестів (DSB):** 50
+- **По доменах:** DSB: 1 | API: 45 | CRM Web: 4
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
+| [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `billing`, `dsb-shift-lifecycle` | Headless API-тести для DSB (зміни магазинів, Partner ECC, білінг та рахунки). |
+| [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки). |
 | [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
 
 ## Основні команди запуску

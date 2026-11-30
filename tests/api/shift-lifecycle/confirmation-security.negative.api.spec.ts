@@ -1,30 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { requireDualContractorApiEnv, requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA @ds_api @regression @negative @boundary @security @mutating @orders', () => {
     test.describe.configure({ timeout: 90_000 });
 
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-012] should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA)', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -133,8 +124,11 @@ test.describe('Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating
     });
 
     test('[API-SHIFT-013] should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift)', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-2');
+        await leaseSlot('ds-contractor-3');
         const env = requireDualContractorApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const telemetry = new E2eTelemetry('API-SHIFT-013', env.TEST_ENV);

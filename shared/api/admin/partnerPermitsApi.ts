@@ -50,7 +50,11 @@ export class PartnerPermitsApi {
         this.authHeaders = { Authorization: `ApiKey ${apiKey}` };
     }
 
-    async listPermits(query?: { status?: string; destination_external_id?: string }): Promise<PartnerPermit[]> {
+    async listPermits(query?: {
+        status?: string;
+        destination_external_id?: string;
+        limit?: number;
+    }): Promise<PartnerPermit[]> {
         const res = await this.client.get<unknown>('/v1/partner/location-work-permits/', {
             headers: this.authHeaders,
             query,
@@ -96,17 +100,36 @@ export class PartnerPermitsApi {
 
         return pollUntil(
             async () => {
-                const permits = await this.listPermits();
+                const permits = await this.listPermits({ status: 'new', limit: 100 });
                 const matched = permits.find((p) => {
-                    const raw = JSON.stringify(p);
-                    if (criteria.contractorShiftId && raw.includes(criteria.contractorShiftId)) return true;
-                    if (criteria.orderId && raw.includes(criteria.orderId)) return true;
-                    if (criteria.contractorId && raw.includes(criteria.contractorId)) {
-                        if (!criteria.destinationClientId || raw.includes(criteria.destinationClientId)) {
+                    if (p.status !== 'new') return false;
+                    if (criteria.contractorShiftId) {
+                        const hasShift = (p.shifts ?? []).some(
+                            (s) =>
+                                s.contractor_shift_id === criteria.contractorShiftId ||
+                                s.id === criteria.contractorShiftId
+                        );
+                        if (hasShift) return true;
+                    }
+                    if (criteria.orderId && p.order_id === criteria.orderId) return true;
+                    // Fallback to contractor+destination ONLY when orderId/contractorShiftId were not supplied
+                    if (!criteria.orderId && !criteria.contractorShiftId) {
+                        const permitContractorId =
+                            p.contractor_id ?? (typeof p.contractor === 'string' ? p.contractor : p.contractor?.id);
+                        const permitPhone =
+                            typeof p.contractor === 'object' && p.contractor?.phone
+                                ? normalizePhone(p.contractor.phone)
+                                : '';
+                        const matchesContractor =
+                            (criteria.contractorId && permitContractorId === criteria.contractorId) ||
+                            (targetPhone && permitPhone === targetPhone);
+                        if (
+                            matchesContractor &&
+                            (!criteria.destinationClientId || p.destination_client_id === criteria.destinationClientId)
+                        ) {
                             return true;
                         }
                     }
-                    if (targetPhone && normalizePhone(raw).includes(targetPhone)) return true;
                     return false;
                 });
                 return matched ?? null;
@@ -114,7 +137,7 @@ export class PartnerPermitsApi {
             {
                 timeoutMs: criteria.timeoutMs ?? 20_000,
                 intervalMs: 1500,
-                description: `Partner permit for contractor=${criteria.contractorId ?? criteria.contractorPhone ?? 'any'}`,
+                description: `Partner permit (status=new) for order=${criteria.orderId ?? 'any'} shift=${criteria.contractorShiftId ?? 'any'}`,
             }
         );
     }

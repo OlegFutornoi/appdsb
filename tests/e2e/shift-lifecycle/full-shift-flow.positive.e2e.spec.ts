@@ -1,5 +1,5 @@
 import allure from '@wdio/allure-reporter';
-import { expect } from '@wdio/globals';
+import { driver, expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
 import { ActiveShiftScreen } from '@ds/screens/ActiveShiftScreen.js';
@@ -14,6 +14,7 @@ import { NotificationsApi } from '@shared/api/admin/notificationsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { ensureDsLoggedOutInUi } from '@shared/helpers/appRatingFlow.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
@@ -50,6 +51,10 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
     });
 
     afterEach(async () => {
+        const bundleId = requireMobileEnv().DS_BUNDLE_ID;
+        if (bundleId) {
+            await ensureDsLoggedOutInUi(bundleId);
+        }
         await cleanup.runAll();
     });
 
@@ -245,17 +250,17 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
 
         await telemetry.measure('5d.ios_send_for_review', async () => {
             const tappedInUi = await activeShiftScreen.tapSendForReview();
-            if (tappedInUi) {
-                await activeShiftScreen.tapCloseSummary();
-            }
             if (!tappedInUi) {
                 telemetry.recordAnomaly(
-                    'warning',
-                    'IOS_REPORT_BUTTON_FALLBACK',
-                    'Could not locate "Відправити на перевірку" button on iOS summary screen; fell back to API transit:report'
+                    'bug',
+                    'IOS_REPORT_BUTTON_MISSING',
+                    'Could not locate "Відправити на перевірку" button on iOS summary screen'
                 );
-                await shiftsApi.transitShiftAsContractor(contractorToken, contractorShiftId, 'report');
+                throw new Error(
+                    'Failed to locate/tap "Відправити на перевірку" on iOS summary screen (silent API fallback forbidden)'
+                );
             }
+            await activeShiftScreen.tapCloseSummary();
         });
 
         const backendReported = await pollUntil(
@@ -305,6 +310,8 @@ describe('E2E Shift Lifecycle — HR API + CRM API + DS iOS App @e2e @ds @regres
             if (!shiftCfg.cleanupAfterTest) {
                 return 'skipped (default keep; pass --cleanup to auto-delete contractor + order)';
             }
+            // Under appium:noReset: true, ALWAYS log out in UI BEFORE deleting contractor on backend
+            await ensureDsLoggedOutInUi(bundleId);
             const delStatus = await contractorsApi.deleteContractor(contractorId);
             const afterDel = await contractorsApi.checkPhone(phone);
             if (![200, 204].includes(delStatus) || afterDel.exists) {

@@ -1,29 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Moderation RBAC & Illegal Status Jumps @ds_api @regression @negative @security @mutating @orders', () => {
     test.describe.configure({ timeout: 90_000 });
 
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-005] should block HR self-activation, invalid order status enum, and contractor apply on paused/declined orders', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -41,7 +33,7 @@ test.describe('Shift Lifecycle — Moderation RBAC & Illegal Status Jumps @ds_ap
         const picked = await contractorsApi.getRandomLeafCategories(3);
         const gen = generateContractorData({ cityDesired: 'Київ' });
         const [firstName, ...rest] = gen.fullName.split(' ');
-        const createdC = await contractorsApi.createViaCrm({
+        await contractorsApi.createViaCrm({
             phone,
             first_name: firstName,
             last_name: rest.join(' ') || 'Модерація',
@@ -69,44 +61,43 @@ test.describe('Shift Lifecycle — Moderation RBAC & Illegal Status Jumps @ds_ap
         });
         telemetry.logStep(1, `Created order=${order.id} (status=${order.status})`);
 
-        // 2. Negative (RBAC): HR tries to self-approve own order -> active (must be blocked 400/403)
-        const hrSelfActivate = await client.post<unknown>(
-            `/v1/orders/external/${order.id}/change-status/`,
-            { status: 'active' },
-            { headers: hrHeaders }
-        );
-        telemetry.logStep(2, `HR self-activate order -> HTTP ${hrSelfActivate.status}`);
-        expect([400, 403]).toContain(hrSelfActivate.status);
+        try {
+            // 2. Negative (RBAC): HR tries to self-approve own order -> active (must be blocked 401/403)
+            const hrSelfActivate = await client.post<unknown>(
+                `/v1/orders/external/${order.id}/change-status/`,
+                { status: 'active' },
+                { headers: hrHeaders }
+            );
+            telemetry.logStep(2, `HR self-activate order -> HTTP ${hrSelfActivate.status}`);
+            expect([401, 403]).toContain(hrSelfActivate.status);
+            assertNoServerInfoLeak(hrSelfActivate.data);
 
-        // 3. Negative (Validation): CRM sends unknown status enum -> 400
-        const badEnum = await client.post<unknown>(
-            `/v1/orders/external/${order.id}/change-status/`,
-            { status: 'super_invalid_status' },
-            { headers: crmHeaders }
-        );
-        telemetry.logStep(3, `CRM invalid status enum -> HTTP ${badEnum.status}`);
-        expect([400, 422]).toContain(badEnum.status);
+            // 3. Negative (Validation): CRM sends unknown status enum -> 400/422
+            const badEnum = await client.post<unknown>(
+                `/v1/orders/external/${order.id}/change-status/`,
+                { status: 'super_invalid_status' },
+                { headers: crmHeaders }
+            );
+            telemetry.logStep(3, `CRM invalid status enum -> HTTP ${badEnum.status}`);
+            expect([400, 422]).toContain(badEnum.status);
+            assertNoServerInfoLeak(badEnum.data);
 
-        // 4. Activate -> Pause order, then Contractor tries to apply to PAUSED order -> must reject 400
-        await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
-        await ordersApi.changeOrderStatusAsCrm(order.id, 'paused');
-        const applyPaused = await client.post<unknown>(
-            '/v1/orders/contractor/shifts/apply/',
-            { shifts: [shiftId] },
-            { headers: cHeaders }
-        );
-        telemetry.logStep(4, `Apply to PAUSED order -> HTTP ${applyPaused.status}`);
-        expect([400, 409, 422]).toContain(applyPaused.status);
-
-        // 5. Cleanup
-        await contractorsApi.deleteContractor(createdC.contractor.id);
-        const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
-        cleanup.clear();
-        telemetry.logStep(5, `Cleanup verified: contractor deleted | order ${orderAction}`);
-
-        await testInfo.attach('moderation-negative-report.json', {
-            body: JSON.stringify(telemetry.buildReport(), null, 2),
-            contentType: 'application/json',
-        });
+            // 4. Activate -> Pause order, then Contractor tries to apply to PAUSED order -> must reject
+            await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
+            await ordersApi.changeOrderStatusAsCrm(order.id, 'paused');
+            const applyPaused = await client.post<unknown>(
+                '/v1/orders/contractor/shifts/apply/',
+                { shifts: [shiftId] },
+                { headers: cHeaders }
+            );
+            telemetry.logStep(4, `Apply to PAUSED order -> HTTP ${applyPaused.status}`);
+            expect([400, 409, 422]).toContain(applyPaused.status);
+            assertNoServerInfoLeak(applyPaused.data);
+        } finally {
+            await testInfo.attach('moderation-negative-report.json', {
+                body: JSON.stringify(telemetry.buildReport(), null, 2),
+                contentType: 'application/json',
+            });
+        }
     });
 });

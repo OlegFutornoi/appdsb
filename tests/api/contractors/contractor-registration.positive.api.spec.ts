@@ -1,7 +1,6 @@
-import { test, expect } from '@playwright/test';
 import { getEnv } from '@config/env.js';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 
 function getContractor3Phone(): string {
@@ -12,31 +11,26 @@ function getContractor3Phone(): string {
     return env.DS_CONTRACTOR_3_PHONE;
 }
 
-function assertPersistedCategoriesIfReturned(
+function assertPersistedCategories(
     categories: Array<string | { id: string }> | undefined,
     expectedIds: string[]
 ): void {
-    if (categories === undefined) {
-        return;
-    }
+    expect(categories, 'Expected persisted categories to be returned (not undefined)').toBeDefined();
     expect(Array.isArray(categories), 'Expected categories to be an array').toBe(true);
-    expect(categories.length, 'Expected persisted categories not to be empty').toBeGreaterThanOrEqual(
-        expectedIds.length
-    );
-    const persistedIds = categories.map((c) => (typeof c === 'string' ? c : c.id));
+    const list = categories!;
+    expect(list.length, 'Expected persisted categories not to be empty').toBeGreaterThanOrEqual(expectedIds.length);
+    const persistedIds = list.map((c) => (typeof c === 'string' ? c : c.id));
     for (const id of expectedIds) {
         expect(persistedIds).toContain(id);
     }
 }
 
 test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @positive @mutating @registration', () => {
-    const cleanup = new CleanupRegistry();
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
-    test('[API-REG-001] Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up', async () => {
+    test('[API-REG-001] Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up', async ({
+        cleanup,
+        leaseSlot,
+    }) => {
+        await leaseSlot('ds-contractor-3');
         const phone = getContractor3Phone();
         const contractorsApi = new ContractorsApi();
         const selectedCategories = await contractorsApi.getRandomLeafCategories(2);
@@ -84,7 +78,7 @@ test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @p
             expect(matched?.first_name).toBe(profile.firstName);
             expect(matched?.last_name).toBe(profile.lastName);
             expect(matched?.city_desired).toContain(profile.cityDesired);
-            assertPersistedCategoriesIfReturned(matched?.categories, expectedCategoryIds);
+            assertPersistedCategories(matched?.categories, expectedCategoryIds);
         });
 
         await test.step('Delete Contractor 3 via DELETE /v1/users/crm/contractors/{id}/ and verify removal', async () => {
@@ -97,7 +91,11 @@ test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @p
         });
     });
 
-    test('[API-REG-007] Boundary (Max Collection): Creates contractor with ALL approved specializations, verifies persistence, and cleans up @boundary', async () => {
+    test('[API-REG-007] Boundary (Max Collection): Creates contractor with ALL approved specializations, verifies persistence, and cleans up @boundary', async ({
+        cleanup,
+        leaseSlot,
+    }) => {
+        await leaseSlot('ds-contractor-3');
         const phone = getContractor3Phone();
         const contractorsApi = new ContractorsApi();
         const allCategories = await contractorsApi.getLeafCategories({
@@ -138,7 +136,7 @@ test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @p
             const searchRes = await contractorsApi.findByPhone(phone);
             const matched = searchRes.results.find((c) => c.id === createdContractorId);
             expect(matched).toBeDefined();
-            assertPersistedCategoriesIfReturned(matched?.categories, allCategoryIds);
+            assertPersistedCategories(matched?.categories, allCategoryIds);
         });
 
         await test.step('Delete Contractor 3 and verify clean removal', async () => {

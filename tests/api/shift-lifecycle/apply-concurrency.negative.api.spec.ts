@@ -1,30 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { requireDualContractorApiEnv, requireShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift @ds_api @regression @negative @boundary @mutating @orders', () => {
     test.describe.configure({ timeout: 90_000 });
 
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[API-SHIFT-006] should handle concurrent duplicate apply race (Promise.all) without creating duplicate shifts or 500', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -41,7 +33,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         const picked = await contractorsApi.getRandomLeafCategories(3);
         const gen = generateContractorData({ cityDesired: 'Київ' });
         const [firstName, ...rest] = gen.fullName.split(' ');
-        const createdC = await contractorsApi.createViaCrm({
+        await contractorsApi.createViaCrm({
             phone,
             first_name: firstName,
             last_name: rest.join(' ') || 'Гонка',
@@ -68,39 +60,50 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
 
-        // Fire 2 simultaneous apply requests for the exact same shift
-        const [r1, r2] = await Promise.all([
-            client.post<unknown>('/v1/orders/contractor/shifts/apply/', { shifts: [shiftId] }, { headers: cHeaders }),
-            client.post<unknown>('/v1/orders/contractor/shifts/apply/', { shifts: [shiftId] }, { headers: cHeaders }),
-        ]);
+        try {
+            // Fire 2 simultaneous apply requests for the exact same shift
+            const [r1, r2] = await Promise.all([
+                client.post<unknown>(
+                    '/v1/orders/contractor/shifts/apply/',
+                    { shifts: [shiftId] },
+                    { headers: cHeaders }
+                ),
+                client.post<unknown>(
+                    '/v1/orders/contractor/shifts/apply/',
+                    { shifts: [shiftId] },
+                    { headers: cHeaders }
+                ),
+            ]);
 
-        // Verify contractor only has 1 ContractorShift for this order
-        const matchingShifts = await shiftsApi.listMyShiftsForOrder(cToken, order.id);
-        const matchingCount = matchingShifts.length;
+            // Verify contractor only has 1 ContractorShift for this order
+            const matchingShifts = await shiftsApi.listMyShiftsForOrder(cToken, order.id);
+            const matchingCount = matchingShifts.length;
 
-        telemetry.logStep(
-            1,
-            `Concurrent apply race -> statuses=[${r1.status}, ${r2.status}] | created ContractorShifts=${matchingCount}`
-        );
+            telemetry.logStep(
+                1,
+                `Concurrent apply race -> statuses=[${r1.status}, ${r2.status}] | created ContractorShifts=${matchingCount}`
+            );
 
-        expect(r1.status).toBeLessThan(500);
-        expect(r2.status).toBeLessThan(500);
-        expect(matchingCount).toBe(1);
-
-        await contractorsApi.deleteContractor(createdC.contractor.id);
-        const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
-        cleanup.clear();
-        telemetry.logStep(2, `Cleanup verified: contractor deleted | order ${orderAction}`);
-
-        await testInfo.attach('concurrency-race-report.json', {
-            body: JSON.stringify(telemetry.buildReport(), null, 2),
-            contentType: 'application/json',
-        });
+            const sortedStatuses = [r1.status, r2.status].sort((a, b) => a - b);
+            expect([200, 201]).toContain(sortedStatuses[0]);
+            expect([200, 201, 400, 409, 422]).toContain(sortedStatuses[1]);
+            assertNoServerInfoLeak(r1.data);
+            assertNoServerInfoLeak(r2.data);
+            expect(matchingCount).toBe(1);
+        } finally {
+            await testInfo.attach('concurrency-race-report.json', {
+                body: JSON.stringify(telemetry.buildReport(), null, 2),
+                contentType: 'application/json',
+            });
+        }
     });
 
     test('[API-SHIFT-007] should block capacity overflow when HR assigns 2nd contractor to a 1-slot shift', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-2');
+        await leaseSlot('ds-contractor-3');
         const env = requireDualContractorApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const telemetry = new E2eTelemetry('API-SHIFT-007', env.TEST_ENV);
@@ -171,37 +174,36 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         await shiftsApi.assignContractorShiftAsHr(c2.contractor.id, cs2);
         telemetry.logStep(2, `HR assigned Contractor 2 -> slot filled (1/1)`);
 
-        // Negative: HR tries to assign Contractor 3 to the already-full 1-slot shift
-        const overflowRes = await client.patch<unknown>(
-            `/v1/orders/open-shift/${c3.contractor.id}/open/`,
-            { assign: [cs3], refuse: [] },
-            { headers: hrHeaders }
-        );
-        const cs3Detail = await shiftsApi.getContractorShiftDetail(t3, cs3);
-        telemetry.logStep(
-            3,
-            `HR assign 2nd contractor to 1-slot shift -> HTTP ${overflowRes.status} | cs3.status=${cs3Detail.status}`
-        );
+        try {
+            // Negative: HR tries to assign Contractor 3 to the already-full 1-slot shift
+            const overflowRes = await client.patch<unknown>(
+                `/v1/orders/open-shift/${c3.contractor.id}/open/`,
+                { assign: [cs3], refuse: [] },
+                { headers: hrHeaders }
+            );
+            const cs3Detail = await shiftsApi.getContractorShiftDetail(t3, cs3);
+            telemetry.logStep(
+                3,
+                `HR assign 2nd contractor to 1-slot shift -> HTTP ${overflowRes.status} | cs3.status=${cs3Detail.status}`
+            );
 
-        expect(overflowRes.status).toBeLessThan(500);
-        // Either backend rejects with 4xx OR auto-refuses cs3; cs3 MUST NOT become assigned!
-        expect(cs3Detail.status).not.toBe('assigned');
-
-        await contractorsApi.deleteContractor(c2.contractor.id);
-        await contractorsApi.deleteContractor(c3.contractor.id);
-        const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
-        cleanup.clear();
-        telemetry.logStep(4, `Cleanup verified: both contractors deleted | order ${orderAction}`);
-
-        await testInfo.attach('capacity-overflow-report.json', {
-            body: JSON.stringify(telemetry.buildReport(), null, 2),
-            contentType: 'application/json',
-        });
+            expect([200, 400, 409, 422]).toContain(overflowRes.status);
+            assertNoServerInfoLeak(overflowRes.data);
+            // Either backend rejects with 4xx OR auto-refuses cs3; cs3 MUST NOT become assigned!
+            expect(cs3Detail.status).not.toBe('assigned');
+        } finally {
+            await testInfo.attach('capacity-overflow-report.json', {
+                body: JSON.stringify(telemetry.buildReport(), null, 2),
+                contentType: 'application/json',
+            });
+        }
     });
 
     test('[API-SHIFT-008] should reject contractor apply on a shift whose start time is in the past', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
+        await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
         const phone = env.DS_CONTRACTOR_3_PHONE;
@@ -215,7 +217,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
 
         await contractorsApi.deleteByPhoneIfExists(phone);
         const picked = await contractorsApi.getRandomLeafCategories(3);
-        const createdC = await contractorsApi.createViaCrm({
+        await contractorsApi.createViaCrm({
             phone,
             first_name: 'Минула',
             last_name: 'Зміна',
@@ -243,22 +245,20 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
 
-        const pastApply = await client.post<unknown>(
-            '/v1/orders/contractor/shifts/apply/',
-            { shifts: [shiftId] },
-            { headers: cHeaders }
-        );
-        telemetry.logStep(1, `Apply to past/started shift (offset=0m) -> HTTP ${pastApply.status}`);
-        expect([400, 409, 422]).toContain(pastApply.status);
-
-        await contractorsApi.deleteContractor(createdC.contractor.id);
-        const orderAction = await ordersApi.cleanupOrderAsCrm(order.id);
-        cleanup.clear();
-        telemetry.logStep(2, `Cleanup verified: contractor deleted | order ${orderAction}`);
-
-        await testInfo.attach('past-shift-report.json', {
-            body: JSON.stringify(telemetry.buildReport(), null, 2),
-            contentType: 'application/json',
-        });
+        try {
+            const pastApply = await client.post<unknown>(
+                '/v1/orders/contractor/shifts/apply/',
+                { shifts: [shiftId] },
+                { headers: cHeaders }
+            );
+            telemetry.logStep(1, `Apply to past/started shift (offset=0m) -> HTTP ${pastApply.status}`);
+            expect([400, 409, 422]).toContain(pastApply.status);
+            assertNoServerInfoLeak(pastApply.data);
+        } finally {
+            await testInfo.attach('past-shift-report.json', {
+                body: JSON.stringify(telemetry.buildReport(), null, 2),
+                contentType: 'application/json',
+            });
+        }
     });
 });

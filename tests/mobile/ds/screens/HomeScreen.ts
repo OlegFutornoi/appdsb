@@ -206,9 +206,13 @@ export class HomeScreen extends BaseScreen {
                     );
                     const matchingButtons: Array<{ el: WebdriverIO.Element; y: number }> = [];
                     for (const btn of chooseButtons) {
-                        const bLoc = await btn.getLocation();
-                        if (bLoc.y >= loc.y - 10 && bLoc.y <= loc.y + size.height + 220) {
-                            matchingButtons.push({ el: btn, y: bLoc.y });
+                        try {
+                            const bLoc = await btn.getLocation();
+                            if (bLoc.y >= loc.y - 10 && bLoc.y <= loc.y + size.height + 220) {
+                                matchingButtons.push({ el: btn, y: bLoc.y });
+                            }
+                        } catch {
+                            // Skip stale elements if the SERP list re-rendered mid-iteration
                         }
                     }
                     if (matchingButtons.length > 0) {

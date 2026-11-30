@@ -127,8 +127,10 @@ export class E2eTelemetry {
             this.recordAnomaly('bug', 'MISSING_CONTRACTOR_TIMESTAMPS', 'Missing contractor_date_start or end', detail);
         }
 
-        const numericToPay = Number(detail.to_pay);
-        if (Number.isNaN(numericToPay) || numericToPay < 0) {
+        const rawToPay = detail.to_pay;
+        const isMissingToPay = rawToPay === null || rawToPay === undefined || String(rawToPay).trim() === '';
+        const numericToPay = isMissingToPay ? Number.NaN : Number(rawToPay);
+        if (isMissingToPay || Number.isNaN(numericToPay) || numericToPay < 0) {
             this.recordAnomaly('bug', 'INVALID_TO_PAY', `Invalid to_pay value: ${String(detail.to_pay)}`);
         }
         if (expectedHoldSeconds < 180 && numericToPay === 0) {

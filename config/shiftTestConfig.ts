@@ -71,16 +71,29 @@ function formatInKyiv(date: Date): { date: string; time: string } {
 export function buildShiftSchedule(overrides?: Partial<ShiftTimingConfig>): ComputedShiftSchedule {
     const cfg = getShiftTestConfig(overrides);
     const now = new Date();
-    const plannedStartUtc = new Date(now.getTime() + cfg.startOffsetMinutes * 60 * 1000);
-    const plannedEndUtc = new Date(plannedStartUtc.getTime() + cfg.durationHours * 60 * 60 * 1000);
+    let plannedStartUtc = new Date(now.getTime() + cfg.startOffsetMinutes * 60 * 1000);
+    let startFmt = formatInKyiv(plannedStartUtc);
+
+    // If running between 23:45 and 23:59 Kyiv time, roll to tomorrow 00:05 so startTime < endTime is guaranteed.
+    if (startFmt.time >= '23:45') {
+        plannedStartUtc = new Date(plannedStartUtc.getTime() + 20 * 60 * 1000);
+        startFmt = formatInKyiv(plannedStartUtc);
+    }
+
+    let plannedEndUtc = new Date(plannedStartUtc.getTime() + cfg.durationHours * 60 * 60 * 1000);
     const lastDayUtc = new Date(plannedStartUtc.getTime() + (cfg.daysCount - 1) * 24 * 60 * 60 * 1000);
 
-    const startFmt = formatInKyiv(plannedStartUtc);
     const endFmt = formatInKyiv(plannedEndUtc);
     const lastDayFmt = formatInKyiv(lastDayUtc);
 
-    // Prevent midnight rollover invalidating same-day shifts when running after ~20:00 Kyiv time
-    const safeEndTime = cfg.daysCount === 1 && endFmt.date !== startFmt.date ? '23:55' : endFmt.time;
+    // Prevent midnight rollover invalidating daily shift windows (both single- and multi-day orders)
+    let safeEndTime = endFmt.time;
+    if (endFmt.date !== startFmt.date) {
+        safeEndTime = '23:55';
+        const [startH, startM] = startFmt.time.split(':').map(Number);
+        const clampedMinutes = Math.max(5, 23 * 60 + 55 - (startH * 60 + startM));
+        plannedEndUtc = new Date(plannedStartUtc.getTime() + clampedMinutes * 60 * 1000);
+    }
 
     return {
         startDate: startFmt.date,

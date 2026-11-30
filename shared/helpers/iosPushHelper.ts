@@ -86,33 +86,43 @@ export async function closeIosNotificationCenter(returnBundleId?: string): Promi
  * Supports both live foreground banners (`XCUIElementTypeNotification`) and SpringBoard
  * Notification Center cells (`NotificationCell` / `NotificationShortLookView`).
  */
-export async function readVisibleIosPushNotifications(): Promise<IosPushNotification[]> {
-    const predicate = [
+export async function readVisibleIosPushNotifications(inNotificationCenter = true): Promise<IosPushNotification[]> {
+    const clauses = [
         'type == "XCUIElementTypeNotification"',
         'name == "NotificationCell"',
         'name CONTAINS "NotificationShortLookView"',
-        '(type == "XCUIElementTypeCell" AND (label CONTAINS "До Справи" OR label CONTAINS "ДоСправи" OR label CONTAINS "towork"))',
-    ].join(' OR ');
+    ];
+    // Only use generic XCUIElementTypeCell matching inside SpringBoard Notification Center to avoid foreground DS banners
+    if (inNotificationCenter) {
+        clauses.push(
+            '(type == "XCUIElementTypeCell" AND (label CONTAINS "До Справи" OR label CONTAINS "ДоСправи" OR label CONTAINS "towork"))'
+        );
+    }
+    const predicate = clauses.join(' OR ');
 
     const elements = await $$(`-ios predicate string:${predicate}`);
     const results: IosPushNotification[] = [];
     const seen = new Set<string>();
 
     for (const el of elements) {
-        const label = (await el.getAttribute('label')) || '';
-        const value = (await el.getAttribute('value')) || '';
-        const rawText = [label, value].filter(Boolean).join('\n').trim();
-        if (!rawText || seen.has(rawText)) continue;
-        seen.add(rawText);
+        try {
+            const label = (await el.getAttribute('label')) || '';
+            const value = (await el.getAttribute('value')) || '';
+            const rawText = [label, value].filter(Boolean).join('\n').trim();
+            if (!rawText || seen.has(rawText)) continue;
+            seen.add(rawText);
 
-        // iOS NotificationCell labels are often comma-separated ("До Справи, Title, Body, now") or newline-separated
-        const parts = rawText
-            .split(/\r?\n/)
-            .map((l) => l.trim())
-            .filter(Boolean);
-        const title = parts[0] || '';
-        const body = parts.slice(1).join(' ').trim();
-        results.push({ title, body, rawText });
+            // iOS NotificationCell labels are often comma-separated ("До Справи, Title, Body, now") or newline-separated
+            const parts = rawText
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .filter(Boolean);
+            const title = parts[0] || '';
+            const body = parts.slice(1).join(' ').trim();
+            results.push({ title, body, rawText });
+        } catch {
+            // Skip stale elements if a transient iOS banner auto-dismissed mid-read
+        }
     }
 
     return results;
@@ -141,7 +151,7 @@ export async function waitForIosPushNotification(options: WaitForIosPushOptions)
             try {
                 const matched = await pollUntil(
                     async () => {
-                        const visible = await readVisibleIosPushNotifications();
+                        const visible = await readVisibleIosPushNotifications(openNotificationCenter);
                         return (
                             visible.find((n) => {
                                 const titleOk =
@@ -171,7 +181,7 @@ export async function waitForIosPushNotification(options: WaitForIosPushOptions)
                 return matched;
             } finally {
                 if (openNotificationCenter) {
-                    await closeIosNotificationCenter();
+                    await closeIosNotificationCenter(options.bundleId);
                 }
             }
         }

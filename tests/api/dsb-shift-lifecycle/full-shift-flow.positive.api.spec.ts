@@ -1,5 +1,5 @@
+import { expect, test } from '@shared/fixtures/apiTest.js';
 import { faker } from '@faker-js/faker';
-import { expect, test } from '@playwright/test';
 import { requireDsbShiftApiEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/admin/authApi.js';
@@ -7,26 +7,17 @@ import { NotificationsApi } from '@shared/api/admin/notificationsApi.js';
 import { OrdersApi } from '@shared/api/admin/ordersApi.js';
 import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
 import { TenantsApi } from '@shared/api/admin/tenantsApi.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
 
 test.describe('DSB Shift Lifecycle — Tenant Store HR -> Contractor -> HR API Flow @dsb_api @regression @positive @mutating @orders', () => {
-    let cleanup: CleanupRegistry;
-
-    test.beforeEach(() => {
-        cleanup = new CleanupRegistry();
-    });
-
-    test.afterEach(async () => {
-        await cleanup.runAll();
-    });
-
     test('[DSB-SHIFT-001] should create auto-published store order by contractor specialty, complete full shift lifecycle without moderation, and verify audit data', async ({
-        request: _request,
+        cleanup,
+        leaseSlot,
     }, testInfo) => {
         const dsbEnv = requireDsbShiftApiEnv();
+        await leaseSlot(`dsb-contractor-${dsbEnv.slot}`);
         const shiftCfg = getShiftTestConfig();
         test.setTimeout(Math.max(150_000, shiftCfg.workHoldSeconds * 1000 + 120_000));
 
@@ -282,10 +273,16 @@ test.describe('DSB Shift Lifecycle — Tenant Store HR -> Contractor -> HR API F
         telemetry.setEntity('shiftRating', { rating: randomRating, comment: ratingComment });
         telemetry.logStep(6, `HR rated shift: control_rating=${randomRating}/5 | comment="${ratingComment}"`);
 
-        // 7. HR confirms shift -> agreed with full planned duration (new_time="HH:00:00", no real-time waiting)
-        const plannedNewTime = `${String(shiftCfg.durationHours).padStart(2, '0')}:00:00`;
-        const expectedPaidSeconds = shiftCfg.durationHours * 3600;
-        const expectedToPay = shiftCfg.durationHours * Number(pickedCategory.hourlyRate);
+        // 7. HR confirms shift -> agreed with actual planned shift duration (stays within ±20% rule even after 20:00 clamp)
+        const expectedPaidSeconds = Math.max(
+            60,
+            Math.round((schedule.plannedEndUtc.getTime() - schedule.plannedStartUtc.getTime()) / 1000)
+        );
+        const h = Math.floor(expectedPaidSeconds / 3600);
+        const m = Math.floor((expectedPaidSeconds % 3600) / 60);
+        const s = expectedPaidSeconds % 60;
+        const plannedNewTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const expectedToPay = Number(((expectedPaidSeconds / 3600) * Number(pickedCategory.hourlyRate)).toFixed(2));
         const agreed = await telemetry.measure(
             '7.hr_confirm_shift_agreed',
             () => shiftsApi.confirmShiftAsHr(contractorShiftId, 'agreed', plannedNewTime),

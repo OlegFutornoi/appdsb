@@ -28,7 +28,23 @@ export class ProfileScreen extends BaseScreen {
         await this.dismissCoachMarkIfPresent();
         const normalized = this.escapePredicate(phone.replace(/\s+/g, ''));
         const selector = this.byPredicate(`label CONTAINS "${normalized}"`);
-        return this.isDisplayed(selector, 10000);
+        if (await this.isDisplayed(selector, 4000)) {
+            return true;
+        }
+        // In DS 1.7.8+, "Персональні дані" can sit either below or above the current scroll offset
+        for (let attempt = 0; attempt < 2; attempt++) {
+            await this.swipe('up');
+            if (await this.isDisplayed(selector, 2500)) {
+                return true;
+            }
+        }
+        for (let attempt = 0; attempt < 3; attempt++) {
+            await this.swipe('down');
+            if (await this.isDisplayed(selector, 2500)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     async logout(): Promise<void> {

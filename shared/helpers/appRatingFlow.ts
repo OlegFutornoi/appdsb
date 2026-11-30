@@ -52,6 +52,26 @@ export interface AppRatingTestContext {
 }
 
 /**
+ * Best-effort UI logout before deleting a contractor on the backend under `appium:noReset: true`.
+ * Prevents the iOS app from being stranded with a revoked JWT token.
+ */
+export async function ensureDsLoggedOutInUi(bundleId: string): Promise<void> {
+    const homeScreen = new HomeScreen();
+    const profileScreen = new ProfileScreen();
+    try {
+        await relaunchApp(bundleId);
+        await homeScreen.dismissOnboardingIfPresent();
+        await homeScreen.waitForLoaded(12_000);
+        if (!(await homeScreen.isGuest())) {
+            await homeScreen.openProfileTab();
+            await profileScreen.logout();
+        }
+    } catch {
+        // Best-effort UI reset before backend cleanup
+    }
+}
+
+/**
  * Registers a brand-new contractor via CRM API (fast setup, 0 completed shifts).
  * Uses Contractor 2 (`DS_CONTRACTOR_2_PHONE`) for positive branch and Contractor 3 (`DS_CONTRACTOR_3_PHONE`)
  * for negative branch so both accounts retain their test data side-by-side.
@@ -89,11 +109,17 @@ export async function createFreshContractorViaApi(
     const activeShiftScreen = new ActiveShiftScreen();
     const ratingSheet = new AppRatingSheetScreen();
 
-    // Pre-cleanup: ensure this test slot starts unregistered (0 completed shifts)
+    // Pre-cleanup: log out in iOS UI first (noReset: true), then ensure test slot starts unregistered
+    await ensureDsLoggedOutInUi(bundleId);
     await contractorsApi.deleteByPhoneIfExists(phone);
-    cleanup.registerIf(shiftCfg.cleanupAfterTest, `Delete ${slotLabel} (${phone})`, async () => {
-        await contractorsApi.deleteByPhoneIfExists(phone);
-    });
+    cleanup.registerIf(
+        shiftCfg.cleanupAfterTest,
+        `Delete ${slotLabel} (***${phone.replace(/\D/g, '').slice(-4)})`,
+        async () => {
+            await ensureDsLoggedOutInUi(bundleId);
+            await contractorsApi.deleteByPhoneIfExists(phone);
+        }
+    );
 
     const pickedCategories = await contractorsApi.getRandomLeafCategories(3);
     const baseHourlyRate = 210 + (Math.floor(Date.now() / 1000) % 70);
@@ -361,11 +387,13 @@ export async function executeShiftCycleInUi(
             const tappedInUi = await ctx.activeShiftScreen.tapSendForReview();
             if (!tappedInUi) {
                 ctx.telemetry.recordAnomaly(
-                    'warning',
-                    `IOS_REPORT_FALLBACK_S${shiftNumber}`,
-                    `Could not locate report button on Shift #${shiftNumber}; used API transit:report fallback`
+                    'bug',
+                    `IOS_REPORT_BUTTON_MISSING_S${shiftNumber}`,
+                    `Could not locate "Відправити на перевірку" button on Shift #${shiftNumber}`
                 );
-                await ctx.shiftsApi.transitShiftAsContractor(ctx.contractorToken, contractorShiftId, 'report');
+                throw new Error(
+                    `Failed to locate/tap "Відправити на перевірку" in iOS UI on Shift #${shiftNumber} (silent API fallback forbidden)`
+                );
             }
         });
 
