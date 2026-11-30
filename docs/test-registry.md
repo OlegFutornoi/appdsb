@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 59
-- **By domain:** API: 42 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 7
-- **By tag:** `@ds_api`: 28 | `@smoke`: 17 | `@regression`: 57 | `@positive`: 25 | `@mutating`: 41 | `@orders`: 23 | `@negative`: 34 | `@boundary`: 23 | `@security`: 18 | `@auth`: 13 | `@ds_crm_api`: 17 | `@prod_safe`: 18 | `@registration`: 13 | `@ds`: 12 | `@launch`: 3 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 7
+- **Total tests:** 62
+- **By domain:** API: 42 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 10
+- **By tag:** `@ds_api`: 28 | `@smoke`: 18 | `@regression`: 60 | `@positive`: 28 | `@mutating`: 44 | `@orders`: 23 | `@negative`: 34 | `@boundary`: 23 | `@security`: 18 | `@auth`: 13 | `@ds_crm_api`: 17 | `@prod_safe`: 18 | `@registration`: 13 | `@ds`: 15 | `@launch`: 6 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 10
 
 ## DS (5)
 
@@ -24,11 +24,14 @@
 | --- | --- | --- | --- | --- | --- |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:6`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L6) |
 
-## E2E (7)
+## E2E (10)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
-| `E2E-ANALYTICS-001` | `analytics` | Real iPhone DS app emits valid session_onboarding, session_search, session_search_action, session_jdp, session_jdp_action, and session_action batches via POST /api/v1/analytics/sessions/events/ | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts:27`](../tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts#L27) |
+| `E2E-ANALYTICS-001` | `analytics` | Real iPhone DS app emits valid session_onboarding, session_search, session_search_action, session_jdp, session_jdp_action, and session_action batches via POST /api/v1/analytics/sessions/events/ | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts:28`](../tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts#L28) |
+| `E2E-ANALYTICS-002` | `analytics` | Fresh DS onboarding carousel, iOS system alerts, and SERP 1/5..5/5 coach-mark tour work end-to-end and verify session_onboarding transmission via Proxyman | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts:28`](../tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts#L28) |
+| `E2E-ANALYTICS-003` | `analytics` | First JDP open displays 1/3..3/3 coach-mark tour (with Back navigation) and emits session_onboarding + session_jdp batches via POST /api/v1/analytics/sessions/events/ | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts:29`](../tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts#L29) |
+| `E2E-ANALYTICS-004` | `analytics` | Backgrounding and killing already-onboarded DS app preserves X-Session-ID within 30m (GA4) and emits install_session with end_date and mobile permission flags | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts:27`](../tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts#L27) |
 | `E2E-PUSH-001` | `milestone-push` | should complete 4 API shifts + 5th UI shift with HR ratings (4-5) before confirm and verify FIFTH_FINISHED_SHIFT push delivery | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts:39`](../tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts#L39) |
 | `E2E-PUSH-002` | `milestone-push` | should deliver "new job / offer" push to DS iOS on real iPhone right after CRM approves a matching vacancy | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts:28`](../tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts#L28) |
 | `E2E-PUSH-003` | `milestone-push` | should deliver REMINDER_END push ("Завершення зміни 🙌🏻") 5 min before date_end while shift is in working state | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts:33`](../tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts#L33) |

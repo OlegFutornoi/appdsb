@@ -1,6 +1,6 @@
 # DS Mobile Analytics Events (`#23500` / BE `#23465`) — QA Verification & Automation Plan
 
-> **Source of Truth:** Redmine [#23500](https://redmine.eco-n-tech.co.uk/issues/23500) (iOS `1.7.8 (376)`, `QA`) & BE [#23465](https://redmine.eco-n-tech.co.uk/issues/23465) (`In Progress`, `POST /api/v1/analytics/sessions/events/`).
+> **Source of Truth:** Redmine [#23500](https://redmine.eco-n-tech.co.uk/issues/23500) (iOS `1.7.8 (376)`, `QA`), BE [#23465](https://redmine.eco-n-tech.co.uk/issues/23465) (`In Progress`, `POST /api/v1/analytics/sessions/events/`), and meeting transcription PDF (`attachment #30320` — _Деталізація задачі по Аналітиці ДоСправи.pdf_, Nov 25, 2026).
 > **Schemas Collected:** All 6 Google Docs (`install_session`, `session_onboarding`, `session_search` + `_action`, `session_jdp` + `_action`, `session_apply` + `_status`, `session_action`) + 19 decision rules (`#124804`) + MR `!656` review (`#124734`).
 > **Status:** `VERIFIED (Partial Gaps Found) — API + Live iPhone E2E Regression Suites Active`
 > **Created:** `2026-11-30` | **Updated:** `2026-11-30` | **Env:** `dev` (Real iPhone `iPhone admin`, `com.towork` `1.7.8 (376)`)
@@ -33,8 +33,8 @@
 
 - [x] Separate rows emitted for `action_id = 1` (`Show`) and `action_id = 2` (`Finish`) (`#124804` #1).
 - [x] Loading screen (`step_name = do_spravy_loading_screen`, `flags = 2`) emitted on every cold launch (`#124804` #8), verified both in live probe and `[E2E-ANALYTICS-001]`.
-- [ ] Fresh-install onboarding steps (`choose_yourself`, `push_notifications_permission`, `work_near_you`, `location_permission`, `time_under_your_control`, `less_annoying_ads`, `att_permission`) require fresh install / reset state (TestFlight uses `noReset: true`).
-- [ ] SERP / Map / JDP tour steps (`vacancy_search_tour`, etc.) not triggered on an already-onboarded account.
+- [x] Fresh-install onboarding carousel (`Тут обираєте ви, а не вас!`, Push system alert, `Робота поруч із вами`, `Час під вашим контролем`) and SERP tour `1/5..5/5` (with `Назад` navigation & Address tooltip) verified end-to-end via UI assertions (`[E2E-ANALYTICS-002]` UI phase); Ads/ATT and clean Location system alert were not triggered on cached iOS state, and analytics emission during Slides 1–3 bypassed Proxyman due to default `Direct connection` in Flutter Dev Tools.
+- [x] **JDP Onboarding Tour (`route_to_task_tour`, `select_shift_tour`, `confirm_shift_tour`, `task_screen_after_tour`):** Verified BOTH UI (`1/3..3/3` + `Назад`) AND live Proxyman `session_onboarding` batches (`Show = 1`, `Finish = 2` with `data: { value: "next" | "back" | "understood" }`, `placement: "JDP"`, `flags: 2`) in `[E2E-ANALYTICS-003]`.
 
 ### Table 3: `session_search` & `session_search_action`
 
@@ -69,10 +69,16 @@
     - `[API-ANALYTICS-001]` (`session-analytics.positive.api.spec.ts`): Validates all 6 core `table` payloads, `rejected: []`, and `event_id` idempotency.
     - `[API-ANALYTICS-002]` (`session-analytics.positive.api.spec.ts`): Validates mixed valid+invalid batch partial rejection (`accepted: 1`, `rejected` has length `1`).
     - `[API-ANALYTICS-003]` (`session-analytics.negative.api.spec.ts`): Validates auth tolerance (`AllowAny` + invalid JWT), invalid `X-Install-ID` rejection, >50 batch size handling, and no 500/stack-trace leakage.
-    - Latest run: `npm run run:tests -- api --env=dev --spec=tests/api/analytics` -> **3 passed (6.2s)**.
+    - Latest run: `npm run run:tests -- api --env=dev --spec=tests/api/analytics` -> **3 passed (6.1s)**.
 - [x] **iOS E2E + Proxyman Capture Suite (`tests/e2e/analytics/`):**
-    - `[E2E-ANALYTICS-001]` (`ds-analytics-events.positive.e2e.spec.ts`): Drives real iPhone (`com.towork` `1.7.8 (376)`) through cold launch -> SERP/Map switch -> open JDP -> tap apply -> bottom tabs while capturing `dev.dospravy.com.ua` traffic via `proxyman-cli` HAR export; asserts `200`, `rejected: []`, required headers, `session_onboarding`, `session_search`, `session_search_action`, `session_jdp` (matching `search_id`), `session_jdp_action`, and `session_action`.
-    - Latest run: `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts` -> **1 passing (37.4s)**.
+    - `[ ]` `[E2E-ANALYTICS-001]` (`ds-analytics-events.positive.e2e.spec.ts`): Cold launch -> auto-verifies `DevToolsScreen.ensureProxyConfigured(ip, port)` -> SERP/Map switch -> open JDP -> tap apply -> bottom tabs while capturing `dev.dospravy.com.ua` traffic via `proxyman-cli` HAR export; strictly asserts `200`, `rejected: []`, required headers, `session_onboarding`, `session_search` (`serp` AND `map` with distinct `search_id`), `session_search_action` (unique UUID `event_id`), `session_jdp` (linked `search_id`, `flags & 4`), `session_jdp_action` (`1` & `7`, linked `jdp_id`, unique UUID `event_id`), and `session_action` (4 tabs, unique UUID `action_id`, `flags & 2`).
+        - Latest run: `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts` -> **FAILS as expected on BUG-2 (`40.5s`)**: `Spec gap (Google Doc session_search §4): switching SERP -> Map did not emit a new session_search with type="map"`. _(All other assertions passed.)_
+    - `[x]` `[E2E-ANALYTICS-002]` (`ds-onboarding-analytics.positive.e2e.spec.ts`): Full fresh-install onboarding slides (`Тут обираєте ви, а не вас!`, `Робота поруч із вами`, `Час під вашим контролем`), iOS Push/Location/ATT system alerts (`OnboardingScreen`), SERP coach-mark tour `1/5..5/5` (with `Назад` back-navigation), Address tooltip close (`×`), auto-enables Dev Tools Proxy (`DevToolsScreen` with iOS Local Network alert + second `Apply` retry), and verifies `session_onboarding` (`do_spravy_loading_screen`) in Proxyman HAR.
+        - Latest run: `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts` -> **1 passing (1m 1.3s)**.
+    - `[x]` `[E2E-ANALYTICS-003]` (`ds-jdp-tour-analytics.positive.e2e.spec.ts`): Verifies first-open JDP coach-mark tour `1/3..3/3` (`Як дістатись`, `Вибір зміни` with `Назад`, `Підтвердження зміни`), auto-verifies `DevToolsScreen`, and asserts exact JDP `session_onboarding` (`route_to_task_tour`, `select_shift_tour`, `confirm_shift_tour`, `data.value: "back" | "next" | "understood"`) + `session_jdp` events in Proxyman HAR.
+        - Latest run: `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts` -> **1 passing (37.1s)**.
+    - `[ ]` `[E2E-ANALYTICS-004]` (`ds-session-lifecycle-analytics.positive.e2e.spec.ts`): Post-onboarding test with Dev Tools Proxy active: records `X-Session-ID`, backgrounds app `5s`, kills and reopens within `30m`, and strictly asserts GA4 `30m` session continuity (`X-Session-ID` unchanged) AND `table: "install_session"` with `end_date` and mobile `flags` (`8`/`16`) per `#23465` (`#124702` & `#124713`).
+        - Latest run: `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts` -> **FAILS as expected on BUG-1 (`37.3s`)**: `Spec gap (#23465 #124702 & #124713): background + kill + reopen did not emit table="install_session" with end_date`. _(GA4 `X-Session-ID` continuity passed.)_
 
 ---
 
@@ -80,4 +86,24 @@
 
 1. **`install_session` missing in live batches:** Neither cold launch nor background (`3s`) + relaunch emitted `table: "install_session"`.
 2. **`session_search` (`type: "map"`) missing on SERP -> Map switch:** Tapping switch-to-map emits `session_search_action` (`click_switch_to_map`), but does not emit a new `session_search` record with `type: "map"`.
-3. **Django Admin visibility (`#23465`):** DEV Django Admin `/admin/analytics/` does not yet expose the new `install_session`/`session_*` tables (`#23465` still `In Progress`), so verification relies on `POST /api/v1/analytics/sessions/events/` response + Proxyman HAR.
+3. **UI visual bug on JDP Tour `Назад` from `2/3 -> 1/3`:** Because advancing to `2/3` (`Вибір зміни`) auto-scrolls the JDP page down, tapping `Назад` returns to `1/3` with the top title (`"Як дістатись"`) clipped under the iOS status bar.
+4. **Fresh-install `Direct connection` proxy default in Flutter (`Dart/3.11`):** On a freshly reinstalled TestFlight build, `Dev Tools -> Proxy Settings` defaults to `Direct connection` (`192.168.1.104:8888` disabled), so Flutter `dart:io` ignores iOS Wi-Fi Proxy for Slides 1–3 / SERP tour until `Dev Tools -> Proxy Settings` is enabled and applied (with iOS Local Network permission + second `Apply` tap — now automated in `DevToolsScreen.ensureProxyConfigured`). Native SDKs (Firebase, Facebook, Amplitude, Google Maps) honor iOS Wi-Fi Proxy immediately.
+5. **Django Admin visibility (`#23465`):** DEV Django Admin `/admin/analytics/` does not yet expose the new `install_session`/`session_*` tables (`#23465` still `In Progress`), so verification relies on `POST /api/v1/analytics/sessions/events/` response + Proxyman HAR.
+
+---
+
+## 5. Dev Fix & QA Re-Verification Checklist (For Next Build After Fixes)
+
+### Must-Fix Bugs (Mobile iOS — `#23500`)
+
+- [ ] **BUG-1 (`install_session` never emitted):** Implement and emit `table: "install_session"` with `session_id`, `start_date`, `end_date`, `flags` (Mobile sends `8` push enabled / `16` location enabled; BE `#23465` computes `1` returned / `2` authorized / `4` contract signed), `source` (`open_app` / `push` / `deep_link`), `utm_*`, and `data: { current_version, os_type }` on session close/background or next-launch recovery (`#23465`, `#124804` #17, PDF p. 3–5).
+- [ ] **BUG-2 (`session_search` missing `type: "map"`):** Switching `SERP -> Map` must emit a **new `session_search` event with `type: "map"` and a new `search_id` UUID** (currently only `session_search_action` `click_switch_to_map` is sent and subsequent map actions reuse the old `serp` `search_id`; PDF p. 9, 11–12).
+- [ ] **BUG-3 (UI — JDP Tour `Назад` clipping):** On JDP coach-mark tour, tapping `Назад` from `2/3` (`Вибір зміни`) returns to `1/3` without scrolling back up, clipping the `"Як дістатись"` title under the iOS status bar.
+
+### Pending Verification After Fixes / BE `#23465` Ready
+
+- [ ] **Re-verify fresh-install `session_onboarding` Slides 1–3 & SERP Tour (`1/5..5/5`) in DB/Proxyman:** Verify `choose_yourself`, `push_notifications_permission` (`allow`/`dont_allow`), `work_near_you`, `location_permission`, `time_under_your_control`, `less_annoying_ads` (`confirm`/`not_now`), `att_permission` (`allow`/`dont_allow`), and SERP/Map tour (`vacancy_search_tour`, `calendar_tour`, `changes_tracking_tour`, `wallet_tour`, `profile_tour`, `orders_view_selection_tour`, `orders_list_tour`, `orders_map_tour`). _(Note: if DEV build honors iOS system Wi-Fi proxy by default or once BE `#23465` exposes DB/Admin tables, we can verify Slides 1–3 payloads directly.)_
+- [ ] **Re-verify JDP interactions (`session_jdp` + `session_jdp_action`):** Verify `action_type` `2` (support), `3` (directions), `4` (click shift), `5` (click shift time), `6` (shift selected), `8` (apply success with `data.apply_id`), `9` (refuse), `10` (remind), plus `session_jdp` opened without SERP/Map (`search_id = NULL`, `flags |= 16`).
+- [ ] **Re-verify Apply flow (`session_apply` + `session_apply_status`, BE `#23465` + iOS `#23500`):** Verify `jdp_id` passed in apply HTTP request, `apply_id` returned per shift for multi-shift apply (separate `session_apply` per `shift_id`), no `session_apply` when guest registration fails, and status history appended in `session_apply_status`.
+- [ ] **Re-verify `Analytics User Installs` (`last_version`, `date_contract_status_signed`, PDF p. 4, 7–8):** Verify `last_version` updates only when user actually opens updated app version, and `date_contract_status_signed` records contract signing date.
+- [ ] **Re-run full E2E regression after fixes:** `[E2E-ANALYTICS-001]`, `[E2E-ANALYTICS-002]` (fresh install), `[E2E-ANALYTICS-003]` (JDP tour), plus `[API-ANALYTICS-001..003]`.

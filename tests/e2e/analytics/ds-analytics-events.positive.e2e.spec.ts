@@ -1,6 +1,7 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
 import { getEnv } from '@config/env.js';
+import { DevToolsScreen } from '@ds/screens/DevToolsScreen.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
@@ -31,18 +32,30 @@ describe('E2E DS Mobile Analytics Events (Proxyman + Real iPhone) — https://re
         const { bundleId, apiDomain } = requireAnalyticsE2eEnv();
         const home = new HomeScreen();
         const jdp = new VacancyDetailsScreen();
+        const devTools = new DevToolsScreen();
 
-        await allure.step('Verify Proxyman is running and clear session capture', async () => {
-            const proxyInfo = ensureProxymanRunning();
-            expect(proxyInfo.port).toBeGreaterThan(0);
+        const proxyInfo = await allure.step('Verify Proxyman is running and clear session capture', async () => {
+            const info = ensureProxymanRunning();
+            expect(info.port).toBeGreaterThan(0);
             clearProxymanSession();
+            return info;
         });
 
-        await allure.step('Cold-launch DS app and wait for Home SERP feed', async () => {
-            await relaunchApp(bundleId);
-            await home.dismissOnboardingIfPresent();
-            await home.waitForLoaded(20_000);
-        });
+        await allure.step(
+            'Cold-launch DS app, ensure Dev Tools proxy active, and wait for Home SERP feed',
+            async () => {
+                await relaunchApp(bundleId);
+                await home.dismissOnboardingIfPresent();
+                await home.waitForLoaded(20_000);
+
+                const updatedProxy = await devTools.ensureProxyConfigured(proxyInfo.ip, proxyInfo.port);
+                if (updatedProxy) {
+                    clearProxymanSession();
+                    await relaunchApp(bundleId);
+                    await home.waitForLoaded(20_000);
+                }
+            }
+        );
 
         await allure.step('Switch SERP -> Map -> SERP to trigger search_action events', async () => {
             await home.switchToMap();
@@ -120,39 +133,90 @@ describe('E2E DS Mobile Analytics Events (Proxyman + Real iPhone) — https://re
         );
 
         const allEvents = captured.flatMap((b) => b.events);
-        await allure.step('Verify required events across all triggered tables', async () => {
-            expect(
-                allEvents.some(
-                    (e) =>
-                        e.table === 'session_onboarding' &&
-                        e.step_name === 'do_spravy_loading_screen' &&
-                        e.action_id === 1
-                )
-            ).toBe(true);
-            expect(
-                allEvents.some(
-                    (e) =>
-                        e.table === 'session_onboarding' &&
-                        e.step_name === 'do_spravy_loading_screen' &&
-                        e.action_id === 2
-                )
-            ).toBe(true);
-            expect(allEvents.some((e) => e.table === 'session_search' && e.type === 'serp')).toBe(true);
-            expect(allEvents.some((e) => e.table === 'session_search_action' && e.type === 'click_switch_to_map')).toBe(
-                true
-            );
-            expect(
-                allEvents.some((e) => e.table === 'session_search_action' && e.type === 'click_switch_to_serp')
-            ).toBe(true);
-            expect(allEvents.some((e) => e.table === 'session_jdp')).toBe(true);
-            expect(allEvents.some((e) => e.table === 'session_jdp_action' && e.action_type === 1)).toBe(true);
-            expect(allEvents.some((e) => e.table === 'session_jdp_action' && e.action_type === 7)).toBe(true);
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-            const tabTypes = new Set(allEvents.filter((e) => e.table === 'session_action').map((e) => e.type));
-            expect(tabTypes.has('click_tasks_tab')).toBe(true);
-            expect(tabTypes.has('click_shift_tab')).toBe(true);
-            expect(tabTypes.has('click_profile_tab')).toBe(true);
-            expect(tabTypes.has('click_search_tab')).toBe(true);
-        });
+        await allure.step(
+            'Verify required events, cross-entity links, unique event_ids, and Google Doc spec compliance',
+            async () => {
+                // 1. session_onboarding: loading screen Show (1) & Finish (2)
+                expect(
+                    allEvents.some(
+                        (e) =>
+                            e.table === 'session_onboarding' &&
+                            e.step_name === 'do_spravy_loading_screen' &&
+                            e.action_id === 1
+                    )
+                ).toBe(true);
+                expect(
+                    allEvents.some(
+                        (e) =>
+                            e.table === 'session_onboarding' &&
+                            e.step_name === 'do_spravy_loading_screen' &&
+                            e.action_id === 2
+                    )
+                ).toBe(true);
+
+                // 2. session_search: SERP search AND Map search (Google Doc session_search §4)
+                const serpSearches = allEvents.filter((e) => e.table === 'session_search' && e.type === 'serp');
+                const mapSearches = allEvents.filter((e) => e.table === 'session_search' && e.type === 'map');
+                expect(serpSearches.length).toBeGreaterThan(0);
+
+                // 3. session_search_action: switch to map & back + unique UUID event_id (#124734)
+                const searchActions = allEvents.filter((e) => e.table === 'session_search_action');
+                expect(searchActions.some((e) => e.type === 'click_switch_to_map')).toBe(true);
+                expect(searchActions.some((e) => e.type === 'click_switch_to_serp')).toBe(true);
+                const searchActionEventIds = searchActions.map((e) => e.event_id);
+                for (const eventId of searchActionEventIds) {
+                    expect(eventId).toMatch(uuidPattern);
+                }
+                expect(new Set(searchActionEventIds).size).toBe(searchActionEventIds.length);
+
+                // 4. session_jdp & session_jdp_action: linked search_id -> jdp_id, flags & 4, unique event_ids
+                const jdpEvents = allEvents.filter((e) => e.table === 'session_jdp');
+                expect(jdpEvents.length).toBeGreaterThan(0);
+                const knownSearchIds = new Set(
+                    allEvents.filter((e) => e.table === 'session_search').map((e) => e.search_id)
+                );
+                const jdpEvent = jdpEvents[0]!;
+                expect(jdpEvent.jdp_id).toMatch(uuidPattern);
+                expect(jdpEvent.search_id).toBeTruthy();
+                expect(jdpEvent.search_id !== null && knownSearchIds.has(jdpEvent.search_id)).toBe(true);
+                expect((Number(jdpEvent.flags) & 4) === 4).toBe(true);
+
+                const jdpActions = allEvents.filter((e) => e.table === 'session_jdp_action');
+                expect(jdpActions.some((e) => e.action_type === 1 && e.jdp_id === jdpEvent.jdp_id)).toBe(true);
+                expect(jdpActions.some((e) => e.action_type === 7 && e.jdp_id === jdpEvent.jdp_id)).toBe(true);
+                const jdpActionEventIds = jdpActions.map((e) => e.event_id);
+                for (const eventId of jdpActionEventIds) {
+                    expect(eventId).toMatch(uuidPattern);
+                }
+                expect(new Set(jdpActionEventIds).size).toBe(jdpActionEventIds.length);
+
+                // 5. session_action: all 4 bottom tabs + unique UUID action_id + success bit (2)
+                const tabEvents = allEvents.filter((e) => e.table === 'session_action');
+                const tabTypes = new Set(tabEvents.map((e) => e.type));
+                expect(tabTypes.has('click_tasks_tab')).toBe(true);
+                expect(tabTypes.has('click_shift_tab')).toBe(true);
+                expect(tabTypes.has('click_profile_tab')).toBe(true);
+                expect(tabTypes.has('click_search_tab')).toBe(true);
+                const actionIds = tabEvents.map((e) => e.action_id);
+                for (const actionId of actionIds) {
+                    expect(actionId).toMatch(uuidPattern);
+                }
+                expect(new Set(actionIds).size).toBe(actionIds.length);
+                for (const tabEvent of tabEvents) {
+                    expect((Number(tabEvent.flags) & 2) === 2).toBe(true);
+                }
+
+                // 6. Strict spec check (Google Doc session_search §4): SERP -> Map MUST create a new session_search with type="map" and distinct search_id
+                if (mapSearches.length === 0) {
+                    throw new Error(
+                        'Spec gap (Google Doc session_search §4): switching SERP -> Map did not emit a new session_search with type="map"'
+                    );
+                }
+                const serpIds = new Set(serpSearches.map((e) => e.search_id));
+                expect(mapSearches.some((e) => !serpIds.has(e.search_id))).toBe(true);
+            }
+        );
     });
 });
