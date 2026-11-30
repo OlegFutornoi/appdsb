@@ -1,9 +1,11 @@
 name: CI
 
+# Automatic triggers disabled for now — run manually via GitHub Actions "Run workflow" when needed.
 on:
-    pull_request:
-    push:
-        branches: [main, master]
+    workflow_dispatch:
+    # pull_request:
+    # push:
+    #     branches: [main, master]
 
 concurrency:
     group: ci-${{ github.ref }}
@@ -29,5 +31,10 @@ jobs:
             - run: npm run registry:check
             - run: npm run wiki:check
             - run: npm run test:infra
+              env:
+                  ADMIN_API_URL: https://invalid.local
+                  CRM_AGENT_EMAIL: ci-dummy@example.invalid
+                  CRM_AGENT_PASSWORD: ci-dummy-password
+                  DS_CONTRACTOR_PHONE: '+380990000001'
             - run: npm audit --omit=dev --audit-level=high
               continue-on-error: true

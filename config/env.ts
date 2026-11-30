@@ -100,6 +100,7 @@ const envSchema = z.object({
     SHOW_XCODE_LOG: z
         .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('false'))
         .transform((v) => v === 'true'),
+    PERPLEXITY_API_KEY: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

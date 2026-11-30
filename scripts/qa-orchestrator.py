@@ -1,26 +1,36 @@
 """
 APPDS Zero-Trust QA Orchestrator (for Antigravity `run_workflow`).
 
-Enforces a mechanical Author -> Deterministic Code Gate -> Independent Adversarial Reviewer loop:
-1. Author (`admin-api-qa` or `mobile-qa`) implements the task.
-2. Python runs `npm run registry:sync && npm run wiki:sync && npm run verify && npm run test:infra`
-   directly via `subprocess.run` — NEVER trusting the author's self-report.
-3. A fresh `qa-reviewer` agent (with zero shared context from the author) inspects the real `git diff`
-   and returns a schema-validated `{ verdict: "PASS" | "FAIL", blockers: [...] }`.
-4. Only exits green when BOTH the deterministic code gate AND the adversarial reviewer pass.
+Enforces a 4-phase mechanical pipeline:
+  Phase 0A: Deterministic OpenAPI cache freshness check (auto-refreshes stale Swagger via `api:sync -- --refresh`).
+  Phase 0B: Pre-flight Grounding & Hypothesis Critic (verifies endpoints, fields, docs via Context7/MCP/OpenAPI/Redmine
+            BEFORE writing any code; aborts immediately on NO_GO / invalid hypothesis).
+  Phase 1:  Author (`admin-api-qa` or `mobile-qa`) implements the verified plan.
+  Phase 2:  Deterministic Code Gate (Python runs `registry:sync`, `wiki:sync`, `verify`, `test:infra` via `subprocess.run`).
+  Phase 3:  Independent Adversarial `qa-reviewer` (fresh context, inspects real `git diff` + verified facts).
+
+Only exits green when Phase 0B says GO, Phase 2 exits 0, and Phase 3 returns PASS with zero blockers.
 
 Invoke via `run_workflow`:
   ScriptPath="/Users/oleg/AQA/APPDS/scripts/qa-orchestrator.py"
   Args={
     "task": "Fix ...",
-    "author": "admin-api-qa",      # or "mobile-qa"
+    "author": "admin-api-qa",          # or "mobile-qa"
     "max_rounds": 3,
-    "extra_test_cmd": ""           # optional targeted spec command
+    "extra_test_cmd": "",              # optional targeted spec command
+    "refresh_openapi": True,           # auto-refresh OpenAPI cache if older than openapi_max_age_hours
+    "openapi_max_age_hours": 24,
+    "use_perplexity": False,           # set True for architectural/hard problems to benchmark industry patterns via Perplexity
+    "perplexity_topic": "",            # optional anonymized topic for `npm run research:benchmark` (auto-runs in Phase 0A)
+    "skip_grounding": False            # set True only for trivial mechanical edits
   }
 """
 
 import json
+import os
 import subprocess
+import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -37,6 +47,7 @@ if TYPE_CHECKING:
         model: str | None = None,
     ) -> Any: ...
 
+
 task = args.get("task", "").strip()
 if not task:
     raise ValueError("Missing required Args['task'] describing the QA change to implement and verify.")
@@ -44,6 +55,23 @@ if not task:
 author_type = args.get("author", "admin-api-qa")
 max_rounds = int(args.get("max_rounds", 3))
 extra_test_cmd = args.get("extra_test_cmd", "").strip()
+refresh_openapi = bool(args.get("refresh_openapi", True))
+openapi_max_age_hours = float(args.get("openapi_max_age_hours", 24))
+use_perplexity = bool(args.get("use_perplexity", False))
+perplexity_topic = args.get("perplexity_topic", "").strip()
+skip_grounding = bool(args.get("skip_grounding", False))
+
+GROUNDING_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "decision": {"type": "string", "enum": ["GO", "NO_GO"]},
+        "hypothesis_valid": {"type": "boolean"},
+        "verified_facts": {"type": "array", "items": {"type": "string"}},
+        "chosen_approach": {"type": "string"},
+        "risks_or_gaps": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["decision", "hypothesis_valid", "verified_facts", "chosen_approach", "risks_or_gaps"],
+}
 
 AUTHOR_SCHEMA = {
     "type": "object",
@@ -71,12 +99,93 @@ def run_shell(cmd: str) -> tuple[int, str]:
     return proc.returncode, combined[-8000:]
 
 
+def check_openapi_freshness() -> str:
+    spec_path = Path("docs/api/.cache/ds-openapi.json")
+    if spec_path.exists():
+        age_hours = (time.time() - os.path.getmtime(spec_path)) / 3600.0
+        if age_hours <= openapi_max_age_hours:
+            return f"OpenAPI cache fresh ({age_hours:.1f}h old, limit={openapi_max_age_hours:.0f}h)."
+        reason = f"stale ({age_hours:.1f}h old > {openapi_max_age_hours:.0f}h)"
+    else:
+        reason = "missing"
+
+    if not refresh_openapi:
+        return f"WARNING: OpenAPI cache {reason} (refresh_openapi=False)."
+
+    rc, out = run_shell("npm run api:sync -- --refresh")
+    if rc == 0:
+        return f"OpenAPI cache refreshed via `npm run api:sync -- --refresh` (was {reason})."
+    return f"WARNING: OpenAPI cache {reason} and refresh failed (exit={rc}): {out[-400:]}"
+
+
 def get_workspace_diff() -> str:
     _, status = run_shell("git status --short")
     _, diff = run_shell("git diff")
     return f"=== GIT STATUS ===\n{status}\n\n=== GIT DIFF (truncated to 24KB) ===\n{diff[:24000]}"
 
 
+# ── Phase 0: Pre-flight Grounding & Hypothesis Verification ──────────────────
+phase("Phase 0 — Grounding & Hypothesis Check")
+openapi_status = check_openapi_freshness()
+log(openapi_status)
+
+perplexity_benchmark = ""
+if use_perplexity and perplexity_topic:
+    rc_pplx, pplx_out = run_shell(f'npm run research:benchmark -- {json.dumps(perplexity_topic)}')
+    if rc_pplx == 0:
+        perplexity_benchmark = f"\n=== PERPLEXITY INDUSTRY BENCHMARK ===\n{pplx_out[:4000]}\n"
+        log("Perplexity industry benchmark completed via `npm run research:benchmark`.")
+    else:
+        log(f"WARNING: Perplexity benchmark failed (exit={rc_pplx}): {pplx_out[-300:]}")
+
+grounded_context = ""
+if not skip_grounding:
+    perplexity_instruction = (
+        "5. Industry benchmark (Perplexity enabled): review the Perplexity benchmark below (or call `perplexity_reason` / "
+        "`npm run research:benchmark -- \"<anonymized problem>\"` if not yet run). NEVER include company names, internal URLs, "
+        "tokens, phones, or Redmine IDs in external queries.\n"
+        if use_perplexity
+        else "5. Perplexity benchmark is optional (skip for routine tasks; use `context7` for library syntax).\n"
+    )
+    grounding = await agent(
+        prompt=(
+            "You are a READ-ONLY Pre-Flight Grounding & Hypothesis Critic. DO NOT edit any files.\n"
+            "Verify whether the task hypothesis and chosen approach are grounded in REAL, up-to-date facts:\n"
+            "1. For API endpoints/fields: run `npm run api:lookup -- <keyword>` or inspect `docs/api/.cache/ds-openapi.json` "
+            "and `shared/api/admin/*`. Never guess field names or status codes.\n"
+            "2. For library/framework APIs (Playwright, WDIO, Zod, Appium): verify syntax via `context7` MCP "
+            "(`resolve-library-id` + `query-docs`) if any non-trivial library API is involved.\n"
+            "3. For Redmine/GitHub/Sentry/DB references in the task: inspect the live source via the relevant skill or MCP.\n"
+            "4. Check `.agents/rules/coding-guardrails.md` and existing files in the repo to pick the cleanest path.\n"
+            f"{perplexity_instruction}"
+            "Return `decision: 'NO_GO'` (and `hypothesis_valid: false`) if the task assumes non-existent endpoints/fields, "
+            "conflicts with live contracts, or is missing critical requirements.\n\n"
+            f"OpenAPI cache status: {openapi_status}\n"
+            f"{perplexity_benchmark}\n"
+            f"Task:\n{task}"
+        ),
+        schema=GROUNDING_SCHEMA,
+        role="Grounding & Hypothesis Critic",
+        type_name="self",
+    )
+    log(
+        f"Grounding decision: {grounding['decision']} | hypothesis_valid={grounding['hypothesis_valid']} "
+        f"| facts={len(grounding['verified_facts'])} | risks={len(grounding['risks_or_gaps'])}"
+    )
+    if grounding["decision"] != "GO" or not grounding["hypothesis_valid"]:
+        raise RuntimeError(
+            "PRE-FLIGHT GROUNDING BLOCKED (NO_GO). Hypothesis/approach failed verification:\n"
+            + json.dumps(grounding, ensure_ascii=False, indent=2)
+        )
+    facts_block = "\n".join(f"- {f}" for f in grounding["verified_facts"])
+    risks_block = "\n".join(f"- {r}" for r in grounding["risks_or_gaps"]) or "- (none)"
+    grounded_context = (
+        f"=== VERIFIED PRE-FLIGHT FACTS (DO NOT CONTRADICT) ===\n{facts_block}\n\n"
+        f"=== APPROVED APPROACH ===\n{grounding['chosen_approach']}\n\n"
+        f"=== KNOWN RISKS TO GUARD AGAINST ===\n{risks_block}\n"
+    )
+
+# ── Phases 1–3: Author -> Deterministic Code Gate -> Adversarial Reviewer ────
 author = agent(
     prompt=(
         "You are an APPDS QA engineer. Follow `.agents/rules/mobile-aqa.md` and "
@@ -93,7 +202,7 @@ final_result = None
 for round_num in range(1, max_rounds + 1):
     phase(f"Round {round_num}/{max_rounds} — Author")
     author_prompt = (
-        f"Task:\n{task}\n\nImplement the changes cleanly."
+        f"Task:\n{task}\n\n{grounded_context}\nImplement the changes cleanly."
         if round_num == 1
         else f"Previous verification FAILED. Fix every issue below without weakening tests:\n\n{feedback}"
     )
@@ -119,8 +228,8 @@ for round_num in range(1, max_rounds + 1):
             "Read `.agents/rules/coding-guardrails.md` and inspect the real git diff below. "
             "Fail the review if you spot ANY false-positive assertion, weak status check, "
             "if-gated expect, all-optional Zod schema, missing cleanup/logout, secret leak, "
-            "or mismatch with OpenAPI contracts.\n\n"
-            f"Original Task:\n{task}\n\n{diff_snapshot}"
+            "or deviation from the verified pre-flight facts / OpenAPI contracts.\n\n"
+            f"Original Task:\n{task}\n\n{grounded_context}\n{diff_snapshot}"
         ),
         schema=REVIEW_SCHEMA,
         role=f"Adversarial Reviewer (R{round_num})",
@@ -132,6 +241,7 @@ for round_num in range(1, max_rounds + 1):
         final_result = {
             "status": "PASSED",
             "rounds": round_num,
+            "openapi_status": openapi_status,
             "author_summary": author_out["summary"],
             "changed_files": author_out["changed_files"],
             "reviewer_notes": review["notes"],
