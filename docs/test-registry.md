@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 55
-- **By domain:** API: 39 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 6
-- **By tag:** `@ds_crm_api`: 17 | `@smoke`: 14 | `@regression`: 53 | `@positive`: 22 | `@prod_safe`: 18 | `@auth`: 12 | `@negative`: 33 | `@boundary`: 22 | `@mutating`: 37 | `@registration`: 13 | `@ds_api`: 25 | `@security`: 17 | `@orders`: 21 | `@ds`: 11 | `@launch`: 2 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 6
+- **Total tests:** 59
+- **By domain:** API: 42 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 7
+- **By tag:** `@ds_api`: 28 | `@smoke`: 17 | `@regression`: 57 | `@positive`: 25 | `@mutating`: 41 | `@orders`: 23 | `@negative`: 34 | `@boundary`: 23 | `@security`: 18 | `@auth`: 13 | `@ds_crm_api`: 17 | `@prod_safe`: 18 | `@registration`: 13 | `@ds`: 12 | `@launch`: 3 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 7
 
 ## DS (5)
 
@@ -24,10 +24,11 @@
 | --- | --- | --- | --- | --- | --- |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:6`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L6) |
 
-## E2E (6)
+## E2E (7)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
+| `E2E-ANALYTICS-001` | `analytics` | Real iPhone DS app emits valid session_onboarding, session_search, session_search_action, session_jdp, session_jdp_action, and session_action batches via POST /api/v1/analytics/sessions/events/ | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@launch` | critical | [`tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts:27`](../tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts#L27) |
 | `E2E-PUSH-001` | `milestone-push` | should complete 4 API shifts + 5th UI shift with HR ratings (4-5) before confirm and verify FIFTH_FINISHED_SHIFT push delivery | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts:39`](../tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts#L39) |
 | `E2E-PUSH-002` | `milestone-push` | should deliver "new job / offer" push to DS iOS on real iPhone right after CRM approves a matching vacancy | `@e2e` `@ds` `@smoke` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts:28`](../tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts#L28) |
 | `E2E-PUSH-003` | `milestone-push` | should deliver REMINDER_END push ("Завершення зміни 🙌🏻") 5 min before date_end while shift is in working state | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts:33`](../tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts#L33) |
@@ -35,10 +36,13 @@
 | `E2E-RATE-002` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Є зауваження" through internal feedback form to "Дякуємо!" | `@e2e` `@ds` `@regression` `@negative` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.negative.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.negative.e2e.spec.ts#L25) |
 | `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:56`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L56) |
 
-## API (39)
+## API (42)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
+| `API-ANALYTICS-001` | `analytics` | Accepts valid batch across onboarding, search, search_action, jdp, jdp_action, and tab action tables | `@ds_api` `@smoke` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/analytics/session-analytics.positive.api.spec.ts:33`](../tests/api/analytics/session-analytics.positive.api.spec.ts#L33) |
+| `API-ANALYTICS-002` | `analytics` | Preserves same-second distinct event_id events, deduplicates retries, and rejects only invalid items in mixed batch | `@ds_api` `@smoke` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/api/analytics/session-analytics.positive.api.spec.ts:119`](../tests/api/analytics/session-analytics.positive.api.spec.ts#L119) |
+| `API-ANALYTICS-003` | `analytics` | Rejects missing/invalid X-Install-ID, rejects >50 batch overflow, and handles expired JWT without 5xx leaks | `@ds_api` `@regression` `@negative` `@boundary` `@security` `@mutating` `@auth` | normal | [`tests/api/analytics/session-analytics.negative.api.spec.ts:29`](../tests/api/analytics/session-analytics.negative.api.spec.ts#L29) |
 | `API-AUTH-001` | `auth` | CRM Agent can authenticate and fetch orders matching Zod contract | `@ds_crm_api` `@smoke` `@regression` `@positive` `@prod_safe` `@auth` | normal | [`tests/api/auth/crm-auth.positive.api.spec.ts:17`](../tests/api/auth/crm-auth.positive.api.spec.ts#L17) |
 | `API-AUTH-002` | `auth` | Rejects invalid CRM credentials with 400/401 | `@ds_crm_api` `@regression` `@negative` `@prod_safe` `@auth` `@smoke` | normal | [`tests/api/auth/crm-auth.negative.api.spec.ts:15`](../tests/api/auth/crm-auth.negative.api.spec.ts#L15) |
 | `API-AUTH-003` | `auth` | Rejects empty and malformed login payloads | `@ds_crm_api` `@regression` `@negative` `@prod_safe` `@auth` `@boundary` | normal | [`tests/api/auth/crm-auth.negative.api.spec.ts:27`](../tests/api/auth/crm-auth.negative.api.spec.ts#L27) |

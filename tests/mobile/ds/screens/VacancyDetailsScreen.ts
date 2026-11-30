@@ -95,6 +95,10 @@ export class VacancyDetailsScreen extends BaseScreen {
         }
     }
 
+    async tapApplyWithoutSelectingShift(): Promise<void> {
+        await this.tap(this.applyButtonSelector, 'Tap "Відгукнутись" without shift selected');
+    }
+
     async isShiftPickerVisible(): Promise<boolean> {
         return this.isDisplayed(this.selectShiftHeaderSelector, 3000);
     }

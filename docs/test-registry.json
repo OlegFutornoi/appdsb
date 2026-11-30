@@ -1,39 +1,97 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 55,
+        "totalTests": 59,
         "byDomain": {
-            "API": 39,
+            "API": 42,
             "DS": 5,
             "DSB": 1,
             "CRM Web": 4,
-            "E2E": 6
+            "E2E": 7
         },
         "byTag": {
+            "@ds_api": 28,
+            "@smoke": 17,
+            "@regression": 57,
+            "@positive": 25,
+            "@mutating": 41,
+            "@orders": 23,
+            "@negative": 34,
+            "@boundary": 23,
+            "@security": 18,
+            "@auth": 13,
             "@ds_crm_api": 17,
-            "@smoke": 14,
-            "@regression": 53,
-            "@positive": 22,
             "@prod_safe": 18,
-            "@auth": 12,
-            "@negative": 33,
-            "@boundary": 22,
-            "@mutating": 37,
             "@registration": 13,
-            "@ds_api": 25,
-            "@security": 17,
-            "@orders": 21,
-            "@ds": 11,
-            "@launch": 2,
+            "@ds": 12,
+            "@launch": 3,
             "@dsb_crm_api": 7,
             "@profile": 7,
             "@dsb_api": 2,
             "@dsb": 1,
             "@dsb_crm": 4,
-            "@e2e": 6
+            "@e2e": 7
         }
     },
     "tests": [
+        {
+            "id": "API-ANALYTICS-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Mobile Analytics Sessions API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts valid batch across onboarding, search, search_action, jdp, jdp_action, and tab action tables",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 33
+        },
+        {
+            "id": "API-ANALYTICS-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Mobile Analytics Sessions API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Preserves same-second distinct event_id events, deduplicates retries, and rejects only invalid items in mixed batch",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 119
+        },
+        {
+            "id": "API-ANALYTICS-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Mobile Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Rejects missing/invalid X-Install-ID, rejects >50 batch overflow, and handles expired JWT without 5xx leaks",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "line": 29
+        },
         {
             "id": "API-AUTH-001",
             "domain": "API",
@@ -977,6 +1035,26 @@
             "severity": "normal",
             "file": "tests/web/crm/specs/billing/billing.negative.web.spec.ts",
             "line": 18
+        },
+        {
+            "id": "E2E-ANALYTICS-001",
+            "domain": "E2E",
+            "runner": "wdio-e2e",
+            "feature": "analytics",
+            "suite": "E2E DS Mobile Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Real iPhone DS app emits valid session_onboarding, session_search, session_search_action, session_jdp, session_jdp_action, and session_action batches via POST /api/v1/analytics/sessions/events/",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@launch"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts",
+            "line": 27
         },
         {
             "id": "E2E-PUSH-001",

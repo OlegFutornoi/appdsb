@@ -4,16 +4,16 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 54
-- **По доменах:** API: 39 | E2E: 6 | DS: 5 | CRM Web: 4
+- **Автотестів (DS):** 58
+- **По доменах:** API: 42 | E2E: 7 | DS: 5 | CRM Web: 4
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests (Backend Contracts, Lifecycle & Security)](./API-Tests.md) | `auth`, `billing`, `contractors`, `dsb-shift-lifecycle`, `security`, `shift-lifecycle` | Швидкі headless API-тести на Playwright + Zod v4. Не потребують iPhone. |
-| [E2E Cross-System Tests (HR API + CRM API + DS iOS)](./E2E-Tests.md) | `app-rating`, `milestone-push`, `shift-lifecycle` | Наскрізні інтеграційні сценарії, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
+| [API Tests (Backend Contracts, Lifecycle & Security)](./API-Tests.md) | `analytics`, `auth`, `billing`, `contractors`, `dsb-shift-lifecycle`, `security`, `shift-lifecycle` | Швидкі headless API-тести на Playwright + Zod v4. Не потребують iPhone. |
+| [E2E Cross-System Tests (HR API + CRM API + DS iOS)](./E2E-Tests.md) | `analytics`, `app-rating`, `milestone-push`, `shift-lifecycle` | Наскрізні інтеграційні сценарії, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
 | [Mobile iOS Tests — До Справи (DS)](./Mobile-Tests.md) | `auth`, `registration`, `smoke` | Нативні UI-тести додатку До Справи (`com.towork`) на реальному iPhone (TestFlight). |
 | [Web Tests — CRM Cabinet](./Web-CRM-Tests.md) | `billing` | Playwright Web UI тести кабінету менеджера / агента (CRM). |
 | [Notifications & Push Baseline](./Notifications-Baseline.md) | `shift-lifecycle` | Еталон сповіщень HR/CRM та пушів основного флоу зміни |

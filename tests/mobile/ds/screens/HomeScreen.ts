@@ -27,6 +27,14 @@ export class HomeScreen extends BaseScreen {
         return this.byPredicate('type == "XCUIElementTypeButton" AND label CONTAINS "Зміна"');
     }
 
+    private get firstChooseShiftButtonSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND label == "Обрати зміну" AND visible == true');
+    }
+
+    private get mapCanvasSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND label == "Карти Google"');
+    }
+
     async waitForLoaded(timeout = 20000): Promise<void> {
         await allure.step('Wait for DS Home screen to load', async () => {
             await driver.waitUntil(
@@ -106,6 +114,62 @@ export class HomeScreen extends BaseScreen {
 
     async openShiftTab(): Promise<void> {
         await this.tap(this.shiftTabSelector, 'Open "Зміна" tab');
+    }
+
+    async switchToMap(): Promise<void> {
+        await allure.step('Switch Search feed from SERP list to Map view', async () => {
+            const win = await driver.getWindowRect();
+            const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
+            for (const btn of candidates) {
+                try {
+                    const loc = await btn.getLocation();
+                    const size = await btn.getSize();
+                    if (
+                        loc.x > win.width - 90 &&
+                        loc.y > win.height - 200 &&
+                        loc.y < win.height - 110 &&
+                        size.width <= 60
+                    ) {
+                        await btn.click();
+                        await this.waitForDisplayed(this.mapCanvasSelector, 8000);
+                        return;
+                    }
+                } catch {
+                    // Ignore transient WDA element reads
+                }
+            }
+            throw new Error('Could not locate Map view toggle button on DS Home SERP screen');
+        });
+    }
+
+    async switchToSerp(): Promise<void> {
+        await allure.step('Switch Search feed from Map view back to SERP list', async () => {
+            const win = await driver.getWindowRect();
+            const candidates = await $$(this.byPredicate('type == "XCUIElementTypeButton" AND visible == true'));
+            for (const btn of candidates) {
+                try {
+                    const loc = await btn.getLocation();
+                    const size = await btn.getSize();
+                    if (
+                        loc.x > win.width - 90 &&
+                        loc.y > win.height - 280 &&
+                        loc.y < win.height - 110 &&
+                        size.width <= 60
+                    ) {
+                        await btn.click();
+                        await this.waitForLoaded(10000);
+                        return;
+                    }
+                } catch {
+                    // Ignore transient WDA element reads
+                }
+            }
+            throw new Error('Could not locate SERP list toggle button on DS Map screen');
+        });
+    }
+
+    async openFirstVisibleVacancy(): Promise<void> {
+        await this.tap(this.firstChooseShiftButtonSelector, 'Open first visible vacancy via "Обрати зміну"');
     }
 
     async openVacancyByTitleFragment(fragment: string, maxScrolls = 5, secondaryFragment?: string): Promise<void> {
