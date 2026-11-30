@@ -25,7 +25,9 @@ jobs:
             - run: npm run lint
             - run: npm run format:check
             - run: npm run imports:check
+            - run: npm run audit:tests
             - run: npm run registry:check
             - run: npm run wiki:check
+            - run: npm run test:infra
             - run: npm audit --omit=dev --audit-level=high
               continue-on-error: true

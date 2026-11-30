@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 65
-- **By domain:** API: 45 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 10
-- **By tag:** `@ds_api`: 31 | `@smoke`: 21 | `@regression`: 60 | `@positive`: 31 | `@mutating`: 47 | `@orders`: 23 | `@negative`: 34 | `@boundary`: 23 | `@security`: 18 | `@auth`: 13 | `@ds_crm_api`: 17 | `@prod_safe`: 18 | `@registration`: 13 | `@ds`: 15 | `@launch`: 6 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 10
+- **Total tests:** 69
+- **By domain:** API: 49 | DS: 5 | DSB: 1 | CRM Web: 4 | E2E: 10
+- **By tag:** `@ds_api`: 35 | `@smoke`: 25 | `@regression`: 60 | `@positive`: 35 | `@mutating`: 47 | `@orders`: 23 | `@negative`: 34 | `@boundary`: 23 | `@security`: 18 | `@auth`: 13 | `@ds_crm_api`: 17 | `@prod_safe`: 22 | `@registration`: 13 | `@ds`: 15 | `@launch`: 6 | `@dsb_crm_api`: 7 | `@profile`: 7 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 4 | `@e2e`: 10
 
 ## DS (5)
 
@@ -39,7 +39,7 @@
 | `E2E-RATE-002` | `app-rating` | should show "Як вам застосунок?" popup after 3rd confirmed shift and route "Є зауваження" through internal feedback form to "Дякуємо!" | `@e2e` `@ds` `@regression` `@negative` `@mutating` `@orders` | critical | [`tests/e2e/app-rating/app-rating.negative.e2e.spec.ts:25`](../tests/e2e/app-rating/app-rating.negative.e2e.spec.ts#L25) |
 | `E2E-SHIFT-001` | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@regression` `@positive` `@mutating` `@orders` | blocker | [`tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:61`](../tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L61) |
 
-## API (45)
+## API (49)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -52,6 +52,10 @@
 | `API-INFRA-001` | `infra` | should grant a lease exclusively and hand it over after release | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/slot-lease.positive.api.spec.ts:18`](../tests/api/infra/slot-lease.positive.api.spec.ts#L18) |
 | `API-INFRA-002` | `infra` | should reclaim a stale lease left by a dead process | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/slot-lease.positive.api.spec.ts:28`](../tests/api/infra/slot-lease.positive.api.spec.ts#L28) |
 | `API-INFRA-003` | `infra` | should keep different slots independent | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/slot-lease.positive.api.spec.ts:40`](../tests/api/infra/slot-lease.positive.api.spec.ts#L40) |
+| `API-INFRA-004` | `infra` | All critical Zod response schemas reject empty object {} and malformed numeric/currency values | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/guardrails.positive.api.spec.ts:30`](../tests/api/infra/guardrails.positive.api.spec.ts#L30) |
+| `API-INFRA-005` | `infra` | ContractorsApi.deleteByPhoneIfExists blocks reserved DS_CONTRACTOR_PHONE and short/empty wildcard phones | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/guardrails.positive.api.spec.ts:56`](../tests/api/infra/guardrails.positive.api.spec.ts#L56) |
+| `API-INFRA-006` | `infra` | CLI safety guards fail fast on prod mutations, missing --env, and unknown typo flags | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/guardrails.positive.api.spec.ts:68`](../tests/api/infra/guardrails.positive.api.spec.ts#L68) |
+| `API-INFRA-007` | `infra` | Secret masking scrubs string bodies & URLs, UAH regex enforces digit bounds, and AST auditor catches cheats | `@ds_api` `@smoke` `@positive` `@prod_safe` | normal | [`tests/api/infra/guardrails.positive.api.spec.ts:108`](../tests/api/infra/guardrails.positive.api.spec.ts#L108) |
 | `API-REG-001` | `contractors` | Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up | `@ds_crm_api` `@regression` `@positive` `@mutating` `@registration` | normal | [`tests/api/contractors/contractor-registration.positive.api.spec.ts:29`](../tests/api/contractors/contractor-registration.positive.api.spec.ts#L29) |
 | `API-REG-002` | `contractors` | Rejects self-registration with 400 when required fields are missing or empty | `@ds_api` `@ds_crm_api` `@regression` `@negative` `@boundary` `@mutating` `@registration` | normal | [`tests/api/contractors/contractor-registration.negative.api.spec.ts:36`](../tests/api/contractors/contractor-registration.negative.api.spec.ts#L36) |
 | `API-REG-003` | `contractors` | Rejects boundary phone formats, oversized name (>250), oversized city (>100), and invalid category UUIDs | `@ds_api` `@ds_crm_api` `@regression` `@negative` `@boundary` `@mutating` `@registration` | normal | [`tests/api/contractors/contractor-registration.negative.api.spec.ts:66`](../tests/api/contractors/contractor-registration.negative.api.spec.ts#L66) |

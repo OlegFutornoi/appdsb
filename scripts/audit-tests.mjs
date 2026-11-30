@@ -1,0 +1,271 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+/**
+ * APPDS Zero-Trust AST Test Auditor (`npm run audit:tests`).
+ *
+ * Mechanically enforces anti-cheat rules from `.agents/rules/coding-guardrails.md`
+ * using the TypeScript Compiler API so agents cannot silently weaken assertions,
+ * write all-optional Zod schemas, leak raw fetch() without timeouts, or add UI->API fallbacks.
+ *
+ * Optional CLI: `node scripts/audit-tests.mjs [targetDirOrFile...]` (defaults to repo roots).
+ */
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+
+const DEFAULT_SCAN_ROOTS = ['tests', 'shared', 'config', 'scripts'];
+const WDA_METHODS = new Set([
+    'getPageSource',
+    'takeScreenshot',
+    'isDisplayed',
+    'isExisting',
+    'getLocation',
+    'getSize',
+    'getAttribute',
+    'click',
+    'waitForDisplayed',
+]);
+
+function walkTsFiles(targetPath, out = []) {
+    if (!fs.existsSync(targetPath)) return out;
+    const stat = fs.statSync(targetPath);
+    if (stat.isFile()) {
+        if (targetPath.endsWith('.ts') || targetPath.endsWith('.mjs')) {
+            out.push(targetPath);
+        }
+        return out;
+    }
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name.startsWith('.')) continue;
+        walkTsFiles(path.join(targetPath, entry.name), out);
+    }
+    return out;
+}
+
+function getLine(sf, node) {
+    return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+}
+
+function hasRefineAncestor(node) {
+    let cur = node.parent;
+    while (cur) {
+        if (ts.isPropertyAccessExpression(cur) && (cur.name.text === 'refine' || cur.name.text === 'superRefine')) {
+            return true;
+        }
+        if (ts.isVariableDeclaration(cur) || ts.isStatement(cur)) break;
+        cur = cur.parent;
+    }
+    return false;
+}
+
+function containsCallTo(node, predicate) {
+    let found = false;
+    const visit = (n) => {
+        if (found) return;
+        if (ts.isCallExpression(n) && predicate(n)) {
+            found = true;
+            return;
+        }
+        ts.forEachChild(n, visit);
+    };
+    visit(node);
+    return found;
+}
+
+function auditFile(filePath, violations) {
+    const rel = path.relative(root, filePath).split(path.sep).join('/');
+    const sourceText = fs.readFileSync(filePath, 'utf8');
+    const sf = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
+
+    const isSpec = rel.endsWith('.spec.ts');
+    const isSchema = rel.startsWith('shared/api/schemas/') && rel.endsWith('.ts');
+    const isMobileScreenOrE2e =
+        (rel.startsWith('tests/mobile/') && rel.includes('/screens/')) || rel.startsWith('tests/e2e/');
+    const isWdaScope = rel.startsWith('tests/mobile/') || rel === 'scripts/dump-screen.ts';
+    const isHttpClient = rel === 'shared/api/httpClient.ts';
+
+    const report = (rule, node, message) => {
+        violations.push({
+            rule,
+            file: rel,
+            line: node ? getLine(sf, node) : 1,
+            message,
+        });
+    };
+
+    // Rule 1: @prod_safe must never coexist with fuzzing/SQLi probes
+    if (isSpec && /@prod_safe(?![a-zA-Z0-9_])/.test(sourceText)) {
+        if (
+            sourceText.includes('SECURITY_FUZZ_PAYLOADS') ||
+            sourceText.includes("' OR '1'='1") ||
+            sourceText.includes('..%2F')
+        ) {
+            report(
+                'NO_PROD_SAFE_FUZZ',
+                null,
+                'Spec tagged @prod_safe contains SQLi/traversal/fuzz payloads (must be @mutating).'
+            );
+        }
+    }
+
+    const visit = (node) => {
+        // Rule 2: All-optional Zod object/looseObject schemas without .refine()
+        if (isSchema && ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+            const method = node.expression.name.text;
+            if ((method === 'object' || method === 'looseObject') && node.arguments.length >= 1) {
+                const arg = node.arguments[0];
+                if (ts.isObjectLiteralExpression(arg) && arg.properties.length > 0) {
+                    const propAssignments = arg.properties.filter(ts.isPropertyAssignment);
+                    const isTopLevelOptional = (expr) => {
+                        const txt = expr.getText(sf).trim();
+                        return /\.optional\(\)(\.nullable\(\))?$/.test(txt);
+                    };
+                    if (
+                        propAssignments.length > 0 &&
+                        propAssignments.every((p) => isTopLevelOptional(p.initializer)) &&
+                        !hasRefineAncestor(node)
+                    ) {
+                        report(
+                            'NO_ALL_OPTIONAL_ZOD',
+                            node,
+                            `z.${method} has 100% optional fields and no .refine() — empty {} would pass!`
+                        );
+                    }
+                }
+            }
+        }
+
+        // Rule 3: Bare .toBeLessThan(500) in specs without an exact status assertion in the same block
+        if (
+            isSpec &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'toBeLessThan' &&
+            node.arguments.length === 1 &&
+            node.arguments[0].getText(sf) === '500'
+        ) {
+            let block = node.parent;
+            while (block && !ts.isBlock(block)) block = block.parent;
+            const blockText = block ? block.getText(sf) : '';
+            const hasExactStatus = /\.(toBe|toContain)\(/.test(blockText.replace(/\.toBeLessThan\(500\)/g, ''));
+            if (!hasExactStatus) {
+                report(
+                    'NO_BARE_LT_500',
+                    node,
+                    'Bare .toBeLessThan(500) without exact status assertion (passes on 200 OK or 404).'
+                );
+            }
+        }
+
+        // Rule 4: Bare element.isExisting() in iOS screens / E2E
+        if (
+            isMobileScreenOrE2e &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'isExisting'
+        ) {
+            report(
+                'NO_BARE_IS_EXISTING',
+                node,
+                'Use BaseScreen.isDisplayed(selector, timeout) instead of bare .isExisting().'
+            );
+        }
+
+        // Rule 5: Promise.all() calling single-threaded WDA commands
+        if (
+            isWdaScope &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.expression.getText(sf) === 'Promise' &&
+            node.expression.name.text === 'all'
+        ) {
+            const callsWda = containsCallTo(
+                node,
+                (call) => ts.isPropertyAccessExpression(call.expression) && WDA_METHODS.has(call.expression.name.text)
+            );
+            if (callsWda) {
+                report(
+                    'NO_PROMISE_ALL_WDA',
+                    node,
+                    'Promise.all() against single-threaded WDA — execute WDA queries sequentially.'
+                );
+            }
+        }
+
+        // Rule 6: Raw fetch() outside HttpClient must pass AbortSignal timeout
+        if (
+            !isHttpClient &&
+            ts.isCallExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            node.expression.text === 'fetch'
+        ) {
+            const optsArg = node.arguments[1];
+            const hasSignal =
+                optsArg &&
+                ts.isObjectLiteralExpression(optsArg) &&
+                optsArg.properties.some(
+                    (p) =>
+                        (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) &&
+                        p.name.getText(sf) === 'signal'
+                );
+            if (!hasSignal) {
+                report(
+                    'NO_RAW_FETCH_WITHOUT_TIMEOUT',
+                    node,
+                    'Raw fetch() missing `signal: AbortSignal.timeout(30_000)`.'
+                );
+            }
+        }
+
+        // Rule 7: Silent UI -> API fallback inside catch or `if (!tapped...)` in E2E / helpers
+        if (
+            (rel.startsWith('tests/e2e/') || rel.startsWith('shared/helpers/')) &&
+            ts.isIfStatement(node) &&
+            /!\s*tapped/i.test(node.expression.getText(sf))
+        ) {
+            const callsShiftApi = containsCallTo(
+                node.thenStatement,
+                (call) =>
+                    ts.isPropertyAccessExpression(call.expression) &&
+                    /shiftsApi\.transitShiftAsContractor/.test(call.expression.getText(sf))
+            );
+            if (callsShiftApi) {
+                report(
+                    'NO_SILENT_UI_API_FALLBACK',
+                    node,
+                    'Silent UI->API fallback (shiftsApi.transitShiftAsContractor inside `if (!tapped)`): fail loudly on missing UI actions.'
+                );
+            }
+        }
+
+        ts.forEachChild(node, visit);
+    };
+
+    visit(sf);
+}
+
+const cliTargets = process.argv.slice(2);
+const scanRoots =
+    cliTargets.length > 0
+        ? cliTargets.map((t) => path.resolve(process.cwd(), t))
+        : DEFAULT_SCAN_ROOTS.map((d) => path.join(root, d));
+
+const files = scanRoots.flatMap((r) => walkTsFiles(r));
+const violations = [];
+
+for (const file of files) {
+    auditFile(file, violations);
+}
+
+if (violations.length > 0) {
+    console.error(`[audit:tests] FAILED — ${violations.length} guardrail violation(s) found:\n`);
+    for (const v of violations) {
+        console.error(`  [${v.rule}] ${v.file}:${v.line} — ${v.message}`);
+    }
+    process.exit(1);
+}
+
+console.log(`[audit:tests] OK — audited ${files.length} files across 7 AST guardrail rules, zero violations.`);

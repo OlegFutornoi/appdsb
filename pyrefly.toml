@@ -1,0 +1,3 @@
+# Antigravity `run_workflow` scripts use runtime-injected globals (`args`, `agent`, `phase`, `log`)
+# and top-level `await`, which standard Python static analyzers cannot parse.
+project-excludes = ["scripts/qa-orchestrator.py"]

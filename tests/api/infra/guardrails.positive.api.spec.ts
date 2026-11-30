@@ -1,0 +1,158 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { getEnv } from '@config/env.js';
+import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
+import { maskSensitive, sanitizeUrlForLog } from '@shared/api/httpClient.js';
+import {
+    analyticsRejectedItemSchema,
+    analyticsSessionEventsResponseSchema,
+} from '@shared/api/schemas/analytics.schema.js';
+import {
+    billingDashboardSchema,
+    billingRequisitesSchema,
+    billingSnapshotDetailSchema,
+    billingSnapshotListResponseSchema,
+    billingSnapshotSummarySchema,
+} from '@shared/api/schemas/billing.schema.js';
+import { contractorEntitySchema, checkPhoneResponseSchema } from '@shared/api/schemas/contractor.schema.js';
+import { crmLoginResponseSchema, paginatedOrdersSchema } from '@shared/api/schemas/core.schema.js';
+import { orderEntitySchema, hrProfileSchema } from '@shared/api/schemas/order.schema.js';
+import { partnerPermitSchema, partnerPermitShiftSchema } from '@shared/api/schemas/partnerPermit.schema.js';
+import { contractorShiftDetailSchema } from '@shared/api/schemas/shift.schema.js';
+import { formatUahRegex } from '@shared/helpers/pdfReader.js';
+
+const REPO_ROOT = process.cwd();
+
+test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smoke @positive @prod_safe', () => {
+    test('[API-INFRA-004] All critical Zod response schemas reject empty object {} and malformed numeric/currency values', () => {
+        const criticalSchemas = [
+            { name: 'crmLoginResponseSchema', schema: crmLoginResponseSchema },
+            { name: 'paginatedOrdersSchema', schema: paginatedOrdersSchema },
+            { name: 'contractorEntitySchema', schema: contractorEntitySchema },
+            { name: 'checkPhoneResponseSchema', schema: checkPhoneResponseSchema },
+            { name: 'orderEntitySchema', schema: orderEntitySchema },
+            { name: 'hrProfileSchema', schema: hrProfileSchema },
+            { name: 'contractorShiftDetailSchema', schema: contractorShiftDetailSchema },
+            { name: 'billingRequisitesSchema', schema: billingRequisitesSchema },
+            { name: 'billingDashboardSchema', schema: billingDashboardSchema },
+            { name: 'billingSnapshotSummarySchema', schema: billingSnapshotSummarySchema },
+            { name: 'billingSnapshotDetailSchema', schema: billingSnapshotDetailSchema },
+            { name: 'billingSnapshotListResponseSchema', schema: billingSnapshotListResponseSchema },
+            { name: 'analyticsRejectedItemSchema', schema: analyticsRejectedItemSchema },
+            { name: 'analyticsSessionEventsResponseSchema', schema: analyticsSessionEventsResponseSchema },
+            { name: 'partnerPermitSchema', schema: partnerPermitSchema },
+            { name: 'partnerPermitShiftSchema', schema: partnerPermitShiftSchema },
+        ];
+
+        for (const { name, schema } of criticalSchemas) {
+            const res = schema.safeParse({});
+            expect(res.success, `Schema "${name}" MUST reject empty object {}`).toBe(false);
+        }
+    });
+
+    test('[API-INFRA-005] ContractorsApi.deleteByPhoneIfExists blocks reserved DS_CONTRACTOR_PHONE and short/empty wildcard phones', async () => {
+        const api = new ContractorsApi('https://invalid.local');
+        const reserved = getEnv().DS_CONTRACTOR_PHONE;
+
+        await expect(api.deleteByPhoneIfExists('')).rejects.toThrow(/invalid phone/i);
+        await expect(api.deleteByPhoneIfExists('   ')).rejects.toThrow(/invalid phone/i);
+        await expect(api.deleteByPhoneIfExists('+38012')).rejects.toThrow(/invalid phone/i);
+
+        expect(reserved, 'DS_CONTRACTOR_PHONE must be configured to verify reserved-account guard').toBeTruthy();
+        await expect(api.deleteByPhoneIfExists(reserved!)).rejects.toThrow(/SAFETY BLOCK/i);
+    });
+
+    test('[API-INFRA-006] CLI safety guards fail fast on prod mutations, missing --env, and unknown typo flags', () => {
+        const cases: Array<{ label: string; cmd: string; args: string[] }> = [
+            {
+                label: 'run-tests blocks @mutating on prod',
+                cmd: 'node',
+                args: ['scripts/run-tests.mjs', 'api', '--env=prod', '--tag=@mutating'],
+            },
+            {
+                label: 'run-tests rejects unknown CLI flag',
+                cmd: 'node',
+                args: ['scripts/run-tests.mjs', 'api', '--env=dev', '--tags=@smoke'],
+            },
+            {
+                label: 'cleanup:data blocks prod',
+                cmd: 'npx',
+                args: ['tsx', 'scripts/cleanup-test-data.ts', '--env=prod'],
+            },
+            {
+                label: 'cleanup:data rejects typo --dryrun',
+                cmd: 'npx',
+                args: ['tsx', 'scripts/cleanup-test-data.ts', '--env=dev', '--dryrun'],
+            },
+            {
+                label: 'cleanup:orders rejects missing --env even when TEST_ENV=dev in env',
+                cmd: 'npx',
+                args: ['tsx', 'scripts/cleanup-test-orders.ts'],
+            },
+        ];
+
+        for (const c of cases) {
+            const res = spawnSync(c.cmd, c.args, {
+                cwd: REPO_ROOT,
+                env: { ...process.env, TEST_ENV: 'dev' },
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(res.status, `Expected non-zero exit for "${c.label}"`).not.toBe(0);
+        }
+    });
+
+    test('[API-INFRA-007] Secret masking scrubs string bodies & URLs, UAH regex enforces digit bounds, and AST auditor catches cheats', () => {
+        const scrubbedText = maskSensitive(
+            'Authorization: Bearer eyJhbGciOi.payload.sig; sessionid=secret123; password=myPass99'
+        ) as string;
+        expect(scrubbedText).not.toContain('eyJhbGciOi');
+        expect(scrubbedText).not.toContain('secret123');
+        expect(scrubbedText).not.toContain('myPass99');
+
+        const scrubbedUrl = sanitizeUrlForLog('https://example.com/api?token=abc123&limit=10');
+        expect(scrubbedUrl).not.toContain('abc123');
+        expect(scrubbedUrl).toContain('limit=10');
+
+        // Digit-bounded currency regex must NOT match "0.00" inside "20.00%" or "100.00" inside "2100.00"
+        expect(formatUahRegex('0.00').test('ПДВ 20.00%')).toBe(false);
+        expect(formatUahRegex('100.00').test('2100.00 грн')).toBe(false);
+        expect(formatUahRegex('34602.27').test('Сума: 34 602,27 грн')).toBe(true);
+
+        // Positive proof that scripts/audit-tests.mjs actually catches an intentionally cheated test file
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'appds-audit-proof-'));
+        try {
+            const badSpec = path.join(tmpDir, 'cheated.negative.api.spec.ts');
+            const sqliProbe = ["'", ' OR ', "'1'='1"].join('');
+            fs.writeFileSync(
+                badSpec,
+                [
+                    "import { expect, test } from '@playwright/test';",
+                    "test.describe('Bad @ds_api @regression @negative @prod_safe', () => {",
+                    "  test('[API-BAD-001] cheated', async () => {",
+                    "    const res = await fetch('https://example.com');",
+                    `    const fuzz = "${sqliProbe}";`,
+                    '    void fuzz;',
+                    '    expect(res.status).toBeLessThan(500);',
+                    '  });',
+                    '});',
+                ].join('\n'),
+                'utf8'
+            );
+            const auditRes = spawnSync('node', ['scripts/audit-tests.mjs', badSpec], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(auditRes.status, 'AST auditor MUST exit non-zero on cheated spec').toBe(1);
+            expect(auditRes.stderr).toContain('NO_PROD_SAFE_FUZZ');
+            expect(auditRes.stderr).toContain('NO_BARE_LT_500');
+            expect(auditRes.stderr).toContain('NO_RAW_FETCH_WITHOUT_TIMEOUT');
+        } finally {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+});

@@ -22,10 +22,14 @@ export const partnerPermitSchema = z.looseObject({
     contractor: z
         .union([
             z.string().min(1),
-            z.looseObject({
-                id: z.string().min(1).optional(),
-                phone: z.string().optional(),
-            }),
+            z
+                .looseObject({
+                    id: z.string().min(1).optional(),
+                    phone: z.string().optional(),
+                })
+                .refine((c) => Boolean(c.id || c.phone), {
+                    message: 'Partner permit contractor object must include id or phone',
+                }),
         ])
         .optional(),
     order_id: z.string().min(1).optional(),

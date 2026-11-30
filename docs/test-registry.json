@@ -1,19 +1,19 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 65,
+        "totalTests": 69,
         "byDomain": {
-            "API": 45,
+            "API": 49,
             "DS": 5,
             "DSB": 1,
             "CRM Web": 4,
             "E2E": 10
         },
         "byTag": {
-            "@ds_api": 31,
-            "@smoke": 21,
+            "@ds_api": 35,
+            "@smoke": 25,
             "@regression": 60,
-            "@positive": 31,
+            "@positive": 35,
             "@mutating": 47,
             "@orders": 23,
             "@negative": 34,
@@ -21,7 +21,7 @@
             "@security": 18,
             "@auth": 13,
             "@ds_crm_api": 17,
-            "@prod_safe": 18,
+            "@prod_safe": 22,
             "@registration": 13,
             "@ds": 15,
             "@launch": 6,
@@ -199,6 +199,74 @@
             "severity": "normal",
             "file": "tests/api/infra/slot-lease.positive.api.spec.ts",
             "line": 40
+        },
+        {
+            "id": "API-INFRA-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
+            "title": "All critical Zod response schemas reject empty object {} and malformed numeric/currency values",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/guardrails.positive.api.spec.ts",
+            "line": 30
+        },
+        {
+            "id": "API-INFRA-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
+            "title": "ContractorsApi.deleteByPhoneIfExists blocks reserved DS_CONTRACTOR_PHONE and short/empty wildcard phones",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/guardrails.positive.api.spec.ts",
+            "line": 56
+        },
+        {
+            "id": "API-INFRA-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
+            "title": "CLI safety guards fail fast on prod mutations, missing --env, and unknown typo flags",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/guardrails.positive.api.spec.ts",
+            "line": 68
+        },
+        {
+            "id": "API-INFRA-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
+            "title": "Secret masking scrubs string bodies & URLs, UAH regex enforces digit bounds, and AST auditor catches cheats",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/guardrails.positive.api.spec.ts",
+            "line": 108
         },
         {
             "id": "API-REG-001",
