@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 42,
+        "totalTests": 43,
         "byDomain": {
-            "API": 30,
+            "API": 31,
             "DS": 5,
             "DSB": 1,
             "E2E": 6
@@ -11,19 +11,20 @@
         "byTag": {
             "@ds_crm_api": 17,
             "@smoke": 7,
-            "@regression": 40,
-            "@positive": 13,
+            "@regression": 41,
+            "@positive": 14,
             "@prod_safe": 7,
             "@auth": 8,
             "@negative": 29,
             "@boundary": 19,
-            "@mutating": 35,
+            "@mutating": 36,
             "@registration": 13,
             "@ds_api": 25,
             "@security": 13,
-            "@orders": 19,
+            "@orders": 20,
             "@ds": 11,
             "@launch": 2,
+            "@dsb_api": 1,
             "@dsb": 1,
             "@e2e": 6
         }
@@ -706,6 +707,24 @@
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/smoke/app-launch.spec.ts",
             "line": 6
+        },
+        {
+            "id": "DSB-SHIFT-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dsb-shift-lifecycle",
+            "suite": "DSB Shift Lifecycle — Tenant Store HR -> Contractor -> HR API Flow",
+            "title": "should create auto-published store order by contractor specialty, complete full shift lifecycle without moderation, and verify audit data",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts",
+            "line": 26
         },
         {
             "id": "DSB-SMOKE-001",

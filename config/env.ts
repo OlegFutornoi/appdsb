@@ -53,6 +53,27 @@ const envSchema = z.object({
     DS_CONTRACTOR_3_PHONE: z.string().optional(),
     DS_CONTRACTOR_3_OTP: z.string().optional(),
 
+    // DSB (До Справи Бізнес) URLs & Role Credentials
+    DSB_ADMIN_API_URL: z.string().url().optional().or(z.literal('')),
+    DSB_CRM_WEB_URL: z.string().url().optional().or(z.literal('')),
+    DSB_BUSINESS_WEB_URL: z.string().url().optional().or(z.literal('')),
+    DSB_DJANGO_ADMIN_URL: z.string().url().optional().or(z.literal('')),
+    DSB_SWAGGER_URL: z.string().url().optional().or(z.literal('')),
+    DSB_DJANGO_ADMIN_USER: z.string().optional(),
+    DSB_DJANGO_ADMIN_PASSWORD: z.string().optional(),
+    DSB_FORA_ADMIN_EMAIL: z.string().optional(),
+    DSB_FORA_ADMIN_PASSWORD: z.string().optional(),
+    DSB_FORA_AGENT_EMAIL: z.string().optional(),
+    DSB_FORA_AGENT_PASSWORD: z.string().optional(),
+    DSB_FORA_HR_PHONE: z.string().optional(),
+    DSB_FORA_HR_OTP: z.string().optional(),
+    DSB_CONTRACTOR_1_PHONE: z.string().optional(),
+    DSB_CONTRACTOR_1_OTP: z.string().optional(),
+    DSB_CONTRACTOR_2_PHONE: z.string().optional(),
+    DSB_CONTRACTOR_2_OTP: z.string().optional(),
+    DSB_CONTRACTOR_3_PHONE: z.string().optional(),
+    DSB_CONTRACTOR_3_OTP: z.string().optional(),
+
     // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
     SHIFT_START_OFFSET_MINUTES: z.coerce.number().int().min(0).max(1440).default(5),
     SHIFT_DURATION_HOURS: z.coerce.number().int().min(1).max(24).default(4),
@@ -165,5 +186,47 @@ export function requireDualContractorApiEnv(): AppEnv & {
         DS_CONTRACTOR_2_OTP: string;
         DS_CONTRACTOR_3_PHONE: string;
         DS_CONTRACTOR_3_OTP: string;
+    };
+}
+
+export interface DsbShiftApiEnv {
+    apiUrl: string;
+    envName: AppEnv['TEST_ENV'];
+    hrPhone: string;
+    hrOtp: string;
+    agentEmail: string;
+    agentPassword: string;
+    tenantAdminEmail?: string;
+    tenantAdminPassword?: string;
+    contractorPhone: string;
+    contractorOtp: string;
+}
+
+export function requireDsbShiftApiEnv(): DsbShiftApiEnv {
+    const env = getEnv();
+    if (
+        !env.DSB_ADMIN_API_URL ||
+        !env.DSB_FORA_HR_PHONE ||
+        !env.DSB_FORA_HR_OTP ||
+        !env.DSB_FORA_AGENT_EMAIL ||
+        !env.DSB_FORA_AGENT_PASSWORD ||
+        !env.DSB_CONTRACTOR_1_PHONE ||
+        !env.DSB_CONTRACTOR_1_OTP
+    ) {
+        throw new Error(
+            `Missing DSB_ADMIN_API_URL, DSB_FORA_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_1_PHONE/OTP for ${env.TEST_ENV}`
+        );
+    }
+    return {
+        apiUrl: env.DSB_ADMIN_API_URL,
+        envName: env.TEST_ENV,
+        hrPhone: env.DSB_FORA_HR_PHONE,
+        hrOtp: env.DSB_FORA_HR_OTP,
+        agentEmail: env.DSB_FORA_AGENT_EMAIL,
+        agentPassword: env.DSB_FORA_AGENT_PASSWORD,
+        tenantAdminEmail: env.DSB_FORA_ADMIN_EMAIL,
+        tenantAdminPassword: env.DSB_FORA_ADMIN_PASSWORD,
+        contractorPhone: env.DSB_CONTRACTOR_1_PHONE,
+        contractorOtp: env.DSB_CONTRACTOR_1_OTP,
     };
 }

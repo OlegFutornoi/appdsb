@@ -18,16 +18,21 @@ export const CONTRACTOR_SHIFT_STATUSES = [
     'withdrawn',
 ] as const;
 
-export const applyShiftResponseSchema = z.looseObject({
-    applies: z
-        .array(
-            z.looseObject({
-                shift_id: z.string().min(1),
-                apply_id: z.string().min(1),
-            })
-        )
-        .min(1),
-});
+export const applyShiftResponseSchema = z.union([
+    z.looseObject({
+        applies: z
+            .array(
+                z.looseObject({
+                    shift_id: z.string().min(1),
+                    apply_id: z.string().min(1),
+                })
+            )
+            .min(1),
+    }),
+    z.looseObject({
+        detail: z.array(z.string().min(1)).min(1),
+    }),
+]);
 
 export const contractorShiftDetailSchema = z.looseObject({
     id: z.string().min(1),

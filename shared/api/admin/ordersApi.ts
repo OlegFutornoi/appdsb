@@ -1,6 +1,6 @@
 import { getEnv } from '@config/env.js';
 import { buildShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/admin/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/schemas/core.schema.js';
@@ -30,6 +30,8 @@ export interface CreateVacancyOptions {
     timingOverrides?: Partial<ShiftTimingConfig>;
     explicitSchedule?: ExplicitShiftSchedule;
     trackOrder?: boolean;
+    /** When true, omits explicit addresses so tenant location catalog snapshots ClientAddress. */
+    omitAddresses?: boolean;
 }
 
 function safeErrorBody(data: unknown): string {
@@ -41,15 +43,15 @@ export class OrdersApi {
     private readonly hrAuth: AuthManager;
     private readonly crmAuth: AuthManager;
 
-    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+    constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
         const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
         if (!apiUrl) {
             throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
         }
         const authApi = new ToworkAuthApi(apiUrl, onLog);
         this.client = new HttpClient(apiUrl, { onLog });
-        this.hrAuth = authApi.createHrAuthManager();
-        this.crmAuth = authApi.createRoleAuthManager('agent');
+        this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
+        this.crmAuth = authApi.createRoleAuthManager('agent', authOverrides?.agent);
     }
 
     async getHrProfile(): Promise<HrProfile> {
@@ -83,7 +85,7 @@ export class OrdersApi {
         // Order name matches the real specialization/vacancy name; dedicated company identifies AQA runs
         const name = options.categoryName;
 
-        const payload = {
+        const payload: Record<string, unknown> = {
             client: hrProfile.company.id,
             category: options.categoryId,
             name,
@@ -94,13 +96,17 @@ export class OrdersApi {
             age_to: 60,
             hourly_rate: hourlyRate,
             is_open: true,
-            addresses: [
-                {
-                    city: options.city ?? 'Київ',
-                    street: options.street ?? 'Хрещатик',
-                    house_number: options.houseNumber ?? '1',
-                },
-            ],
+            ...(options.omitAddresses
+                ? {}
+                : {
+                      addresses: [
+                          {
+                              city: options.city ?? 'Київ',
+                              street: options.street ?? 'Хрещатик',
+                              house_number: options.houseNumber ?? '1',
+                          },
+                      ],
+                  }),
             order_time: [
                 {
                     shift_period: schedule.shiftPeriod,
@@ -272,5 +278,14 @@ export class OrdersApi {
             removeTrackedOrders([orderId]);
             return 'archived';
         }
+    }
+
+    async cleanupOrderIfEnabled(orderId: string, enabled: boolean, onCleaned?: () => void): Promise<string> {
+        if (!enabled) {
+            return 'skipped (default keep; pass --cleanup to auto-delete/archive order)';
+        }
+        const action = await this.cleanupOrderAsCrm(orderId);
+        onCleaned?.();
+        return `order ${action} (${orderId})`;
     }
 }

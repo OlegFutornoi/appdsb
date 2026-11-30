@@ -38,6 +38,11 @@ export const hrOtpRequestResponseSchema = z.looseObject({
     company_id: z.string().min(1),
 });
 
+export const contractorCategoryRefSchema = z.looseObject({
+    id: z.string().min(1),
+    name: z.string().min(1),
+});
+
 export const contractorProfileSchema = z
     .looseObject({
         id: z.union([z.string().min(1), z.number().int().positive()]).optional(),
@@ -45,6 +50,7 @@ export const contractorProfileSchema = z
         first_name: z.string().nullable().optional(),
         last_name: z.string().nullable().optional(),
         status: z.string().optional(),
+        categories: z.array(contractorCategoryRefSchema).optional(),
         accepted_offers_count: z.union([z.number(), z.string()]).nullable().optional(),
         completed_shifts_count: z.union([z.number(), z.string()]).nullable().optional(),
         total_earned: z.union([z.number(), z.string()]).nullable().optional(),

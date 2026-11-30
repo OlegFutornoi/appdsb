@@ -57,7 +57,23 @@ function writeCachedHrToken(cacheKey: string, token: string): void {
 export type LoginResponse = z.infer<typeof crmLoginResponseSchema>;
 export type ContractorProfile = z.infer<typeof contractorProfileSchema>;
 
+export interface HrAuthCredentials {
+    phone: string;
+    otp: string;
+}
+
+export interface EmailAuthCredentials {
+    email: string;
+    password: string;
+}
+
+export interface ApiAuthOverrides {
+    hr?: HrAuthCredentials;
+    agent?: EmailAuthCredentials;
+}
+
 export class ToworkAuthApi {
+    private readonly apiUrl: string;
     private readonly client: HttpClient;
 
     constructor(baseUrl?: string, onLog?: HttpLogHook) {
@@ -65,6 +81,7 @@ export class ToworkAuthApi {
         if (!apiUrl) {
             throw new Error('Missing ADMIN_API_URL in .env.<env>');
         }
+        this.apiUrl = apiUrl;
         this.client = new HttpClient(apiUrl, { onLog });
     }
 
@@ -183,14 +200,14 @@ export class ToworkAuthApi {
         );
     }
 
-    createHrAuthManager(): AuthManager {
+    createHrAuthManager(credentials?: HrAuthCredentials): AuthManager {
         const env = getEnv();
-        if (!env.HR_PHONE || !env.HR_OTP) {
+        const phone = credentials?.phone ?? env.HR_PHONE;
+        const otp = credentials?.otp ?? env.HR_OTP;
+        if (!phone || !otp) {
             throw new Error(`Missing HR_PHONE or HR_OTP in .env.${env.TEST_ENV}`);
         }
-        const phone = env.HR_PHONE;
-        const otp = env.HR_OTP;
-        const cacheKey = `${env.ADMIN_API_URL || ''}:${phone}`;
+        const cacheKey = `${this.apiUrl}:${phone}`;
 
         const existing = hrAuthManagers.get(cacheKey);
         if (existing) {
@@ -207,13 +224,15 @@ export class ToworkAuthApi {
         return manager;
     }
 
-    createRoleAuthManager(role: 'agent' | 'supervisor' | 'sales'): AuthManager {
+    createRoleAuthManager(role: 'agent' | 'supervisor' | 'sales', credentials?: EmailAuthCredentials): AuthManager {
         const env = getEnv();
-        const creds = {
-            agent: { email: env.CRM_AGENT_EMAIL, password: env.CRM_AGENT_PASSWORD },
-            supervisor: { email: env.CRM_SUPERVISOR_EMAIL, password: env.CRM_SUPERVISOR_PASSWORD },
-            sales: { email: env.CRM_SALES_EMAIL, password: env.CRM_SALES_PASSWORD },
-        }[role];
+        const creds =
+            credentials ??
+            {
+                agent: { email: env.CRM_AGENT_EMAIL, password: env.CRM_AGENT_PASSWORD },
+                supervisor: { email: env.CRM_SUPERVISOR_EMAIL, password: env.CRM_SUPERVISOR_PASSWORD },
+                sales: { email: env.CRM_SALES_EMAIL, password: env.CRM_SALES_PASSWORD },
+            }[role];
 
         if (!creds.email || !creds.password) {
             throw new Error(`Missing credentials for role "${role}" in .env.${env.TEST_ENV}`);

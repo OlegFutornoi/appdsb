@@ -25,6 +25,7 @@ export const hrProfileSchema = z.looseObject({
     company: z.looseObject({
         id: z.string().min(1),
         name: z.string().min(1),
+        hr_moderation: z.boolean().optional(),
         auto_publish: z.boolean().optional(),
         hr_applications_access: z.boolean().optional(),
     }),

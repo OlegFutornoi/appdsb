@@ -1,5 +1,5 @@
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/admin/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/schemas/core.schema.js';
@@ -23,15 +23,15 @@ export class ShiftsApi {
     private readonly hrAuth: AuthManager;
     private readonly crmAuth: AuthManager;
 
-    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+    constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
         const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
         if (!apiUrl) {
             throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
         }
         const authApi = new ToworkAuthApi(apiUrl, onLog);
         this.client = new HttpClient(apiUrl, { onLog });
-        this.hrAuth = authApi.createHrAuthManager();
-        this.crmAuth = authApi.createRoleAuthManager('agent');
+        this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
+        this.crmAuth = authApi.createRoleAuthManager('agent', authOverrides?.agent);
     }
 
     async isOrderVisibleInOpenFeed(contractorToken: string, orderId: string): Promise<boolean> {
@@ -47,7 +47,7 @@ export class ShiftsApi {
         return items.some((o) => o.id === orderId);
     }
 
-    async applyToShiftAsContractor(contractorToken: string, shiftId: string): Promise<string> {
+    async applyToShiftAsContractor(contractorToken: string, shiftId: string, orderId?: string): Promise<string> {
         const res = await this.client.post<unknown>(
             '/v1/orders/contractor/shifts/apply/',
             { shifts: [shiftId] },
@@ -59,11 +59,27 @@ export class ShiftsApi {
             );
         }
         const parsed = assertSchema(applyShiftResponseSchema, res.data, 'POST /v1/orders/contractor/shifts/apply/');
-        const applyId = parsed.applies?.find((a) => a.shift_id === shiftId)?.apply_id ?? parsed.applies?.[0]?.apply_id;
-        if (!applyId) {
-            throw new Error(`Apply succeeded but apply_id not returned for shift ${shiftId}`);
+        if (Array.isArray(parsed.applies)) {
+            const applies = parsed.applies as Array<{ shift_id: string; apply_id: string }>;
+            const applyId = applies.find((a) => a.shift_id === shiftId)?.apply_id ?? applies[0]?.apply_id;
+            if (!applyId) {
+                throw new Error(`Apply succeeded but apply_id not returned for shift ${shiftId}`);
+            }
+            return applyId;
         }
-        return applyId;
+        // DSB returns { detail: ["<uuid>"] } (may be order shift UUID or contractor shift UUID)
+        const detailIds = parsed.detail as string[];
+        const returnedId = detailIds[0];
+        if (returnedId !== shiftId) {
+            return returnedId;
+        }
+        if (orderId) {
+            const matched = await this.findContractorShiftForOrder(contractorToken, orderId);
+            if (matched?.id) {
+                return matched.id;
+            }
+        }
+        throw new Error(`Apply succeeded for shift ${shiftId} but contractor shift ID could not be resolved`);
     }
 
     async getContractorShiftDetail(contractorToken: string, contractorShiftId: string): Promise<ContractorShiftDetail> {
@@ -199,12 +215,17 @@ export class ShiftsApi {
 
     async confirmShiftAsHr(
         contractorShiftId: string,
-        status: 'agreed' | 'compliance' = 'agreed'
+        status: 'agreed' | 'compliance' = 'agreed',
+        newTime?: string
     ): Promise<HrShiftStatusResponse> {
         const headers = await this.hrAuth.getAuthHeader();
+        const body: Record<string, unknown> = { status };
+        if (newTime) {
+            body.new_time = newTime;
+        }
         const res = await this.client.post<unknown>(
             `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`,
-            { status },
+            body,
             { headers }
         );
         if (!res.ok) {

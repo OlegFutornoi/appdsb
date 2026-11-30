@@ -1,5 +1,5 @@
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/admin/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, type HttpLogHook } from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/schemas/core.schema.js';
@@ -13,15 +13,15 @@ export class NotificationsApi {
     private readonly hrAuth: AuthManager;
     private readonly crmAuth: AuthManager;
 
-    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+    constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
         const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
         if (!apiUrl) {
             throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
         }
         const authApi = new ToworkAuthApi(apiUrl, onLog);
         this.client = new HttpClient(apiUrl, { onLog });
-        this.hrAuth = authApi.createHrAuthManager();
-        this.crmAuth = authApi.createRoleAuthManager('agent');
+        this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
+        this.crmAuth = authApi.createRoleAuthManager('agent', authOverrides?.agent);
     }
 
     private async getHeaders(actor: NotificationActor, contractorToken?: string): Promise<Record<string, string>> {
