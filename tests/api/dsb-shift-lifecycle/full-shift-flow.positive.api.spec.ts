@@ -101,7 +101,7 @@ test.describe('DSB Shift Lifecycle — Tenant Store HR -> Contractor -> HR API F
 
         telemetry.logStep(
             1,
-            `Tenant="${hrCurrentTenant?.name}" | Store="${hrProfile.company.name}" (auto_publish=true, hr_moderation=false) | Contractor=${contractorId} | Picked specialty="${pickedCategory.name}" (rate=${pickedCategory.hourlyRate})`
+            `Tenant="${hrCurrentTenant?.name}" | Store="${hrProfile.company.name}" (auto_publish=true, hr_moderation=false) | Contractor[slot=${dsbEnv.slot}]=${contractorId} (${dsbEnv.contractorPhone}) | Picked specialty="${pickedCategory.name}" (rate=${pickedCategory.hourlyRate})`
         );
 
         // 1. HR creates order for contractor's specialty (auto-published directly to active — NO moderation)

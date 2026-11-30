@@ -67,6 +67,12 @@ const envSchema = z.object({
     DSB_FORA_AGENT_PASSWORD: z.string().optional(),
     DSB_FORA_HR_PHONE: z.string().optional(),
     DSB_FORA_HR_OTP: z.string().optional(),
+    DSB_SILPO_ADMIN_EMAIL: z.string().optional(),
+    DSB_SILPO_ADMIN_PASSWORD: z.string().optional(),
+    DSB_SILPO_AGENT_EMAIL: z.string().optional(),
+    DSB_SILPO_AGENT_PASSWORD: z.string().optional(),
+    DSB_SILPO_HR_PHONE: z.string().optional(),
+    DSB_SILPO_HR_OTP: z.string().optional(),
     DSB_CONTRACTOR_1_PHONE: z.string().optional(),
     DSB_CONTRACTOR_1_OTP: z.string().optional(),
     DSB_CONTRACTOR_2_PHONE: z.string().optional(),
@@ -192,6 +198,7 @@ export function requireDualContractorApiEnv(): AppEnv & {
 export interface DsbShiftApiEnv {
     apiUrl: string;
     envName: AppEnv['TEST_ENV'];
+    slot: 1 | 2;
     hrPhone: string;
     hrOtp: string;
     agentEmail: string;
@@ -202,31 +209,38 @@ export interface DsbShiftApiEnv {
     contractorOtp: string;
 }
 
-export function requireDsbShiftApiEnv(): DsbShiftApiEnv {
+export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
     const env = getEnv();
+    const envSlot = process.env.DSB_CONTRACTOR_SLOT ? Number(process.env.DSB_CONTRACTOR_SLOT) : undefined;
+    const slot: 1 | 2 = requestedSlot ?? (envSlot === 2 ? 2 : 1);
+
+    const contractorPhone = slot === 2 ? env.DSB_CONTRACTOR_2_PHONE : env.DSB_CONTRACTOR_1_PHONE;
+    const contractorOtp = slot === 2 ? env.DSB_CONTRACTOR_2_OTP : env.DSB_CONTRACTOR_1_OTP;
+
     if (
         !env.DSB_ADMIN_API_URL ||
         !env.DSB_FORA_HR_PHONE ||
         !env.DSB_FORA_HR_OTP ||
         !env.DSB_FORA_AGENT_EMAIL ||
         !env.DSB_FORA_AGENT_PASSWORD ||
-        !env.DSB_CONTRACTOR_1_PHONE ||
-        !env.DSB_CONTRACTOR_1_OTP
+        !contractorPhone ||
+        !contractorOtp
     ) {
         throw new Error(
-            `Missing DSB_ADMIN_API_URL, DSB_FORA_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_1_PHONE/OTP for ${env.TEST_ENV}`
+            `Missing DSB_ADMIN_API_URL, DSB_FORA_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_${slot}_PHONE/OTP for ${env.TEST_ENV}`
         );
     }
     return {
         apiUrl: env.DSB_ADMIN_API_URL,
         envName: env.TEST_ENV,
+        slot,
         hrPhone: env.DSB_FORA_HR_PHONE,
         hrOtp: env.DSB_FORA_HR_OTP,
         agentEmail: env.DSB_FORA_AGENT_EMAIL,
         agentPassword: env.DSB_FORA_AGENT_PASSWORD,
         tenantAdminEmail: env.DSB_FORA_ADMIN_EMAIL,
         tenantAdminPassword: env.DSB_FORA_ADMIN_PASSWORD,
-        contractorPhone: env.DSB_CONTRACTOR_1_PHONE,
-        contractorOtp: env.DSB_CONTRACTOR_1_OTP,
+        contractorPhone,
+        contractorOtp,
     };
 }

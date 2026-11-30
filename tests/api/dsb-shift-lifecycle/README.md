@@ -1,20 +1,67 @@
-# DSB Shift Lifecycle API Tests (`tests/api/dsb-shift-lifecycle/`)
+# API-тести життєвого циклу змін DSB (`tests/api/dsb-shift-lifecycle/`)
 
-## Run Commands
+## Команди запуску
 
-| Scenario / Scope                                               | CLI Command                                                                                                                                                       |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full DSB shift lifecycle (dev, keep order visible)             | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                  |
-| Full DSB shift lifecycle — 5h worked via `new_time` (fast run) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"` |
-| Full DSB shift lifecycle (dev, auto-cleanup order)             | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                        |
-| All DSB API tests                                              | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                               |
+| Сценарій / Область                                                                         | CLI-команда                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                 | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                  |
+| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                   | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                            |
+| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                 |
+| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення              | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                        |
+| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)  | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup` |
+| Усі API-тести DSB за тегом                                                                 | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                               |
 
-## Coverage Summary
+## Вибір слоту контрактора (1 або 2)
+
+Вибір контрактора для проходження зміни здійснюється через змінну оточення `DSB_CONTRACTOR_SLOT`:
+
+- `DSB_CONTRACTOR_SLOT=1` (або якщо не вказано) — використовує телефон `DSB_CONTRACTOR_1_PHONE` (`+380770000001`) та OTP `DSB_CONTRACTOR_1_OTP`.
+- `DSB_CONTRACTOR_SLOT=2` — використовує телефон `DSB_CONTRACTOR_2_PHONE` (`+380770000002`) та OTP `DSB_CONTRACTOR_2_OTP`.
+
+## Доступні змінні та параметри конфігурації
+
+Ви можете комбінувати такі змінні оточення та прапорці перед командою:
+
+| Параметр                     | Опис                                                        | Значення за замовчуванням         | Приклад                         |
+| ---------------------------- | ----------------------------------------------------------- | --------------------------------- | ------------------------------- |
+| `DSB_CONTRACTOR_SLOT`        | Вибір контрактора (слот 1 або 2)                            | `1`                               | `DSB_CONTRACTOR_SLOT=2`         |
+| `SHIFT_DURATION_HOURS`       | Тривалість зміни в годинах, яка встановлюється в `new_time` | `4`                               | `SHIFT_DURATION_HOURS=5`        |
+| `SHIFT_WORK_HOLD_SECONDS`    | Реальне очікування активного статусу `working` перед `stop` | `15`                              | `SHIFT_WORK_HOLD_SECONDS=2`     |
+| `SHIFT_START_OFFSET_MINUTES` | Зсув старту зміни від поточного часу (у хвилинах)           | `5`                               | `SHIFT_START_OFFSET_MINUTES=10` |
+| `--cleanup`                  | Автоматичне видалення замовлення після успішного тесту      | вимкнено (замовлення залишається) | `--cleanup`                     |
+| `--env=<env>`                | Цільове середовище (`dev`, `staging`, `prod`)               | `dev`                             | `--env=dev`                     |
+
+### Приклади команд із повним набором параметрів
+
+1. **Контрактор 1 — 5 годин відпрацювання, швидкий прогін (2 секунди утримання) та автоочищення замовлення:**
+
+```bash
+SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
+```
+
+2. **Контрактор 2 — 8 годин відпрацювання, зсув старту на 15 хв, без видалення замовлення (для перевірки в адмінці/кабінеті HR):**
+
+```bash
+DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=8 SHIFT_START_OFFSET_MINUTES=15 SHIFT_WORK_HOLD_SECONDS=3 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"
+```
+
+3. **Контрактор 2 — повний набір з автоочищенням:**
+
+```bash
+DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
+```
+
+## Опис тестового покриття
 
 - **`full-shift-flow.positive.api.spec.ts`**:
-    - **`[DSB-SHIFT-001]`** — End-to-end DSB tenant store shift lifecycle without CRM moderation:
-        1. Authenticates existing store-attached contractor (`DSB_CONTRACTOR_1_PHONE`) and verifies HR + Contractor share the same active tenant (`GET /v1/tenants/`).
-        2. Verifies HR store has `hr_moderation: false` and `auto_publish: true`, and resolves specialties intersecting the contractor's existing categories with the store's active `category-prices`.
-        3. HR creates a store order (`POST /v1/orders/external/`) that auto-publishes directly to `active` (no moderation step).
-        4. Polls contractor open feed (`GET /v2/orders/order/open/`), applies to the shift, HR confirms (`assigned`), contractor runs `start -> hold -> stop -> report`, HR submits a random shift rating (`1..5`), HR confirms (`agreed`) with `new_time` matching planned duration, and verifies shift notifications + contractor shift counter deltas (`+1`).
-        5. Preserves the pre-configured store contractor (never deletes it); cleans up only the created order when `--cleanup` is passed.
+    - **`[DSB-SHIFT-001]`** — Наскрізний API-флоу життєвого циклу зміни в магазині тенанта DSB без участі CRM-модерації:
+        1. Авторизує контрактора вибраного слоту (`DSB_CONTRACTOR_1_PHONE` або `DSB_CONTRACTOR_2_PHONE`) через OTP та перевіряє, що HR і Контрактор належать до одного активного тенанта (`GET /v1/tenants/`).
+        2. Перевіряє, що магазин HR має `hr_moderation: false` та `auto_publish: true`, а також перетинає наявні спеціальності контрактора з активним прайсом магазину (`category-prices`), обираючи валідну спеціальність і відповідний погодинний тариф.
+        3. HR створює замовлення магазину (`POST /v1/orders/external/`), яке автоматично переходить у статус `active` без необхідності ручної або CRM-модерації.
+        4. Контрактор бачить замовлення у відкритому фіді (`GET /v2/orders/order/open/`) і подає заявку (`applied`).
+        5. HR підтверджує заявку контрактора (`assigned`).
+        6. Контрактор переводить зміну: `start` (`working`) -> утримання `SHIFT_WORK_HOLD_SECONDS` -> `stop` (`completed`) -> `report` (`reported`).
+        7. HR виставляє випадкову оцінку від 1 до 5 (`POST /v1/users/contact-person/orders/contractor-shift/{id}/rate/`).
+        8. HR остаточно підтверджує зміну у статус `agreed` із передачею `new_time` (наприклад, `05:00:00`), що фіксує 5 годин відпрацювання без потреби чекати 5 годин у реальному часі.
+        9. Тест перевіряє розрахунок оплати (`paid_time`, `to_pay`), зміну лічильників профілю контрактора (`completed_shifts_count: +1`, `accepted_offers_count: +1`) та надходження нотифікацій.
+        10. Контрактор ніколи не видаляється; створене замовлення видаляється лише за наявності прапорця `--cleanup`.
