@@ -81,7 +81,7 @@ function auditFile(filePath, violations) {
     const sf = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
 
     const isSpec = rel.endsWith('.spec.ts');
-    const isSchema = rel.startsWith('shared/api/schemas/') && rel.endsWith('.ts');
+    const isSchema = rel.startsWith('shared/api/') && rel.includes('/schemas/') && rel.endsWith('.ts');
     const isMobileScreenOrE2e =
         (rel.startsWith('tests/mobile/') && rel.includes('/screens/')) || rel.startsWith('tests/e2e/');
     const isWdaScope = rel.startsWith('tests/mobile/') || rel === 'scripts/dump-screen.ts';

@@ -3,7 +3,7 @@ import type {
     BillingDashboard,
     BillingSnapshotDetail,
     BillingSnapshotSummary,
-} from '@shared/api/schemas/billing.schema.js';
+} from '@shared/api/dsb/schemas/billing.schema.js';
 import { formatUahRegex } from '@shared/helpers/pdfReader.js';
 
 const MONTHS_UK_NOMINATIVE = [

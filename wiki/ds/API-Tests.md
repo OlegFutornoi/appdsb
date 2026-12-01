@@ -1,16 +1,14 @@
-# API Tests (Backend Contracts, Lifecycle & Security)
+# API Tests — До Справи (DS)
 
-> Auto-generated from `tests/api/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
+> Auto-generated from `tests/api/ds/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
 
-Швидкі headless API-тести на Playwright + Zod v4. Не потребують iPhone.
+Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone.
 
 ## Зміст
 
 - [`analytics`](#analytics)
 - [`auth`](#auth)
 - [`contractors`](#contractors)
-- [`dashboard`](#dashboard)
-- [`infra`](#infra)
 - [`security`](#security)
 - [`shift-lifecycle`](#shift-lifecycle)
 
@@ -25,13 +23,13 @@
 
 ### Run Commands
 
-| Scenario                                  | Command                                                                                                      |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| All DS Analytics API tests (dev)          | `npm run run:tests -- api --env=dev --spec=tests/api/analytics`                                              |
-| Fast smoke batch & dedup checks (dev)     | `npm run run:tests -- api --env=dev --spec=tests/api/analytics --tag=@smoke`                                 |
-| Positive ingestion & contract suite (dev) | `npm run run:tests -- api --env=dev --spec=tests/api/analytics/session-analytics.positive.api.spec.ts`       |
-| Shift apply & lifecycle hooks (dev)       | `npm run run:tests -- api --env=dev --spec=tests/api/analytics/session-apply-analytics.positive.api.spec.ts` |
-| Negative, BVA & rate-limit suite (dev)    | `npm run run:tests -- api --env=dev --spec=tests/api/analytics/session-analytics.negative.api.spec.ts`       |
+| Scenario                                  | Command                                                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| All DS Analytics API tests (dev)          | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics`                                              |
+| Fast smoke batch & dedup checks (dev)     | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics --tag=@smoke`                                 |
+| Positive ingestion & contract suite (dev) | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.positive.api.spec.ts`       |
+| Shift apply & lifecycle hooks (dev)       | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts` |
+| Negative, BVA & rate-limit suite (dev)    | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.negative.api.spec.ts`       |
 
 ### Coverage
 
@@ -56,16 +54,16 @@
 
 <a id="auth"></a>
 
-## API — Auth (`tests/api/auth/`)
+## API — Auth (`tests/api/ds/auth/`)
 
 ### Команди запуску
 
-| Тест                                                  | Команда                                                                              |
-| :---------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| Позитивний (логін CRM + Zod-контракт ордерів)         | `npm run run:tests -- --env=dev --spec=tests/api/auth/crm-auth.positive.api.spec.ts` |
-| Негативний (невалідні креentials / malformed payload) | `npm run run:tests -- --env=dev --spec=tests/api/auth/crm-auth.negative.api.spec.ts` |
-| Усі auth API-тести                                    | `npm run run:tests -- --env=dev --tag=@ds_crm_api,@auth`                             |
-| Prod-safe smoke                                       | `npm run run:tests -- --env=prod --tag=@ds_crm_api,@smoke`                           |
+| Тест                                                  | Команда                                                                                 |
+| :---------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| Позитивний (логін CRM + Zod-контракт ордерів)         | `npm run run:tests -- --env=dev --spec=tests/api/ds/auth/crm-auth.positive.api.spec.ts` |
+| Негативний (невалідні креentials / malformed payload) | `npm run run:tests -- --env=dev --spec=tests/api/ds/auth/crm-auth.negative.api.spec.ts` |
+| Усі auth API-тести                                    | `npm run run:tests -- --env=dev --tag=@ds_crm_api,@auth`                                |
+| Prod-safe smoke                                       | `npm run run:tests -- --env=prod --tag=@ds_crm_api,@smoke`                              |
 
 ### Що покриває
 
@@ -76,15 +74,15 @@
 
 <a id="contractors"></a>
 
-## API — Contractors Registration (`tests/api/contractors/`)
+## API — Contractors Registration (`tests/api/ds/contractors/`)
 
 ### Команди запуску
 
-| Тест                                                                   | Команда                                                                                                    |
-| :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| Позитивний (створення контрактора + max collection BVA)                | `npm run run:tests -- --env=dev --spec=tests/api/contractors/contractor-registration.positive.api.spec.ts` |
-| Негативний (BVA, дублікат телефону, не-leaf категорії, type confusion) | `npm run run:tests -- --env=dev --spec=tests/api/contractors/contractor-registration.negative.api.spec.ts` |
-| Усі API-тести реєстрації                                               | `npm run run:tests -- --env=dev --tag=@ds_crm_api,@registration`                                           |
+| Тест                                                                   | Команда                                                                                                       |
+| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| Позитивний (створення контрактора + max collection BVA)                | `npm run run:tests -- --env=dev --spec=tests/api/ds/contractors/contractor-registration.positive.api.spec.ts` |
+| Негативний (BVA, дублікат телефону, не-leaf категорії, type confusion) | `npm run run:tests -- --env=dev --spec=tests/api/ds/contractors/contractor-registration.negative.api.spec.ts` |
+| Усі API-тести реєстрації                                               | `npm run run:tests -- --env=dev --tag=@ds_crm_api,@registration`                                              |
 
 ### Що покриває
 
@@ -93,64 +91,17 @@
 
 ---
 
-<a id="dashboard"></a>
-
-## DSB Dashboard Part 3 API Tests (`#23505` / `#23504`)
-
-### Run Commands
-
-| Scenario / Suite                 | Command                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Full Dashboard API suite (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dashboard`                                |
-| Positive smoke & exports (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dashboard/dashboard.positive.api.spec.ts` |
-| Negative & RBAC security (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dashboard/dashboard.negative.api.spec.ts` |
-| Via unified runner (`dev` smoke) | `npm run run:tests -- api --env=dev --tag=@dsb_crm_api,@smoke`                                                                             |
-
-### Coverage Summary
-
-- **`dashboard.positive.api.spec.ts`** (`[DSB-DASH-001..007]`, `@prod_safe`; `@smoke` on `001`–`002`):
-    - `[DSB-DASH-001]` Verifies `losses.segments` has exact 4 keys (`no_apply`, `pending`, `noshow`, `cancelled`) without `worked`, while `funnel`/`kpis`/`quality` retain `worked`, `with_confirmed >= with_worked`, and `#23494` funnel legends.
-    - `[DSB-DASH-002]` Verifies descending ranking on `locations/` (created shifts DESC), `people/` (`by_location`, `by_category`), and paginated `people/locations/` + `people/categories/` (`installed/total` DESC).
-    - `[DSB-DASH-003..006]` Validates all 4 XLSX exports (`people/locations/export/`, `people/categories/export/`, `people/staff/export/`, `outcomes/export/`): `POST` & `GET` support, MIME/filename, sheet name, header layout, numeric `0.00%` percentage format, full dataset ignoring `limit=1`, `—` empty-cell placeholders, text-stored `+380...` phone cells, FSM `Статус` codes, and `client[]`/`search`/`ordering` filters.
-    - `[DSB-DASH-007]` Verifies unknown `client` UUIDs are safely ignored.
-- **`dashboard.negative.api.spec.ts`** (`[DSB-DASH-008..010]`, `@mutating`, `@security`):
-    - `[DSB-DASH-008]` Unauthenticated `401` + zero info leak across all 10 dashboard & export routes.
-    - `[DSB-DASH-009]` Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` + zero info leak across all 10 routes (CRM Agent has dashboard read access by design; `/billing` restriction is verified in `tests/api/billing/`).
-    - `[DSB-DASH-010]` Malformed and reversed date ranges return `400`/`422` without info leaks.
-
----
-
-<a id="infra"></a>
-
-## API — Infra (`tests/api/infra/`)
-
-### Команди запуску
-
-| Тест                                                                 | Команда                                                                                 |
-| :------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| Усі infra-тести (slot lease + zero-trust guardrails)                 | `npm run test:infra`                                                                    |
-| Slot lease (ексклюзивність, stale, незалежність)                     | `npm run run:tests -- --env=dev --spec=tests/api/infra/slot-lease.positive.api.spec.ts` |
-| Guardrails (Zod `{}`, захист Contractor 1, CLI fail-fast, AST audit) | `npm run run:tests -- --env=dev --spec=tests/api/infra/guardrails.positive.api.spec.ts` |
-| Prod-safe smoke                                                      | `npm run run:tests -- --env=prod --tag=@ds_api,@smoke`                                  |
-
-### Що покриває
-
-- **`slot-lease.positive.api.spec.ts`** (`[API-INFRA-001..003]`): `acquireSlotLease` — взаємне виключення, перехоплення «мертвих» lease, незалежність різних слотів. Не звертається до бекенду.
-- **`guardrails.positive.api.spec.ts`** (`[API-INFRA-004..007]`): механічні тести-інваріанти — перевіряють, що всі критичні Zod-схеми відхиляють `{}`, `deleteByPhoneIfExists` блокує `DS_CONTRACTOR_PHONE` і короткі номери, CLI-скрипти падають на `prod`/одруках, `maskSensitive` чистить рядки й URL, а `scripts/audit-tests.mjs` реально ловить навмисно «підкручений» тест.
-
----
-
 <a id="security"></a>
 
-## API — OWASP Security (`tests/api/security/`)
+## API — OWASP Security (`tests/api/ds/security/`)
 
 ### Команди запуску
 
-| Тест                                              | Команда                                                                                               |
-| :------------------------------------------------ | :---------------------------------------------------------------------------------------------------- |
-| Безпека авторизації (401, BFLA, SQLi/XSS fuzzing) | `npm run run:tests -- --env=dev --spec=tests/api/security/auth-security.negative.api.spec.ts`         |
-| Безпека реєстрації (OTP bypass, BFLA, fuzzing)    | `npm run run:tests -- --env=dev --spec=tests/api/security/registration-security.negative.api.spec.ts` |
-| Усі security-тести                                | `npm run test:api:security`                                                                           |
+| Тест                                              | Команда                                                                                                  |
+| :------------------------------------------------ | :------------------------------------------------------------------------------------------------------- |
+| Безпека авторизації (401, BFLA, SQLi/XSS fuzzing) | `npm run run:tests -- --env=dev --spec=tests/api/ds/security/auth-security.negative.api.spec.ts`         |
+| Безпека реєстрації (OTP bypass, BFLA, fuzzing)    | `npm run run:tests -- --env=dev --spec=tests/api/ds/security/registration-security.negative.api.spec.ts` |
+| Усі security-тести                                | `npm run test:api:security`                                                                              |
 
 ### Що покриває
 
@@ -161,22 +112,22 @@
 
 <a id="shift-lifecycle"></a>
 
-## API — Shift Lifecycle (`tests/api/shift-lifecycle/`)
+## API — Shift Lifecycle (`tests/api/ds/shift-lifecycle/`)
 
 ### Команди запуску
 
-| Тест                                                                                            | Команда                                                                                                          |
-| :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| Повний позитивний цикл зміни (залишити дані в HR)                                               | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts`           |
-| Повний позитивний цикл зміни + автоочистка контрактора й ордера                                 | `npm run run:tests -- --env=dev --cleanup --spec=tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts` |
-| Базові негативні / FSM / RBAC перевірки (`[API-SHIFT-002]`)                                     | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts`           |
-| Створення ордера BVA + Cross-Company IDOR (`[API-SHIFT-003..004]`)                              | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/order-creation.negative.api.spec.ts`            |
-| Модерація RBAC + невалідні статуси (`[API-SHIFT-005]`)                                          | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/moderation.negative.api.spec.ts`                |
-| Конкурентність, переповнення слоту та минула зміна (`[API-SHIFT-006..008]`)                     | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts`         |
-| Призначення, `withdraw` після `assign`, `refuse` під час `working` (`[API-SHIFT-009]`)          | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/assignment.negative.api.spec.ts`                |
-| Невалідні переходи зміни + зловживання `add-time` (`[API-SHIFT-010..011]`)                      | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts`             |
-| Імутабельність після `agreed`, BOLA/IDOR між контракторами, BVA оцінок (`[API-SHIFT-012..013]`) | `npm run run:tests -- --env=dev --spec=tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts`     |
-| Усі API-тести змін (паралельно з `--cleanup`)                                                   | `npm run run:tests -- --env=dev --cleanup --tag=@ds_api,@orders`                                                 |
+| Тест                                                                                            | Команда                                                                                                             |
+| :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| Повний позитивний цикл зміни (залишити дані в HR)                                               | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/full-shift-flow.positive.api.spec.ts`           |
+| Повний позитивний цикл зміни + автоочистка контрактора й ордера                                 | `npm run run:tests -- --env=dev --cleanup --spec=tests/api/ds/shift-lifecycle/full-shift-flow.positive.api.spec.ts` |
+| Базові негативні / FSM / RBAC перевірки (`[API-SHIFT-002]`)                                     | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/shift-lifecycle.negative.api.spec.ts`           |
+| Створення ордера BVA + Cross-Company IDOR (`[API-SHIFT-003..004]`)                              | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts`            |
+| Модерація RBAC + невалідні статуси (`[API-SHIFT-005]`)                                          | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/moderation.negative.api.spec.ts`                |
+| Конкурентність, переповнення слоту та минула зміна (`[API-SHIFT-006..008]`)                     | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts`         |
+| Призначення, `withdraw` після `assign`, `refuse` під час `working` (`[API-SHIFT-009]`)          | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/assignment.negative.api.spec.ts`                |
+| Невалідні переходи зміни + зловживання `add-time` (`[API-SHIFT-010..011]`)                      | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts`             |
+| Імутабельність після `agreed`, BOLA/IDOR між контракторами, BVA оцінок (`[API-SHIFT-012..013]`) | `npm run run:tests -- --env=dev --spec=tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts`     |
+| Усі API-тести змін (паралельно з `--cleanup`)                                                   | `npm run run:tests -- --env=dev --cleanup --tag=@ds_api,@orders`                                                    |
 
 > Таймінги (`SHIFT_START_OFFSET_MINUTES`, `SHIFT_DURATION_HOURS`, `SHIFT_DAYS_COUNT`, `SHIFT_WORK_HOLD_SECONDS`) налаштовуються централізовано в `config/shiftTestConfig.ts` або через `.env`.
 

@@ -160,7 +160,7 @@ if not skip_grounding:
             "You are a READ-ONLY Pre-Flight Grounding & Hypothesis Critic. DO NOT edit any files.\n"
             "Verify whether the task hypothesis and chosen approach are grounded in REAL, up-to-date facts:\n"
             "1. For API endpoints/fields: run `npm run api:lookup -- <keyword>` or inspect `docs/api/.cache/ds-openapi.json` "
-            "and `shared/api/admin/*`. Never guess field names or status codes.\n"
+            "and `shared/api/{ds,dsb,common}/*`. Never guess field names or status codes.\n"
             "2. For library/framework APIs (Playwright, WDIO, Zod, Appium): verify syntax via `context7` MCP "
             "(`resolve-library-id` + `query-docs`) if any non-trivial library API is involved.\n"
             "3. For Redmine/GitHub/Sentry/DB references in the task: inspect the live source via the relevant skill or MCP.\n"

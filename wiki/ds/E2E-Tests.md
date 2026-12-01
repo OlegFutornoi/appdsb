@@ -1,8 +1,8 @@
-# E2E Cross-System Tests (HR API + CRM API + DS iOS)
+# E2E Cross-System Tests — До Справи (DS)
 
-> Auto-generated from `tests/e2e/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
+> Auto-generated from `tests/e2e/ds/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
 
-Наскрізні інтеграційні сценарії, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest).
+Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest).
 
 ## Зміст
 
@@ -21,12 +21,12 @@
 
 > Requires unlocked real iPhone (`ДоСправи DEV`) with Wi-Fi HTTP proxy pointing to Mac Proxyman (`proxyman-cli proxy-host`, SSL Proxying enabled for target API domain).
 
-| Scenario                                        | Command                                                                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Live iPhone + Proxyman Analytics E2E (dev)      | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts`            |
-| Fresh Onboarding + Tour + Analytics E2E (dev)   | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts`        |
-| First JDP Tour 1/3..3/3 + Analytics E2E (dev)   | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts`          |
-| Session Lifecycle (`install_session`) E2E (dev) | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts` |
+| Scenario                                        | Command                                                                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Live iPhone + Proxyman Analytics E2E (dev)      | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/analytics/ds-analytics-events.positive.e2e.spec.ts`            |
+| Fresh Onboarding + Tour + Analytics E2E (dev)   | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/analytics/ds-onboarding-analytics.positive.e2e.spec.ts`        |
+| First JDP Tour 1/3..3/3 + Analytics E2E (dev)   | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts`          |
+| Session Lifecycle (`install_session`) E2E (dev) | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts` |
 
 ### Coverage
 
@@ -49,12 +49,12 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
 
 ### Run Commands
 
-| Scenario / Suite                                                    | Command                                                                                                |
-| :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------- |
-| Positive branch (`[E2E-RATE-001]` — «Подобається» → App Store)      | `npm run run:tests -- --env=dev --spec=tests/e2e/app-rating/app-rating.positive.e2e.spec.ts`           |
-| Negative branch (`[E2E-RATE-002]` — «Є зауваження» → Feedback form) | `npm run run:tests -- --env=dev --spec=tests/e2e/app-rating/app-rating.negative.e2e.spec.ts`           |
-| Positive branch with auto-cleanup                                   | `npm run run:tests -- --env=dev --spec=tests/e2e/app-rating/app-rating.positive.e2e.spec.ts --cleanup` |
-| Negative branch with auto-cleanup                                   | `npm run run:tests -- --env=dev --spec=tests/e2e/app-rating/app-rating.negative.e2e.spec.ts --cleanup` |
+| Scenario / Suite                                                    | Command                                                                                                   |
+| :------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
+| Positive branch (`[E2E-RATE-001]` — «Подобається» → App Store)      | `npm run run:tests -- --env=dev --spec=tests/e2e/ds/app-rating/app-rating.positive.e2e.spec.ts`           |
+| Negative branch (`[E2E-RATE-002]` — «Є зауваження» → Feedback form) | `npm run run:tests -- --env=dev --spec=tests/e2e/ds/app-rating/app-rating.negative.e2e.spec.ts`           |
+| Positive branch with auto-cleanup                                   | `npm run run:tests -- --env=dev --spec=tests/e2e/ds/app-rating/app-rating.positive.e2e.spec.ts --cleanup` |
+| Negative branch with auto-cleanup                                   | `npm run run:tests -- --env=dev --spec=tests/e2e/ds/app-rating/app-rating.negative.e2e.spec.ts --cleanup` |
 
 > **Pre-requisites:** Real iPhone connected via USB with **До Справи** TestFlight build installed and Appium running (`npm run appium`).
 
@@ -73,13 +73,13 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
 
 ### Run Commands
 
-| Scenario / Suite                                             | Command                                                                                                                       |
-| :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| **New Offer Push Smoke (`[E2E-PUSH-002]`, ~1m)**             | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts`                      |
-| **Shift End Reminder `-5m` (`[E2E-PUSH-003]`, ~2–5m)**       | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts`             |
-| **5th Finished Shift Push (`[E2E-PUSH-001]`, keep data)**    | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts`           |
-| **5th Finished Shift Push (`[E2E-PUSH-001]`, with cleanup)** | `npm run run:tests -- e2e --env=dev --cleanup --spec=tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts` |
-| **All Push E2E Tests**                                       | `npm run run:tests -- e2e --env=dev --spec="tests/e2e/milestone-push/*.e2e.spec.ts"`                                          |
+| Scenario / Suite                                             | Command                                                                                                                          |
+| :----------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **New Offer Push Smoke (`[E2E-PUSH-002]`, ~1m)**             | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/milestone-push/new-offer-push.positive.e2e.spec.ts`                      |
+| **Shift End Reminder `-5m` (`[E2E-PUSH-003]`, ~2–5m)**       | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts`             |
+| **5th Finished Shift Push (`[E2E-PUSH-001]`, keep data)**    | `npm run run:tests -- e2e --env=dev --spec=tests/e2e/ds/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts`           |
+| **5th Finished Shift Push (`[E2E-PUSH-001]`, with cleanup)** | `npm run run:tests -- e2e --env=dev --cleanup --spec=tests/e2e/ds/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts` |
+| **All Push E2E Tests**                                       | `npm run run:tests -- e2e --env=dev --spec="tests/e2e/ds/milestone-push/*.e2e.spec.ts"`                                          |
 
 ### Coverage Summary
 
@@ -94,15 +94,15 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
 
 <a id="shift-lifecycle"></a>
 
-## E2E — Cross-System Shift Lifecycle (`tests/e2e/shift-lifecycle/`)
+## E2E — Cross-System Shift Lifecycle (`tests/e2e/ds/shift-lifecycle/`)
 
 ### Команди запуску
 
-| Тест                                                              | Команда                                                                                                          |
-| :---------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| Повний гібридний E2E на iPhone (залишити дані в HR)               | `npm run run:tests -- --env=dev --spec=tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts`           |
-| Повний гібридний E2E на iPhone + автоочистка контрактора й ордера | `npm run run:tests -- --env=dev --cleanup --spec=tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts` |
-| Усі E2E-тести                                                     | `npm run test:e2e`                                                                                               |
+| Тест                                                              | Команда                                                                                                             |
+| :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| Повний гібридний E2E на iPhone (залишити дані в HR)               | `npm run run:tests -- --env=dev --spec=tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts`           |
+| Повний гібридний E2E на iPhone + автоочистка контрактора й ордера | `npm run run:tests -- --env=dev --cleanup --spec=tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts` |
+| Усі E2E-тести                                                     | `npm run test:e2e`                                                                                                  |
 
 > Потребує підключений та розблокований реальний iPhone із TestFlight-збіркою **До Справи (DS)**. Таймінги керуються централізовано через `config/shiftTestConfig.ts`.
 

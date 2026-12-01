@@ -9,10 +9,10 @@ Use this skill whenever building or updating backend API clients, contract schem
 
 ## 1. Architecture & Location
 - **API Knowledge Base**: ALWAYS check `docs/api/ds-api-overview.md`, `docs/api/ds-api-key-contracts.md`, or run `npm run api:lookup -- <keyword>` before writing any endpoint call — never guess paths or request payloads!
-- **Zod Schemas**: `shared/api/schemas/<domain>.schema.ts` using `assertSchema()` (Zod v4 `z.looseObject(...)`). Use `z.lazy(...)` for recursive trees (e.g. categories). NEVER bypass Zod with raw `res.data as SomeType` casts.
-- **Controllers**: `shared/api/admin/<domain>Api.ts` — reusable across `tests/mobile/ds/`, `tests/mobile/dsb/`, `tests/web/`, and `tests/api/`.
+- **Zod Schemas**: `shared/api/{ds,dsb,common}/schemas/<domain>.schema.ts` using `assertSchema()` (Zod v4 `z.looseObject(...)`). Use `z.lazy(...)` for recursive trees (e.g. categories). NEVER bypass Zod with raw `res.data as SomeType` casts.
+- **Controllers**: `shared/api/{ds,dsb,common}/<domain>Api.ts` — separated by project (`ds/`, `dsb/`, or `common/` if shared by both).
 - **HTTP Client & Auth**: always build on `HttpClient` (`@shared/api/httpClient.js`) and `AuthManager` (`@shared/api/authManager.js`).
-- **Standalone API & Security Tests**: `tests/api/<feature>/*.{positive,negative}.api.spec.ts` (executed via `npm run test:api`).
+- **Standalone API & Security Tests**: `tests/api/{ds,dsb}/<feature>/*.{positive,negative}.api.spec.ts` (executed via `npm run test:api`, `npm run test:api:ds`, `npm run test:api:dsb`).
 - **Imports**: ALWAYS use path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`) — NEVER `../` or `../../`.
 - **Mandatory 3-Axis Tagging & Multi-Env Portability**: Every test MUST carry a Product/Layer tag (`@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api`), Suite level (`@smoke`/`@regression`), and Env safety (`@prod_safe`/`@mutating`), and read all URLs/credentials/phones from `getEnv()` so it runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 

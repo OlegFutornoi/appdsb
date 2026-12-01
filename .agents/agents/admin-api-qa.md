@@ -12,7 +12,7 @@ skills:
 # Manager Admin API & Web QA Agent
 
 ## Mission
-Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone API & OWASP security tests (`tests/api/<feature>/*.{positive,negative}.api.spec.ts`), and Playwright Web Page Objects/tests (`tests/web/crm/`, `tests/web/hr/`, `shared/web/`).
+Build reusable Manager Admin API controllers separated by project (`shared/api/{ds,dsb,common}/`), standalone API & OWASP security tests separated by project (`tests/api/{ds,dsb}/<feature>/*.{positive,negative}.api.spec.ts`), and Playwright Web Page Objects/tests (`tests/web/crm/`, `tests/web/hr/`, `shared/web/`).
 
 ## Rules
 1. Follow `.agents/rules/mobile-aqa.md` and `.agents/rules/coding-guardrails.md`; prefer **API-first** (`HttpClient` + `AuthManager` + `zod`) over browser automation whenever an HTTP endpoint exists.

@@ -14,12 +14,13 @@ All tests live under a single unified root **`tests/`**:
 - **`tests/mobile/dsb/`**: iOS screens (`screens/`) & specs (`specs/`) for **До Справи Бізнес** (`ua.com.dospravy.business.app`).
 - **`tests/web/crm/`**: Manager / Agent CRM portal (`pages/` & `specs/`).
 - **`tests/web/hr/`**: HR / Business portal (`pages/` & `specs/`).
-- **`tests/api/`**: Backend API contract & OWASP security tests (`<feature>/*.{positive,negative}.api.spec.ts`).
+- **`tests/api/ds/`** & **`tests/api/dsb/`**: Backend API contract & OWASP security tests separated by project (`<feature>/*.{positive,negative}.api.spec.ts`), plus **`tests/api/infra/`** for shared framework self-tests.
+- **`tests/e2e/ds/`** & **`tests/e2e/dsb/`**: Cross-system E2E tests separated by project (`<feature>/*.{positive,negative}.e2e.spec.ts`).
 - **`shared/`**: Reusable infrastructure (`BaseScreen`, `appLifecycle`, `deviceState`, `httpClient`, `authManager`, `polling`, `cleanupRegistry`, `AdminWebSession`).
 - **`plans/`**: Feature test plans (`plans/active/` → `plans/done/`).
 - Never import `tests/mobile/ds/` into `tests/mobile/dsb/` or vice versa.
 - Test specs (`*.spec.ts`) MUST NOT contain raw selectors — all selectors live in Screen Objects / Page Objects.
-- **Strict Feature Folder Structure (Specs + README Only)**: NEVER place `*.spec.ts` files directly in the root of `specs/`, `tests/api/`, or `tests/e2e/`. Always group them into feature subfolders (e.g. `tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts`). Feature spec folders MUST contain **ONLY `*.spec.ts` files and `README.md`** — NEVER place helper, fixture, factory, or Screen/Page Object files at the same level as `*.spec.ts` (all reusable helpers belong in `shared/helpers/`, API clients in `shared/api/`, Screen Objects in `screens/`, Page Objects in `pages/`).
+- **Strict Project & Feature Folder Structure (Specs + README Only)**: NEVER place `*.spec.ts` files or feature folders directly in the root of `specs/`, `tests/api/`, or `tests/e2e/`. Always separate by project (`tests/api/{ds,dsb}/<feature>/`, `tests/e2e/{ds,dsb}/<feature>/`, `tests/mobile/{ds,dsb}/specs/<feature>/`; only `tests/api/infra/` is allowed for framework self-tests). Feature spec folders MUST contain **ONLY `*.spec.ts` files and `README.md`** — NEVER place helper, fixture, factory, or Screen/Page Object files at the same level as `*.spec.ts` (all reusable helpers belong in `shared/helpers/`, API clients in `shared/api/`, Screen Objects in `screens/`, Page Objects in `pages/`).
 - **Separate Positive & Negative Specs**: Always keep positive scenarios (`*.positive.*.spec.ts`) and negative/boundary scenarios (`*.negative.*.spec.ts`) in separate spec files within each feature folder.
 - **Zero Deep Relative Imports (`../../`)**: NEVER use multi-level relative imports like `../../` or `../../../`. ALWAYS use TypeScript path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`). Enforced by ESLint `no-restricted-imports` and `npm run imports:check` in Husky.
 - **Mandatory Test Case IDs, Strict Tag Taxonomy & Registry**: Every `it(...)` / `test(...)` title MUST start with a unique ID `[PREFIX-FEATURE-NNN]` (e.g. `[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) and carry valid tags from the 3 mandatory axes (enforced by `npm run registry:check` in Husky):
@@ -44,7 +45,7 @@ All tests live under a single unified root **`tests/`**:
 4. **NEVER use XPath** on iOS unless no native locator exists.
 
 ## 3. Manager Admin Strategy (API-First)
-- Prefer direct HTTP calls via `shared/api/admin/*` over driving the Admin Web UI in mobile tests.
+- Prefer direct HTTP calls via `shared/api/{ds,dsb,common}/*` over driving the Admin Web UI in mobile tests.
 - Use `AdminWebSession` (Playwright) only when testing real-time Admin UI behavior (e.g., WebSocket updates) or flows without clean API endpoints.
 - Always register created backend entities in `CleanupRegistry` and clean them up in `afterEach`.
 - Mask secrets/tokens in all logs and Allure attachments.

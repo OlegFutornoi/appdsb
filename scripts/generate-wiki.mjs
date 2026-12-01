@@ -13,21 +13,20 @@ const PRODUCTS = [
         title: 'До Справи (DS) — QA Wiki',
         description:
             'Автогенерована документація автотестів екосистеми **До Справи (DS)**: Backend API, Cross-System E2E, Mobile iOS DS, CRM/HR Web.',
-        domains: ['API', 'E2E', 'DS', 'CRM Web', 'HR Web'],
+        domains: ['DS API', 'DS E2E', 'DS', 'CRM Web', 'HR Web', 'Infra'],
         includeNotifBaseline: true,
         sections: [
             {
                 slug: 'API-Tests',
-                title: 'API Tests (Backend Contracts, Lifecycle & Security)',
-                rootDir: 'tests/api',
-                excludeFeatures: ['billing', 'dsb-shift-lifecycle'],
-                intro: 'Швидкі headless API-тести на Playwright + Zod v4. Не потребують iPhone.',
+                title: 'API Tests — До Справи (DS)',
+                rootDir: 'tests/api/ds',
+                intro: 'Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone.',
             },
             {
                 slug: 'E2E-Tests',
-                title: 'E2E Cross-System Tests (HR API + CRM API + DS iOS)',
-                rootDir: 'tests/e2e',
-                intro: 'Наскрізні інтеграційні сценарії, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest).',
+                title: 'E2E Cross-System Tests — До Справи (DS)',
+                rootDir: 'tests/e2e/ds',
+                intro: 'Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest).',
             },
             {
                 slug: 'Mobile-Tests',
@@ -55,15 +54,20 @@ const PRODUCTS = [
         title: 'До Справи Бізнес (DSB) — QA Wiki',
         description:
             'Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Backend API, CRM Web та Mobile iOS DSB (`ua.com.dospravy.business.app`).',
-        domains: ['DSB', 'API', 'CRM Web'],
+        domains: ['DSB', 'DSB API', 'DSB E2E', 'CRM Web'],
         includeNotifBaseline: false,
         sections: [
             {
                 slug: 'API-Tests',
                 title: 'API Tests — До Справи Бізнес (DSB)',
-                rootDir: 'tests/api',
-                includeFeatures: ['billing', 'dsb-shift-lifecycle'],
-                intro: 'Headless API-тести для DSB (зміни магазинів, Partner ECC, білінг та рахунки).',
+                rootDir: 'tests/api/dsb',
+                intro: 'Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки).',
+            },
+            {
+                slug: 'E2E-Tests',
+                title: 'E2E Cross-System Tests — До Справи Бізнес (DSB)',
+                rootDir: 'tests/e2e/dsb',
+                intro: 'Наскрізні інтеграційні сценарії DSB (API + iOS DSB).',
             },
             {
                 slug: 'Web-CRM-Tests',

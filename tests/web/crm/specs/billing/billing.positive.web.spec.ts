@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
-import { BillingApi } from '@shared/api/admin/billingApi.js';
+import { BillingApi } from '@shared/api/dsb/billingApi.js';
 import { formatPeriodMonthUk } from '@shared/helpers/billingAssertions.js';
 import { BillingPage } from '@tests/web/crm/pages/BillingPage.js';
 

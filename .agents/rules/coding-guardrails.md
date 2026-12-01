@@ -4,7 +4,7 @@ Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main ag
 
 ## 1. Zero False-Positive Assertions (Contract-Exact Testing)
 - **Never gate assertions behind `if`**: NEVER write `if (field) { expect(...); }` or `if (categories.length === 0) return;` — if a required field or array is missing/empty, the test MUST fail, not silently pass.
-- **Verify real endpoints & field names before writing negative/BVA tests**: Always cross-check the exact URL path and JSON field names against `shared/api/admin/*` or `docs/api/` (e.g. `control_rating`, NOT `rate`; `/v1/users/contractor/otp/request/`, NOT `/v1/users/otp/request/`; `AddTimelog` uses `reason_id` + `duration`, NOT `extra_time`).
+- **Verify real endpoints & field names before writing negative/BVA tests**: Always cross-check the exact URL path and JSON field names against `shared/api/{ds,dsb,common}/*` or `docs/api/` (e.g. `control_rating`, NOT `rate`; `/v1/users/contractor/otp/request/`, NOT `/v1/users/otp/request/`; `AddTimelog` uses `reason_id` + `duration`, NOT `extra_time`).
 - **One fault per negative/BVA case**: Never combine two unrelated invalid fields in one negative payload while asserting only one error key — otherwise the second validation is never exercised.
 - **Strict negative status codes**: NEVER use `.toBeLessThan(500)` alone or open `400..499` ranges (they falsely pass on `200 OK` and `404 Not Found`). Assert exact expected client-error sets: `[400, 422]` for validation/BVA, `[401, 403]` for auth/BFLA, `[403, 404]` for BOLA/IDOR (never include `400` in BOLA/RBAC assertions). Always pair negative API responses with `assertNoServerInfoLeak(res.data)` AND verify server state remained unchanged after rejected mutations.
 - **Never fake UI success via silent API fallback**: In mobile/E2E tests, NEVER catch a missing/broken UI button and silently call the backend API to make the test pass green. If a UI control is broken, the test MUST fail.
@@ -35,7 +35,7 @@ Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main ag
 - **WDA keep-alive during long waits**: Pass an `onHeartbeat` callback (e.g. `driver.getWindowRect()`) to `holdActiveShift()` so waits exceeding `appium:newCommandTimeout` do not drop the session.
 
 ## 5. API Clients, Auth Cache & Zod Contracts
-- **Strict Zod schemas**: Every critical API response schema in `shared/api/schemas/` MUST require at least its core identity/payload fields — never define an all-optional schema where `{}` passes. Validate numeric strings, ISO timestamps, and currency codes strictly (never `z.string().min(1)` for numbers/currencies).
+- **Strict Zod schemas**: Every critical API response schema in `shared/api/{ds,dsb,common}/schemas/` MUST require at least its core identity/payload fields — never define an all-optional schema where `{}` passes. Validate numeric strings, ISO timestamps, and currency codes strictly (never `z.string().min(1)` for numbers/currencies).
 - **Disk token cache must respect `forceRefresh`**: Pass cached tokens as `initialToken` to `AuthManager` (never read disk cache inside the refresh callback), and write token cache files atomically with `{ mode: 0o600 }`.
 - **Mandatory fetch timeouts**: Every raw `fetch()` call (outside `HttpClient`) MUST pass `signal: AbortSignal.timeout(30_000)`.
 - **Never auto-retry `DELETE` on 502/503/504**: A server-side delete that succeeded before a gateway error returns `404` on retry; restrict automatic 502/503/504 retries to `GET`/`PUT`.

@@ -5,7 +5,7 @@ import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { RegistrationScreen } from '@ds/screens/RegistrationScreen.js';
-import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
@@ -48,8 +48,11 @@ describe('До Справи (DS) — Contractor Registration (Positive) @ds @smo
                     await homeScreen.openProfileTab();
                     await profileScreen.logout();
                 }
-            } catch {
-                // Best-effort UI logout before backend cleanup under appium:noReset: true
+            } catch (err) {
+                console.warn(
+                    '[ds-reg] Best-effort UI logout failed:',
+                    err instanceof Error ? err.message : String(err)
+                );
             }
         }
         await cleanup.runAll();

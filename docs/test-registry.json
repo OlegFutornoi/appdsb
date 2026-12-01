@@ -3,11 +3,13 @@
     "summary": {
         "totalTests": 96,
         "byDomain": {
-            "API": 70,
+            "DS API": 43,
+            "Infra": 7,
             "DS": 5,
+            "DSB API": 20,
             "DSB": 1,
             "CRM Web": 10,
-            "E2E": 10
+            "DS E2E": 10
         },
         "byTag": {
             "@ds_api": 45,
@@ -36,7 +38,7 @@
     "tests": [
         {
             "id": "API-ANALYTICS-001",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -50,12 +52,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 45
         },
         {
             "id": "API-ANALYTICS-002",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -69,12 +71,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 149
         },
         {
             "id": "API-ANALYTICS-003",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -89,12 +91,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
             "line": 30
         },
         {
             "id": "API-ANALYTICS-004",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -107,12 +109,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 269
         },
         {
             "id": "API-ANALYTICS-005",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -125,12 +127,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 355
         },
         {
             "id": "API-ANALYTICS-006",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -143,12 +145,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 407
         },
         {
             "id": "API-ANALYTICS-007",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -161,12 +163,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 519
         },
         {
             "id": "API-ANALYTICS-008",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -179,12 +181,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
             "line": 542
         },
         {
             "id": "API-ANALYTICS-009",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Shift Apply & Lifecycle Hooks (Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -197,12 +199,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-apply-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts",
             "line": 38
         },
         {
             "id": "API-ANALYTICS-010",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Shift Apply & Lifecycle Hooks (Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -215,12 +217,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-apply-analytics.positive.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts",
             "line": 163
         },
         {
             "id": "API-ANALYTICS-012",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -235,12 +237,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
             "line": 95
         },
         {
             "id": "API-ANALYTICS-013",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -255,12 +257,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
             "line": 186
         },
         {
             "id": "API-ANALYTICS-014",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "analytics",
             "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -275,12 +277,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
             "line": 342
         },
         {
             "id": "API-AUTH-001",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "auth",
             "suite": "Towork CRM Auth API (Positive)",
@@ -294,12 +296,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/auth/crm-auth.positive.api.spec.ts",
+            "file": "tests/api/ds/auth/crm-auth.positive.api.spec.ts",
             "line": 17
         },
         {
             "id": "API-AUTH-002",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "auth",
             "suite": "Towork CRM Auth API (Negative & Boundary)",
@@ -313,12 +315,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/api/auth/crm-auth.negative.api.spec.ts",
+            "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
             "line": 15
         },
         {
             "id": "API-AUTH-003",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "auth",
             "suite": "Towork CRM Auth API (Negative & Boundary)",
@@ -332,12 +334,12 @@
                 "@boundary"
             ],
             "severity": "normal",
-            "file": "tests/api/auth/crm-auth.negative.api.spec.ts",
+            "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
             "line": 27
         },
         {
             "id": "API-INFRA-001",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Slot Lease (cross-worker exclusivity)",
@@ -354,7 +356,7 @@
         },
         {
             "id": "API-INFRA-002",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Slot Lease (cross-worker exclusivity)",
@@ -371,7 +373,7 @@
         },
         {
             "id": "API-INFRA-003",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Slot Lease (cross-worker exclusivity)",
@@ -388,7 +390,7 @@
         },
         {
             "id": "API-INFRA-004",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
@@ -405,7 +407,7 @@
         },
         {
             "id": "API-INFRA-005",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
@@ -422,7 +424,7 @@
         },
         {
             "id": "API-INFRA-006",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
@@ -439,7 +441,7 @@
         },
         {
             "id": "API-INFRA-007",
-            "domain": "API",
+            "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
             "suite": "Infra — Guardrails & Zero-Trust Safety Invariants",
@@ -456,7 +458,7 @@
         },
         {
             "id": "API-REG-001",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Positive)",
@@ -469,12 +471,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.positive.api.spec.ts",
             "line": 29
         },
         {
             "id": "API-REG-002",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -489,12 +491,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 36
         },
         {
             "id": "API-REG-003",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -509,12 +511,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 66
         },
         {
             "id": "API-REG-004",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -529,12 +531,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 155
         },
         {
             "id": "API-REG-005",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -549,12 +551,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 172
         },
         {
             "id": "API-REG-006",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -569,12 +571,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 283
         },
         {
             "id": "API-REG-007",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Positive)",
@@ -588,12 +590,12 @@
                 "@boundary"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.positive.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.positive.api.spec.ts",
             "line": 94
         },
         {
             "id": "API-REG-008",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "contractors",
             "suite": "Contractor Registration API (Negative & Boundary)",
@@ -608,12 +610,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/contractors/contractor-registration.negative.api.spec.ts",
+            "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
             "line": 350
         },
         {
             "id": "API-SEC-001",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Towork API Security & Boundary Audit",
@@ -628,12 +630,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
             "line": 28
         },
         {
             "id": "API-SEC-002",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Towork API Security & Boundary Audit",
@@ -648,12 +650,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
             "line": 44
         },
         {
             "id": "API-SEC-003",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Towork API Security & Boundary Audit",
@@ -669,12 +671,12 @@
                 "@boundary"
             ],
             "severity": "normal",
-            "file": "tests/api/security/auth-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
             "line": 62
         },
         {
             "id": "API-SEC-004",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
@@ -689,12 +691,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
             "line": 36
         },
         {
             "id": "API-SEC-005",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
@@ -709,12 +711,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
             "line": 63
         },
         {
             "id": "API-SEC-006",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "security",
             "suite": "Contractor Registration Security Audit",
@@ -729,12 +731,12 @@
                 "@registration"
             ],
             "severity": "normal",
-            "file": "tests/api/security/registration-security.negative.api.spec.ts",
+            "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
             "line": 115
         },
         {
             "id": "API-SHIFT-001",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Full Cross-System API Flow",
@@ -747,12 +749,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
             "line": 28
         },
         {
             "id": "API-SHIFT-002",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Negative & FSM Guardrails",
@@ -766,12 +768,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
             "line": 26
         },
         {
             "id": "API-SHIFT-003",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Order Creation Negatives & IDOR",
@@ -786,12 +788,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
             "line": 90
         },
         {
             "id": "API-SHIFT-004",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Order Creation Negatives & IDOR",
@@ -806,12 +808,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/order-creation.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
             "line": 220
         },
         {
             "id": "API-SHIFT-005",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Moderation RBAC & Illegal Status Jumps",
@@ -825,12 +827,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/moderation.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/moderation.negative.api.spec.ts",
             "line": 14
         },
         {
             "id": "API-SHIFT-006",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
@@ -844,12 +846,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
             "line": 15
         },
         {
             "id": "API-SHIFT-007",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
@@ -863,12 +865,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
             "line": 101
         },
         {
             "id": "API-SHIFT-008",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Shift",
@@ -882,12 +884,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
             "line": 202
         },
         {
             "id": "API-SHIFT-009",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Assignment, Withdraw & Refuse FSM Negatives",
@@ -900,12 +902,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/assignment.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/assignment.negative.api.spec.ts",
             "line": 14
         },
         {
             "id": "API-SHIFT-010",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse",
@@ -919,12 +921,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
             "line": 14
         },
         {
             "id": "API-SHIFT-011",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse",
@@ -938,12 +940,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/shift-transit.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
             "line": 106
         },
         {
             "id": "API-SHIFT-012",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA",
@@ -958,12 +960,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts",
             "line": 14
         },
         {
             "id": "API-SHIFT-013",
-            "domain": "API",
+            "domain": "DS API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Confirmation Immutability, BOLA/IDOR & Rating BVA",
@@ -978,7 +980,7 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/shift-lifecycle/confirmation-security.negative.api.spec.ts",
+            "file": "tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts",
             "line": 126
         },
         {
@@ -1036,7 +1038,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 58
+            "line": 61
         },
         {
             "id": "DS-REG-002",
@@ -1055,7 +1057,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
-            "line": 56
+            "line": 59
         },
         {
             "id": "DS-SMOKE-001",
@@ -1077,7 +1079,7 @@
         },
         {
             "id": "DSB-BILLING-001",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1091,12 +1093,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.positive.api.spec.ts",
             "line": 26
         },
         {
             "id": "DSB-BILLING-002",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1110,12 +1112,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.positive.api.spec.ts",
             "line": 44
         },
         {
             "id": "DSB-BILLING-003",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1129,12 +1131,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.positive.api.spec.ts",
             "line": 66
         },
         {
             "id": "DSB-BILLING-004",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1148,12 +1150,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.positive.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.positive.api.spec.ts",
             "line": 91
         },
         {
             "id": "DSB-BILLING-005",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1168,12 +1170,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
             "line": 37
         },
         {
             "id": "DSB-BILLING-006",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1188,12 +1190,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
             "line": 62
         },
         {
             "id": "DSB-BILLING-007",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "billing",
             "suite": "DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1208,12 +1210,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/api/billing/billing.negative.api.spec.ts",
+            "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
             "line": 102
         },
         {
             "id": "DSB-DASH-001",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1227,12 +1229,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 156
         },
         {
             "id": "DSB-DASH-002",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1246,12 +1248,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 179
         },
         {
             "id": "DSB-DASH-003",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1264,12 +1266,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 198
         },
         {
             "id": "DSB-DASH-004",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1282,12 +1284,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 241
         },
         {
             "id": "DSB-DASH-005",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1300,12 +1302,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 283
         },
         {
             "id": "DSB-DASH-006",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1318,12 +1320,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 326
         },
         {
             "id": "DSB-DASH-007",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1336,12 +1338,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 413
         },
         {
             "id": "DSB-DASH-008",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1355,12 +1357,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
             "line": 29
         },
         {
             "id": "DSB-DASH-009",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1374,12 +1376,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
             "line": 45
         },
         {
             "id": "DSB-DASH-010",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1393,12 +1395,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
             "line": 80
         },
         {
             "id": "DSB-DASH-011",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
@@ -1411,14 +1413,14 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 385
         },
         {
             "id": "DSB-SHIFT-001",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
-            "feature": "dsb-shift-lifecycle",
+            "feature": "shift-lifecycle",
             "suite": "DSB Shift Lifecycle — Tenant Store HR -> Contractor -> HR API Flow",
             "title": "should create auto-published store order by contractor specialty, complete full shift lifecycle without moderation, and verify audit data",
             "tags": [
@@ -1429,14 +1431,14 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts",
+            "file": "tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
             "line": 15
         },
         {
             "id": "DSB-SHIFT-002",
-            "domain": "API",
+            "domain": "DSB API",
             "runner": "playwright-api",
-            "feature": "dsb-shift-lifecycle",
+            "feature": "shift-lifecycle",
             "suite": "DSB External Store Shift Lifecycle — Location Work Permit & Partner ECC Barcode Scan",
             "title": "should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events",
             "tags": [
@@ -1447,7 +1449,7 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts",
+            "file": "tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts",
             "line": 22
         },
         {
@@ -1658,7 +1660,7 @@
         },
         {
             "id": "E2E-ANALYTICS-001",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "analytics",
             "suite": "E2E DS Mobile Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -1673,12 +1675,12 @@
                 "@launch"
             ],
             "severity": "critical",
-            "file": "tests/e2e/analytics/ds-analytics-events.positive.e2e.spec.ts",
-            "line": 36
+            "file": "tests/e2e/ds/analytics/ds-analytics-events.positive.e2e.spec.ts",
+            "line": 39
         },
         {
             "id": "E2E-ANALYTICS-002",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "analytics",
             "suite": "E2E DS Onboarding Flow & Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -1693,12 +1695,12 @@
                 "@launch"
             ],
             "severity": "critical",
-            "file": "tests/e2e/analytics/ds-onboarding-analytics.positive.e2e.spec.ts",
-            "line": 36
+            "file": "tests/e2e/ds/analytics/ds-onboarding-analytics.positive.e2e.spec.ts",
+            "line": 39
         },
         {
             "id": "E2E-ANALYTICS-003",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "analytics",
             "suite": "E2E DS JDP Onboarding Tour & Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -1712,12 +1714,12 @@
                 "@launch"
             ],
             "severity": "critical",
-            "file": "tests/e2e/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts",
-            "line": 37
+            "file": "tests/e2e/ds/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts",
+            "line": 40
         },
         {
             "id": "E2E-ANALYTICS-004",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "analytics",
             "suite": "E2E DS Install Session Lifecycle Analytics (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500",
@@ -1731,12 +1733,12 @@
                 "@launch"
             ],
             "severity": "critical",
-            "file": "tests/e2e/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts",
-            "line": 35
+            "file": "tests/e2e/ds/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts",
+            "line": 38
         },
         {
             "id": "E2E-PUSH-001",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "milestone-push",
             "suite": "E2E Milestone Push — 5th Finished Shift (FIFTH_FINISHED_SHIFT)",
@@ -1750,12 +1752,12 @@
                 "@orders"
             ],
             "severity": "critical",
-            "file": "tests/e2e/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts",
+            "file": "tests/e2e/ds/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts",
             "line": 39
         },
         {
             "id": "E2E-PUSH-002",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "milestone-push",
             "suite": "E2E Push Notifications — New Offer After CRM Moderation",
@@ -1770,12 +1772,12 @@
                 "@orders"
             ],
             "severity": "critical",
-            "file": "tests/e2e/milestone-push/new-offer-push.positive.e2e.spec.ts",
+            "file": "tests/e2e/ds/milestone-push/new-offer-push.positive.e2e.spec.ts",
             "line": 28
         },
         {
             "id": "E2E-PUSH-003",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "milestone-push",
             "suite": "E2E Push Notifications — Shift End Reminder 5m Before End (REMINDER_END)",
@@ -1789,12 +1791,12 @@
                 "@orders"
             ],
             "severity": "critical",
-            "file": "tests/e2e/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts",
+            "file": "tests/e2e/ds/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts",
             "line": 33
         },
         {
             "id": "E2E-RATE-001",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "app-rating",
             "suite": "E2E App Rating Popup (Positive — Like -> App Store)",
@@ -1808,12 +1810,12 @@
                 "@orders"
             ],
             "severity": "critical",
-            "file": "tests/e2e/app-rating/app-rating.positive.e2e.spec.ts",
+            "file": "tests/e2e/ds/app-rating/app-rating.positive.e2e.spec.ts",
             "line": 25
         },
         {
             "id": "E2E-RATE-002",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "app-rating",
             "suite": "E2E App Rating Popup (Negative — Dislike -> Feedback Form)",
@@ -1827,12 +1829,12 @@
                 "@orders"
             ],
             "severity": "critical",
-            "file": "tests/e2e/app-rating/app-rating.negative.e2e.spec.ts",
+            "file": "tests/e2e/ds/app-rating/app-rating.negative.e2e.spec.ts",
             "line": 25
         },
         {
             "id": "E2E-SHIFT-001",
-            "domain": "E2E",
+            "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "shift-lifecycle",
             "suite": "E2E Shift Lifecycle — HR API + CRM API + DS iOS App",
@@ -1846,7 +1848,7 @@
                 "@orders"
             ],
             "severity": "blocker",
-            "file": "tests/e2e/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
+            "file": "tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
             "line": 61
         }
     ]

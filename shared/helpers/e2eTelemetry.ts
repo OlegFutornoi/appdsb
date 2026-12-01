@@ -1,4 +1,4 @@
-import type { HrShiftStatusResponse } from '@shared/api/schemas/shift.schema.js';
+import type { HrShiftStatusResponse } from '@shared/api/common/schemas/shift.schema.js';
 
 export interface TelemetryStep {
     step: string;

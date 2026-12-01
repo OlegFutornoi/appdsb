@@ -4,7 +4,7 @@ import { requireMobileEnv } from '@config/env.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
+import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { sendToBackgroundAndResume } from '@shared/helpers/deviceState.js';
 
@@ -40,8 +40,8 @@ describe('До Справи (DS) — Authentication (Positive) @ds @smoke @regre
                 await homeScreen.openProfileTab();
                 await profileScreen.logout();
             }
-        } catch {
-            // Best-effort cleanup so appium:noReset: true does not leak auth state
+        } catch (err) {
+            console.warn('[ds-auth] Best-effort UI logout failed:', err instanceof Error ? err.message : String(err));
         }
     });
 

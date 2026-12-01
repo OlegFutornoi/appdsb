@@ -1,5 +1,5 @@
 import { getEnv } from '@config/env.js';
-import { OrdersApi } from '@shared/api/admin/ordersApi.js';
+import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { loadTrackedOrders, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
 function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'archived' | 'deleted' } {
@@ -72,8 +72,11 @@ async function main(): Promise<void> {
                     cleanedIds.push(o.orderId);
                     console.log(`  [OK fallback=archived] ${o.orderId}`);
                     continue;
-                } catch {
-                    // fall through to warning
+                } catch (archiveErr) {
+                    console.warn(
+                        `  [WARN] Archive fallback failed for ${o.orderId}:`,
+                        archiveErr instanceof Error ? archiveErr.message : String(archiveErr)
+                    );
                 }
             }
             if (msg.includes('(404)')) {

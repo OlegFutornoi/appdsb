@@ -135,7 +135,7 @@ Examples:
   npm run run:tests -- --env=staging --tag=@ds_api,@boundary
   npm run run:tests -- --env=prod --tag=@ds_crm_api,@smoke
   npm run run:tests -- --env=dev --tag=@ds,@registration
-  npm run run:tests -- --env=staging --spec=tests/api/contractors/contractor-registration.positive.api.spec.ts
+  npm run run:tests -- --env=staging --spec=tests/api/ds/contractors/contractor-registration.positive.api.spec.ts
 `);
 }
 

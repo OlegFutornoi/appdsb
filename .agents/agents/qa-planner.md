@@ -20,12 +20,12 @@ Before writing test code for any new feature or user flow, create a concise, act
    - Whenever the user answers questions or requests adjustments, immediately update the plan file so full context survives session resets, crashes, or quota limits.
    - Maintain a `Findings & Discovered Weak Spots` section inside the plan file for bugs and observations found during execution.
 3. Classify each scenario into the cheapest reliable layer under unified `tests/`:
-   - **API (`tests/api/<feature>/*.{positive,negative}.api.spec.ts`)** — backend logic, BVA (scalars + collections), auth, OWASP security, state transitions, fast pure-API E2E flows.
+   - **API (`tests/api/{ds,dsb}/<feature>/*.{positive,negative}.api.spec.ts`)** — backend logic, BVA (scalars + collections), auth, OWASP security, state transitions, fast pure-API E2E flows.
    - **Web (`tests/web/crm/specs/<feature>/` or `tests/web/hr/specs/<feature>/`)** — Manager CRM and HR Web portal UI flows (use `playwright` MCP for DOM/network discovery and `responsively` MCP when planning multi-viewport visual/responsive QA audits).
    - **Mobile iOS (`tests/mobile/ds/specs/<feature>/` or `tests/mobile/dsb/specs/<feature>/`)** — native UI behavior on real iPhone (seeded/verified via Admin API).
-   - **Cross-System E2E (`tests/e2e/<feature>/*.{positive,negative}.e2e.spec.ts`)** — multi-system flows combining HR/CRM (API-first or Web) with real iPhone UI (`@e2e`, `[E2E-FEATURE-NNN]`).
+   - **Cross-System E2E (`tests/e2e/{ds,dsb}/<feature>/*.{positive,negative}.e2e.spec.ts`)** — multi-system flows combining HR/CRM (API-first or Web) with real iPhone UI (`@e2e`, `[E2E-FEATURE-NNN]`).
 4. For every planned test case, specify:
    - Unique Test Case ID (`[PREFIX-FEATURE-NNN]`)
    - Exact **3-axis tags**: Product/Layer (`@ds`, `@dsb`, `@e2e`, `@ds_crm`, `@ds_hr`, `@ds_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_api`, etc.) + Suite (`@smoke`/`@regression`) + Env Safety (`@prod_safe`/`@mutating`) + Type (`@positive`/`@negative`/`@boundary`/`@security`)
-   - Preconditions, `.env.<env>` inputs (portable across `dev`/`staging`/`prod`), required `shared/api/admin/` endpoints, and `CleanupRegistry` teardown.
+   - Preconditions, `.env.<env>` inputs (portable across `dev`/`staging`/`prod`), required `shared/api/{ds,dsb,common}/` endpoints, and `CleanupRegistry` teardown.
 5. Once all checkboxes are `[x]` and tests pass review, move the plan from `plans/active/` to `plans/done/`.

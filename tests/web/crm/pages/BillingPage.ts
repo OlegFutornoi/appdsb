@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { BillingDashboard, BillingSnapshotSummary } from '@shared/api/schemas/billing.schema.js';
+import type { BillingDashboard, BillingSnapshotSummary } from '@shared/api/dsb/schemas/billing.schema.js';
 import { formatPeriodMonthUk } from '@shared/helpers/billingAssertions.js';
 import { formatUahRegex } from '@shared/helpers/pdfReader.js';
 

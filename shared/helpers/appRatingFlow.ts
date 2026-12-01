@@ -11,10 +11,10 @@ import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { MyShiftsScreen } from '@ds/screens/MyShiftsScreen.js';
 import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
-import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
-import { OrdersApi } from '@shared/api/admin/ordersApi.js';
-import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
+import { ToworkAuthApi } from '@shared/api/common/authApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
+import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
@@ -66,8 +66,8 @@ export async function ensureDsLoggedOutInUi(bundleId: string): Promise<void> {
             await homeScreen.openProfileTab();
             await profileScreen.logout();
         }
-    } catch {
-        // Best-effort UI reset before backend cleanup
+    } catch (err) {
+        console.warn('[appRatingFlow] Best-effort UI reset failed:', err instanceof Error ? err.message : String(err));
     }
 }
 
@@ -456,8 +456,11 @@ const FIREBASE_REVIEW_REGEX =
 export async function drainIosSyslog(): Promise<void> {
     try {
         await driver.getLogs('syslog');
-    } catch {
-        // Ignore if syslog is unavailable on this session
+    } catch (err) {
+        console.warn(
+            '[appRatingFlow] Syslog unavailable on this session:',
+            err instanceof Error ? err.message : String(err)
+        );
     }
 }
 

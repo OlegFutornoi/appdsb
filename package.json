@@ -12,6 +12,8 @@
         "test:dsb": "wdio run ./config/wdio.dsb.conf.ts",
         "test:dsb:smoke": "node scripts/run-tests.mjs --tag=@dsb,@smoke",
         "test:api": "playwright test --config=./config/playwright.config.ts --project=api",
+        "test:api:ds": "playwright test --config=./config/playwright.config.ts --project=api tests/api/ds",
+        "test:api:dsb": "playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb",
         "test:api:smoke": "node scripts/run-tests.mjs api --tag=@smoke",
         "test:api:security": "node scripts/run-tests.mjs api --tag=@security",
         "test:api:boundary": "node scripts/run-tests.mjs api --tag=@boundary",

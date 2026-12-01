@@ -30,8 +30,11 @@ const ALLOWED_TAGS = new Set([...PRODUCT_TAGS, ...LEVEL_TAGS, ...TYPE_TAGS, ...S
 const SPEC_ROOTS = [
     { dir: 'tests/mobile/ds/specs', domain: 'DS', runner: 'wdio-ios' },
     { dir: 'tests/mobile/dsb/specs', domain: 'DSB', runner: 'wdio-ios' },
-    { dir: 'tests/e2e', domain: 'E2E', runner: 'wdio-e2e' },
-    { dir: 'tests/api', domain: 'API', runner: 'playwright-api' },
+    { dir: 'tests/e2e/ds', domain: 'DS E2E', runner: 'wdio-e2e' },
+    { dir: 'tests/e2e/dsb', domain: 'DSB E2E', runner: 'wdio-e2e' },
+    { dir: 'tests/api/ds', domain: 'DS API', runner: 'playwright-api' },
+    { dir: 'tests/api/dsb', domain: 'DSB API', runner: 'playwright-api' },
+    { dir: 'tests/api/infra', domain: 'Infra', runner: 'playwright-api', fixedFeature: 'infra' },
     { dir: 'tests/web/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
     { dir: 'tests/web/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
 ];
@@ -61,13 +64,13 @@ function parseSpecFile(absPath, specRoot) {
     const segments = relFromSpecs.split('/');
     const violations = [];
 
-    if (segments.length < 2) {
+    if (!specRoot.fixedFeature && segments.length < 2) {
         violations.push(
             `Spec file must be placed inside a feature subfolder (e.g. ${specRoot.dir}/<feature>/...): ${relFromRoot}`
         );
     }
 
-    const feature = segments.length >= 2 ? segments[0] : 'root';
+    const feature = specRoot.fixedFeature ?? (segments.length >= 2 ? segments[0] : 'root');
     const domain = specRoot.domain;
 
     const content = fs.readFileSync(absPath, 'utf8');
@@ -169,6 +172,31 @@ function parseSpecFile(absPath, specRoot) {
 
 const allCases = [];
 const allViolations = [];
+
+// Enforce strict project separation under tests/api/, tests/e2e/, and shared/api/
+const PROJECT_ROOT_GUARDS = [
+    { dir: 'tests/api', allowedDirs: new Set(['ds', 'dsb', 'infra']), allowedFiles: new Set() },
+    { dir: 'tests/e2e', allowedDirs: new Set(['ds', 'dsb']), allowedFiles: new Set() },
+    {
+        dir: 'shared/api',
+        allowedDirs: new Set(['ds', 'dsb', 'common']),
+        allowedFiles: new Set(['httpClient.ts', 'authManager.ts']),
+    },
+];
+for (const guard of PROJECT_ROOT_GUARDS) {
+    const absDir = path.join(root, guard.dir);
+    if (!fs.existsSync(absDir)) continue;
+    for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.')) continue;
+        const okDir = entry.isDirectory() && guard.allowedDirs.has(entry.name);
+        const okFile = entry.isFile() && guard.allowedFiles.has(entry.name);
+        if (!okDir && !okFile) {
+            allViolations.push(
+                `Unexpected entry "${guard.dir}/${entry.name}" — separate by project (${[...guard.allowedDirs].map((d) => `${guard.dir}/${d}/`).join(', ')})`
+            );
+        }
+    }
+}
 
 for (const specRoot of SPEC_ROOTS) {
     const files = walkSpecFiles(path.join(root, specRoot.dir));

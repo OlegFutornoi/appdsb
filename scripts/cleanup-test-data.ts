@@ -1,9 +1,9 @@
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
-import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
-import { DjangoAdminApi } from '@shared/api/admin/djangoAdminApi.js';
-import { OrdersApi } from '@shared/api/admin/ordersApi.js';
-import { ShiftsApi } from '@shared/api/admin/shiftsApi.js';
+import { ToworkAuthApi } from '@shared/api/common/authApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
+import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
+import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { loadTrackedOrders, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
 interface CleanupCliOptions {

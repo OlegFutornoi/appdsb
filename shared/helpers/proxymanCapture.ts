@@ -8,8 +8,8 @@ import {
     analyticsSessionEventsResponseSchema,
     type AnalyticsEvent,
     type AnalyticsSessionEventsResponse,
-} from '@shared/api/schemas/analytics.schema.js';
-import { assertSchema } from '@shared/api/schemas/core.schema.js';
+} from '@shared/api/ds/schemas/analytics.schema.js';
+import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 
 const PROXYMAN_CLI = '/Applications/Proxyman.app/Contents/MacOS/proxyman-cli';
 

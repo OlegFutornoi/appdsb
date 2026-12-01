@@ -1,13 +1,14 @@
 # API Tests — До Справи Бізнес (DSB)
 
-> Auto-generated from `tests/api/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
+> Auto-generated from `tests/api/dsb/*/README.md`. Do not edit directly — update the feature `README.md` and run `npm run wiki:sync`.
 
-Headless API-тести для DSB (зміни магазинів, Partner ECC, білінг та рахунки).
+Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки).
 
 ## Зміст
 
 - [`billing`](#billing)
-- [`dsb-shift-lifecycle`](#dsb-shift-lifecycle)
+- [`dashboard`](#dashboard)
+- [`shift-lifecycle`](#shift-lifecycle)
 
 ---
 
@@ -17,13 +18,13 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ### Run Commands
 
-| Scenario                            | Command                                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Positive + PDF & Math (dev)         | `npm run run:tests -- api --env=dev --spec="tests/api/billing/billing.positive.api.spec.ts"`     |
-| Positive + PDF & Math (staging)     | `npm run run:tests -- api --env=staging --spec="tests/api/billing/billing.positive.api.spec.ts"` |
-| Negative, RBAC & Boundary (dev)     | `npm run run:tests -- api --env=dev --spec="tests/api/billing/billing.negative.api.spec.ts"`     |
-| Negative, RBAC & Boundary (staging) | `npm run run:tests -- api --env=staging --spec="tests/api/billing/billing.negative.api.spec.ts"` |
-| All DSB Billing API tests           | `npm run run:tests -- api --env=staging --spec=tests/api/billing`                                |
+| Scenario                            | Command                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Positive + PDF & Math (dev)         | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/billing/billing.positive.api.spec.ts"`     |
+| Positive + PDF & Math (staging)     | `npm run run:tests -- api --env=staging --spec="tests/api/dsb/billing/billing.positive.api.spec.ts"` |
+| Negative, RBAC & Boundary (dev)     | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/billing/billing.negative.api.spec.ts"`     |
+| Negative, RBAC & Boundary (staging) | `npm run run:tests -- api --env=staging --spec="tests/api/dsb/billing/billing.negative.api.spec.ts"` |
+| All DSB Billing API tests           | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/billing`                                |
 
 ### Coverage
 
@@ -39,21 +40,48 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ---
 
-<a id="dsb-shift-lifecycle"></a>
+<a id="dashboard"></a>
 
-## API-тести життєвого циклу змін DSB (`tests/api/dsb-shift-lifecycle/`)
+## DSB Dashboard Part 3 API Tests (`#23505` / `#23504`)
+
+### Run Commands
+
+| Scenario / Suite                 | Command                                                                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Dashboard API suite (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard`                                |
+| Positive smoke & exports (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/dashboard.positive.api.spec.ts` |
+| Negative & RBAC security (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/dashboard.negative.api.spec.ts` |
+| Via unified runner (`dev` smoke) | `npm run run:tests -- api --env=dev --tag=@dsb_crm_api,@smoke`                                                                                 |
+
+### Coverage Summary
+
+- **`dashboard.positive.api.spec.ts`** (`[DSB-DASH-001..007]`, `@prod_safe`; `@smoke` on `001`–`002`):
+    - `[DSB-DASH-001]` Verifies `losses.segments` has exact 4 keys (`no_apply`, `pending`, `noshow`, `cancelled`) without `worked`, while `funnel`/`kpis`/`quality` retain `worked`, `with_confirmed >= with_worked`, and `#23494` funnel legends.
+    - `[DSB-DASH-002]` Verifies descending ranking on `locations/` (created shifts DESC), `people/` (`by_location`, `by_category`), and paginated `people/locations/` + `people/categories/` (`installed/total` DESC).
+    - `[DSB-DASH-003..006]` Validates all 4 XLSX exports (`people/locations/export/`, `people/categories/export/`, `people/staff/export/`, `outcomes/export/`): `POST` & `GET` support, MIME/filename, sheet name, header layout, numeric `0.00%` percentage format, full dataset ignoring `limit=1`, `—` empty-cell placeholders, text-stored `+380...` phone cells, FSM `Статус` codes, and `client[]`/`search`/`ordering` filters.
+    - `[DSB-DASH-007]` Verifies unknown `client` UUIDs are safely ignored.
+- **`dashboard.negative.api.spec.ts`** (`[DSB-DASH-008..010]`, `@mutating`, `@security`):
+    - `[DSB-DASH-008]` Unauthenticated `401` + zero info leak across all 10 dashboard & export routes.
+    - `[DSB-DASH-009]` Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` + zero info leak across all 10 routes (CRM Agent has dashboard read access by design; `/billing` restriction is verified in `tests/api/dsb/billing/`).
+    - `[DSB-DASH-010]` Malformed and reversed date ranges return `400`/`422` without info leaks.
+
+---
+
+<a id="shift-lifecycle"></a>
+
+## API-тести життєвого циклу змін DSB (`tests/api/dsb/shift-lifecycle/`)
 
 ### Команди запуску
 
 | Сценарій / Область                                                                         | CLI-команда                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                 | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                             |
-| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                   | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                       |
-| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                            |
-| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення              | `npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                   |
-| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)  | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`            |
-| Недомашній магазин (штрихкод ECC) — Контрактор 3 (Stage, замовлення зберігається)          | `DSB_CONTRACTOR_SLOT=3 npm run run:tests -- api --env=staging --spec="tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts"`                                                            |
-| Недомашній магазин (штрихкод ECC) — Контрактор 4 (Stage, 5 год, автоочищення)              | `DSB_CONTRACTOR_SLOT=4 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=staging --spec="tests/api/dsb-shift-lifecycle/external-store-barcode.positive.api.spec.ts" --cleanup` |
+| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                 | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                             |
+| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                   | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                       |
+| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек) | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                            |
+| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення              | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                   |
+| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)  | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`            |
+| Недомашній магазин (штрихкод ECC) — Контрактор 3 (Stage, замовлення зберігається)          | `DSB_CONTRACTOR_SLOT=3 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts"`                                                            |
+| Недомашній магазин (штрихкод ECC) — Контрактор 4 (Stage, 5 год, автоочищення)              | `DSB_CONTRACTOR_SLOT=4 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts" --cleanup` |
 | Усі API-тести DSB за тегом                                                                 | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                                          |
 
 ### Вибір слоту контрактора (1, 2, 3 або 4)
@@ -83,19 +111,19 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 1. **Контрактор 1 — 5 годин відпрацювання, швидкий прогін (2 секунди утримання) та автоочищення замовлення:**
 
 ```bash
-SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
+SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
 ```
 
 2. **Контрактор 2 — 8 годин відпрацювання, зсув старту на 15 хв, без видалення замовлення (для перевірки в адмінці/кабінеті HR):**
 
 ```bash
-DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=8 SHIFT_START_OFFSET_MINUTES=15 SHIFT_WORK_HOLD_SECONDS=3 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts"
+DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=8 SHIFT_START_OFFSET_MINUTES=15 SHIFT_WORK_HOLD_SECONDS=3 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"
 ```
 
 3. **Контрактор 2 — повний набір з автоочищенням:**
 
 ```bash
-DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb-shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
+DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup
 ```
 
 ### Опис тестового покриття

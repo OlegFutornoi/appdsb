@@ -1,0 +1,297 @@
+import { getEnv } from '@config/env.js';
+import { buildShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
+import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
+import type { AuthManager } from '@shared/api/authManager.js';
+import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
+import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
+import {
+    hrProfileSchema,
+    orderEntitySchema,
+    type HrProfile,
+    type OrderEntity,
+} from '@shared/api/common/schemas/order.schema.js';
+import { recordTrackedOrder, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
+
+export interface ExplicitShiftSchedule {
+    dateStr: string;
+    startTime: string;
+    endTime: string;
+}
+
+export interface CreateVacancyOptions {
+    categoryId: string;
+    categoryName: string;
+    testId: string;
+    city?: string;
+    street?: string;
+    houseNumber?: string;
+    hourlyRate?: string;
+    amount?: number;
+    timingOverrides?: Partial<ShiftTimingConfig>;
+    explicitSchedule?: ExplicitShiftSchedule;
+    extraShifts?: Array<{ start: string; end: string; amount?: number }>;
+    trackOrder?: boolean;
+    /** When true, omits explicit addresses so tenant location catalog snapshots ClientAddress. */
+    omitAddresses?: boolean;
+}
+
+function safeErrorBody(data: unknown): string {
+    return JSON.stringify(maskSensitive(data)).slice(0, 500);
+}
+
+export class OrdersApi {
+    private readonly client: HttpClient;
+    private readonly hrAuth: AuthManager;
+    private readonly crmAuth: AuthManager;
+
+    constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
+        const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
+        if (!apiUrl) {
+            throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+        }
+        const authApi = new ToworkAuthApi(apiUrl, onLog);
+        this.client = new HttpClient(apiUrl, { onLog });
+        this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
+        this.crmAuth = authApi.createRoleAuthManager('agent', authOverrides?.agent);
+    }
+
+    async getHrProfile(): Promise<HrProfile> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/users/contact-person/me/', { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/users/contact-person/me/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(hrProfileSchema, res.data, 'GET /v1/users/contact-person/me/');
+    }
+
+    async createVacancyAsHr(options: CreateVacancyOptions): Promise<{
+        order: OrderEntity;
+        shiftId: string;
+        schedule: ReturnType<typeof buildShiftSchedule>;
+    }> {
+        const env = getEnv();
+        const hrProfile = await this.getHrProfile();
+        const baseSchedule = buildShiftSchedule(options.timingOverrides);
+        const schedule = options.explicitSchedule
+            ? {
+                  ...baseSchedule,
+                  startDate: options.explicitSchedule.dateStr,
+                  endDate: options.explicitSchedule.dateStr,
+                  shiftPeriod: [options.explicitSchedule.dateStr, options.explicitSchedule.dateStr] as [string, string],
+                  startTime: options.explicitSchedule.startTime,
+                  endTime: options.explicitSchedule.endTime,
+              }
+            : baseSchedule;
+        const hourlyRate = options.hourlyRate ?? '200';
+        // Order name matches the real specialization/vacancy name; dedicated company identifies AQA runs
+        const name = options.categoryName;
+
+        const payload: Record<string, unknown> = {
+            client: hrProfile.company.id,
+            category: options.categoryId,
+            name,
+            short_description: `AQATEST ${options.testId}`,
+            job_responsibilities: 'AQATEST shift lifecycle verification',
+            gender: 'any',
+            age_from: 18,
+            age_to: 60,
+            hourly_rate: hourlyRate,
+            is_open: true,
+            ...(options.omitAddresses
+                ? {}
+                : {
+                      addresses: [
+                          {
+                              city: options.city ?? 'Київ',
+                              street: options.street ?? 'Хрещатик',
+                              house_number: options.houseNumber ?? '1',
+                          },
+                      ],
+                  }),
+            order_time: [
+                {
+                    shift_period: schedule.shiftPeriod,
+                    shifts: [
+                        {
+                            start: schedule.startTime,
+                            end: schedule.endTime,
+                            amount: options.amount ?? 1,
+                        },
+                        ...(options.extraShifts ?? []).map((s) => ({
+                            start: s.start,
+                            end: s.end,
+                            amount: s.amount ?? 1,
+                        })),
+                    ],
+                    hourly_rate: hourlyRate,
+                },
+            ],
+        };
+
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.post<unknown>('/v1/orders/external/', payload, { headers });
+        if (!res.ok) {
+            throw new Error(`POST /v1/orders/external/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+
+        const order = assertSchema(orderEntitySchema, res.data, 'POST /v1/orders/external/');
+        const shiftId = order.shifts?.[0]?.id;
+        if (!shiftId) {
+            throw new Error(`Order ${order.id} created without any shifts`);
+        }
+
+        if (options.trackOrder !== false) {
+            recordTrackedOrder({
+                orderId: order.id,
+                env: env.TEST_ENV,
+                name: order.name,
+                testId: options.testId,
+                createdAt: new Date().toISOString(),
+                shiftStart: `${schedule.startDate} ${schedule.startTime}`,
+                shiftEnd: `${schedule.endDate} ${schedule.endTime}`,
+                status: order.status,
+            });
+        }
+
+        return { order, shiftId, schedule };
+    }
+
+    async changeOrderStatusAsCrm(
+        orderId: string,
+        status: 'active' | 'archived' | 'deactivated' | 'declined' | 'paused' | 'deleted',
+        confirm?: boolean
+    ): Promise<OrderEntity> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const body: Record<string, unknown> = { status };
+        if (confirm !== undefined) {
+            body.confirm = confirm;
+        }
+        const res = await this.client.post<unknown>(`/v1/orders/external/${orderId}/change-status/`, body, { headers });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/external/${orderId}/change-status/ (${status}) failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(orderEntitySchema, res.data, `POST /v1/orders/external/${orderId}/change-status/`);
+    }
+
+    async updateShiftTimesAsCrm(
+        orderId: string,
+        shiftId: string,
+        dateStartIso: string,
+        dateEndIso: string
+    ): Promise<void> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.put<unknown>(
+            `/v1/orders/external/${orderId}/shifts/${shiftId}/`,
+            { date_start: dateStartIso, date_end: dateEndIso },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `PUT /v1/orders/external/${orderId}/shifts/${shiftId}/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+    }
+
+    async getOrderAsHr(orderId: string): Promise<OrderEntity> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>(`/v1/orders/external/${orderId}/`, { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/external/${orderId}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(orderEntitySchema, res.data, `GET /v1/orders/external/${orderId}/`);
+    }
+
+    /**
+     * Discovers all non-deleted / non-archived orders belonging to the HR test company (`hrProfile.company.id`)
+     * across HR orders, HR pre-moderation, and CRM orders list — works even when contractors are already deleted.
+     */
+    async listActiveTestCompanyOrderIds(): Promise<{ companyId: string; companyName: string; orderIds: string[] }> {
+        const hrProfile = await this.getHrProfile();
+        const companyId = hrProfile.company.id;
+        const companyName = hrProfile.company.name;
+        const hrHeaders = await this.hrAuth.getAuthHeader();
+        const crmHeaders = await this.crmAuth.getAuthHeader();
+        const found = new Set<string>();
+        const terminalStatuses = new Set(['deleted', 'archived']);
+
+        type RawOrderItem = {
+            id?: string;
+            status?: string;
+            client?: string | { id?: string };
+            company?: string | { id?: string };
+        };
+
+        const extractItems = (data: unknown): RawOrderItem[] => {
+            if (Array.isArray(data)) return data as RawOrderItem[];
+            if (
+                data &&
+                typeof data === 'object' &&
+                'results' in data &&
+                Array.isArray((data as { results?: unknown }).results)
+            ) {
+                return (data as { results: RawOrderItem[] }).results;
+            }
+            return [];
+        };
+
+        // 1. HR portal orders & pre-moderation orders
+        for (const path of ['/v1/users/contact-person/orders/', '/v1/users/contact-person/orders/pre-moderation/']) {
+            const res = await this.client.get<unknown>(path, { headers: hrHeaders, query: { limit: 100 } });
+            if (res.ok) {
+                for (const item of extractItems(res.data)) {
+                    if (item.id && !terminalStatuses.has((item.status ?? '').toLowerCase())) {
+                        found.add(item.id);
+                    }
+                }
+            }
+        }
+
+        // 2. CRM orders filtered strictly to our HR test company
+        const crmRes = await this.client.get<unknown>('/v1/orders/order/', {
+            headers: crmHeaders,
+            query: { limit: 100 },
+        });
+        if (crmRes.ok) {
+            for (const item of extractItems(crmRes.data)) {
+                const itemClientId = typeof item.client === 'string' ? item.client : item.client?.id;
+                const itemCompanyId = typeof item.company === 'string' ? item.company : item.company?.id;
+                if (
+                    item.id &&
+                    (itemClientId === companyId || itemCompanyId === companyId) &&
+                    !terminalStatuses.has((item.status ?? '').toLowerCase())
+                ) {
+                    found.add(item.id);
+                }
+            }
+        }
+
+        return { companyId, companyName, orderIds: [...found] };
+    }
+
+    /**
+     * Cleans up a test order via CRM change-status: tries "deleted" first, falls back to "archived".
+     * Also removes the order from logs/created-test-orders.json.
+     */
+    async cleanupOrderAsCrm(orderId: string): Promise<'deleted' | 'archived'> {
+        try {
+            await this.changeOrderStatusAsCrm(orderId, 'deleted', true);
+            removeTrackedOrders([orderId]);
+            return 'deleted';
+        } catch {
+            await this.changeOrderStatusAsCrm(orderId, 'archived', true);
+            removeTrackedOrders([orderId]);
+            return 'archived';
+        }
+    }
+
+    async cleanupOrderIfEnabled(orderId: string, enabled: boolean, onCleaned?: () => void): Promise<string> {
+        if (!enabled) {
+            return 'skipped (default keep; pass --cleanup to auto-delete/archive order)';
+        }
+        const action = await this.cleanupOrderAsCrm(orderId);
+        onCleaned?.();
+        return `order ${action} (${orderId})`;
+    }
+}

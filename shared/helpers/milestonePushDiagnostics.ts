@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import allure from '@wdio/allure-reporter';
 import { driver } from '@wdio/globals';
-import type { NotificationsApi } from '@shared/api/admin/notificationsApi.js';
-import type { WsNotification } from '@shared/api/schemas/notification.schema.js';
+import type { NotificationsApi } from '@shared/api/common/notificationsApi.js';
+import type { WsNotification } from '@shared/api/common/schemas/notification.schema.js';
 import type { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import {
     closeIosNotificationCenter,
@@ -122,8 +122,8 @@ export async function verifyControlPushAfterModeration(params: {
                     collected.set(p.rawText, p);
                 }
             }
-        } catch {
-            // ignore foreground read errors
+        } catch (err) {
+            console.warn('[pushDiag] Foreground read failed:', err instanceof Error ? err.message : String(err));
         }
 
         try {
@@ -171,8 +171,11 @@ export async function verifyControlPushAfterModeration(params: {
         } finally {
             try {
                 await closeIosNotificationCenter(bundleId);
-            } catch {
-                // ignore
+            } catch (err) {
+                console.warn(
+                    '[pushDiag] Failed to close Notification Center:',
+                    err instanceof Error ? err.message : String(err)
+                );
             }
         }
 
@@ -266,8 +269,11 @@ export async function verifyDevicePushTokenRegistered(
                     description: 'contractor push device UID registration',
                 }
             );
-        } catch {
-            // Keep lastResult (registered: false) for forensic diagnosis
+        } catch (err) {
+            console.warn(
+                '[pushDiag] Device token poll timed out (keeping lastResult for forensic diagnosis):',
+                err instanceof Error ? err.message : String(err)
+            );
         }
 
         telemetry.setEntity('devicePushTokenCheck', {
@@ -303,13 +309,16 @@ export async function snapshotExistingIosPushes(returnBundleId?: string): Promis
         for (const p of visible) {
             seen.add(p.rawText);
         }
-    } catch {
-        // Non-blocking snapshot
+    } catch (err) {
+        console.warn('[pushDiag] Non-blocking snapshot failed:', err instanceof Error ? err.message : String(err));
     } finally {
         try {
             await closeIosNotificationCenter(returnBundleId);
-        } catch {
-            // ignore
+        } catch (err) {
+            console.warn(
+                '[pushDiag] Failed to close Notification Center:',
+                err instanceof Error ? err.message : String(err)
+            );
         }
     }
     return seen;
@@ -439,8 +448,11 @@ export async function collectMilestonePushEvidence(params: {
         } finally {
             try {
                 await closeIosNotificationCenter(bundleId);
-            } catch {
-                // ignore
+            } catch (err) {
+                console.warn(
+                    '[pushDiag] Failed to close Notification Center:',
+                    err instanceof Error ? err.message : String(err)
+                );
             }
         }
 
@@ -659,8 +671,11 @@ export async function waitForAppPush(params: {
         } finally {
             try {
                 await closeIosNotificationCenter(bundleId);
-            } catch {
-                // ignore
+            } catch (err) {
+                console.warn(
+                    '[pushDiag] Failed to close Notification Center:',
+                    err instanceof Error ? err.message : String(err)
+                );
             }
         }
 

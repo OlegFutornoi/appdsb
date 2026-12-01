@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
-import type { DashboardLocationsResponse, DashboardPeopleResponse } from '@shared/api/schemas/dashboard.schema.js';
+import type { DashboardLocationsResponse, DashboardPeopleResponse } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { getCellByCol, getRowValues, parseXlsxBuffer } from '@shared/helpers/xlsxReader.js';
 import { DashboardPage } from '@tests/web/crm/pages/DashboardPage.js';
 

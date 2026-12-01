@@ -4,21 +4,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
-import { ContractorsApi } from '@shared/api/admin/contractorsApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { maskSensitive, sanitizeUrlForLog } from '@shared/api/httpClient.js';
 import {
     analyticsRejectedItemSchema,
     analyticsSessionEventsResponseSchema,
-} from '@shared/api/schemas/analytics.schema.js';
+} from '@shared/api/ds/schemas/analytics.schema.js';
 import {
     billingDashboardSchema,
     billingRequisitesSchema,
     billingSnapshotDetailSchema,
     billingSnapshotListResponseSchema,
     billingSnapshotSummarySchema,
-} from '@shared/api/schemas/billing.schema.js';
-import { contractorEntitySchema, checkPhoneResponseSchema } from '@shared/api/schemas/contractor.schema.js';
-import { crmLoginResponseSchema, paginatedOrdersSchema } from '@shared/api/schemas/core.schema.js';
+} from '@shared/api/dsb/schemas/billing.schema.js';
+import { contractorEntitySchema, checkPhoneResponseSchema } from '@shared/api/ds/schemas/contractor.schema.js';
+import { crmLoginResponseSchema, paginatedOrdersSchema } from '@shared/api/common/schemas/core.schema.js';
 import {
     dashboardLocationsResponseSchema,
     dashboardOutcomesPageSchema,
@@ -26,10 +26,10 @@ import {
     dashboardPeopleCategoriesPageSchema,
     dashboardPeopleLocationsPageSchema,
     dashboardPeopleResponseSchema,
-} from '@shared/api/schemas/dashboard.schema.js';
-import { orderEntitySchema, hrProfileSchema } from '@shared/api/schemas/order.schema.js';
-import { partnerPermitSchema, partnerPermitShiftSchema } from '@shared/api/schemas/partnerPermit.schema.js';
-import { contractorShiftDetailSchema } from '@shared/api/schemas/shift.schema.js';
+} from '@shared/api/dsb/schemas/dashboard.schema.js';
+import { orderEntitySchema, hrProfileSchema } from '@shared/api/common/schemas/order.schema.js';
+import { partnerPermitSchema, partnerPermitShiftSchema } from '@shared/api/dsb/schemas/partnerPermit.schema.js';
+import { contractorShiftDetailSchema } from '@shared/api/common/schemas/shift.schema.js';
 import { formatUahRegex } from '@shared/helpers/pdfReader.js';
 
 const REPO_ROOT = process.cwd();

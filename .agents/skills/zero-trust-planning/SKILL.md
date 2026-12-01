@@ -89,7 +89,7 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 | Fact / Contract | Verification Source / Command | Status |
 | :--- | :--- | :--- |
 | `GET /api/...` returns `{ ... }` | `npm run api:lookup -- ...` | `VERIFIED` |
-| `shared/api/admin/...ts` exists | `read_file` | `VERIFIED` |
+| `shared/api/{ds,dsb,common}/...ts` exists | `read_file` | `VERIFIED` |
 
 ## Architectural Trade-offs (Mandatory in FULL mode)
 

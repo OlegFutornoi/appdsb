@@ -18,13 +18,25 @@ tests/
 │   └── hr/                      # Кабінет HR / Бізнес-портал (npm run test:hr)
 │       ├── pages/
 │       └── specs/
-└── api/                         # Backend API контракти (Zod) та OWASP Security (npm run test:api)
-    ├── auth/
-    ├── contractors/
-    ├── shift-lifecycle/         # Швидкий pure-API життєвий цикл зміни
-    └── security/
-└── e2e/                         # Крос-системні інтеграційні E2E: HR/CRM API + iOS DS (npm run test:e2e)
-    └── shift-lifecycle/         # Повне флоу зміни (ордери трекаються у logs/created-test-orders.json; очистка: npm run cleanup:orders)
+├── api/                         # Backend API контракти (Zod) та OWASP Security (npm run test:api)
+│   ├── ds/                      # До Справи (DS) API — npm run test:api:ds
+│   │   ├── analytics/
+│   │   ├── auth/
+│   │   ├── contractors/
+│   │   ├── security/
+│   │   └── shift-lifecycle/     # Швидкий pure-API життєвий цикл зміни DS
+│   ├── dsb/                     # До Справи Бізнес (DSB) API — npm run test:api:dsb
+│   │   ├── billing/
+│   │   ├── dashboard/
+│   │   └── shift-lifecycle/     # Pure-API життєвий цикл зміни DSB (магазини, ECC)
+│   └── infra/                   # Самотести фреймворку (guardrails, slot-lease) — npm run test:infra
+└── e2e/                         # Крос-системні інтеграційні E2E: HR/CRM API + iOS (npm run test:e2e)
+    ├── ds/                      # До Справи (DS) E2E
+    │   ├── analytics/
+    │   ├── app-rating/
+    │   ├── milestone-push/
+    │   └── shift-lifecycle/     # Повне флоу зміни (очистка: npm run cleanup:orders)
+    └── dsb/                     # До Справи Бізнес (DSB) E2E
 ```
 
 ## Стандарти
