@@ -119,21 +119,32 @@ def run_shell(cmd: str) -> tuple[int, str]:
 
 
 def check_openapi_freshness() -> str:
-    spec_path = Path("docs/api/.cache/ds-openapi.json")
-    if spec_path.exists():
-        age_hours = (time.time() - os.path.getmtime(spec_path)) / 3600.0
-        if age_hours <= openapi_max_age_hours:
-            return f"OpenAPI cache fresh ({age_hours:.1f}h old, limit={openapi_max_age_hours:.0f}h)."
-        reason = f"stale ({age_hours:.1f}h old > {openapi_max_age_hours:.0f}h)"
-    else:
-        reason = "missing"
+    caches = [
+        ("DS", Path("docs/api/.cache/ds-openapi.json")),
+        ("DSB", Path("docs/api/.cache/dsb-openapi.json")),
+    ]
+    stale_reasons: list[str] = []
+    fresh_notes: list[str] = []
+    for label, spec_path in caches:
+        if spec_path.exists():
+            age_hours = (time.time() - os.path.getmtime(spec_path)) / 3600.0
+            if age_hours <= openapi_max_age_hours:
+                fresh_notes.append(f"{label} fresh ({age_hours:.1f}h)")
+            else:
+                stale_reasons.append(f"{label} stale ({age_hours:.1f}h > {openapi_max_age_hours:.0f}h)")
+        else:
+            stale_reasons.append(f"{label} missing")
 
+    if not stale_reasons:
+        return f"OpenAPI caches fresh: {', '.join(fresh_notes)}."
+
+    reason = "; ".join(stale_reasons)
     if not refresh_openapi:
         return f"WARNING: OpenAPI cache {reason} (refresh_openapi=False)."
 
     rc, out = run_shell("npm run api:sync -- --refresh")
     if rc == 0:
-        return f"OpenAPI cache refreshed via `npm run api:sync -- --refresh` (was {reason})."
+        return f"OpenAPI caches refreshed via `npm run api:sync -- --refresh` (was {reason})."
     return f"WARNING: OpenAPI cache {reason} and refresh failed (exit={rc}): {out[-400:]}"
 
 

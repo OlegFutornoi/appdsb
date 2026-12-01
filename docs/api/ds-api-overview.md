@@ -1,9 +1,9 @@
-# Towork / До Справи API Catalog (DEV)
+# Towork / До Справи (DS) API Catalog (DEV)
 
 - **Base URL:** `https://dev.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
 - **Coverage:** 190 paths, 217 operations, 156 schemas
-- **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword>`
+- **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=ds]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
 ## Address (1)

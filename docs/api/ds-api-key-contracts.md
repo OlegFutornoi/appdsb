@@ -1,7 +1,7 @@
-# Towork / До Справи — Key Auth & Cross-System E2E Contracts
+# Towork / До Справи (DS) — Key Auth & Cross-System E2E Contracts
 
 Auto-generated from OpenAPI spec. Fields marked with `*` are required.
-For any other endpoint, run `npm run api:lookup -- <keyword>`.
+For any other endpoint, run `npm run api:lookup -- <keyword> --product=ds`.
 
 ### `POST /v1/users/login/`
 
