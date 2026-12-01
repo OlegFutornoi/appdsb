@@ -181,10 +181,11 @@ if not skip_grounding:
         prompt=(
             "You are a READ-ONLY Pre-Flight Grounding & Hypothesis Critic. DO NOT edit any files.\n"
             "Verify whether the task hypothesis and chosen approach are grounded in REAL, up-to-date facts:\n"
-            "1. For API endpoints/fields: run `npm run api:lookup -- <keyword>` or inspect `docs/api/.cache/ds-openapi.json` "
-            "and `shared/api/{ds,dsb,common}/*`. Never guess field names or status codes.\n"
+            "1. For API endpoints/fields: run `npm run api:lookup -- <keyword> [--product=ds|dsb]` or inspect "
+            "`docs/api/.cache/{ds,dsb}-openapi.json` and `shared/api/{ds,dsb,common}/*`. Never guess field names or status codes.\n"
             "2. For library/framework APIs (Playwright, WDIO, Zod, Appium): verify syntax via `context7` MCP "
-            "(`resolve-library-id` + `query-docs`) if any non-trivial library API is involved.\n"
+            "(`resolve-library-id` + `query-docs`); use `playwright`/`responsively` MCP for live Web DOM/viewport checks "
+            "and `headroom` MCP for large logs/JSON (configured in `.agents/mcp_config.json`).\n"
             "3. For Redmine/GitHub/Sentry/DB references in the task: inspect the live source via the relevant skill or MCP.\n"
             "4. Check `.agents/rules/coding-guardrails.md`, `docs/repo-map.md`, and `docs/adr/ADR-001-data-driven-catalogs.md` "
             "(Rule of Three: 3+ similar entities MUST use a typed Single Source of Truth catalog, never hardcoded inline in specs).\n"
@@ -222,7 +223,8 @@ if not skip_grounding:
 author = agent(
     prompt=(
         "You are an APPDS QA engineer. Follow `.agents/rules/mobile-aqa.md` and "
-        "`.agents/rules/coding-guardrails.md` strictly. Never weaken assertions, never add "
+        "`.agents/rules/coding-guardrails.md` strictly, keeping strict product separation under "
+        "`tests/{api,e2e,mobile,web}/{ds,dsb}/` and `shared/api/{ds,dsb,common}/`. Never weaken assertions, never add "
         "silent UI->API fallbacks, never invent unverified API fields, never write vacuous "
         "empty-loop assertions (always assert rows.length > 0 and at least one non-placeholder "
         "value), never put raw selectors or XPath in Web specs, never hardcode static year "
