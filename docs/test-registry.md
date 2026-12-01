@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 96
-- **By domain:** DS API: 43 | Infra: 7 | DS: 5 | DSB API: 20 | DSB: 1 | CRM Web: 10 | DS E2E: 10
-- **By tag:** `@ds_api`: 45 | `@smoke`: 30 | `@regression`: 87 | `@positive`: 55 | `@mutating`: 60 | `@orders`: 30 | `@negative`: 41 | `@boundary`: 26 | `@security`: 25 | `@auth`: 16 | `@ds_crm_api`: 17 | `@prod_safe`: 36 | `@registration`: 13 | `@ds`: 15 | `@launch`: 6 | `@dsb_crm_api`: 18 | `@profile`: 24 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 10 | `@e2e`: 10
+- **Total tests:** 112
+- **By domain:** DS API: 51 | Infra: 7 | CRM Web: 18 | DS: 5 | DSB API: 20 | DSB: 1 | DS E2E: 10
+- **By tag:** `@ds_api`: 45 | `@smoke`: 36 | `@regression`: 103 | `@positive`: 64 | `@mutating`: 64 | `@orders`: 46 | `@negative`: 48 | `@boundary`: 32 | `@security`: 32 | `@auth`: 22 | `@ds_crm_api`: 25 | `@prod_safe`: 48 | `@registration`: 13 | `@ds_crm`: 8 | `@ds`: 15 | `@launch`: 6 | `@dsb_crm_api`: 18 | `@profile`: 24 | `@dsb_api`: 2 | `@dsb`: 1 | `@dsb_crm`: 10 | `@e2e`: 10
 
 ## DS (5)
 
@@ -24,10 +24,18 @@
 | --- | --- | --- | --- | --- | --- |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:7`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L7) |
 
-## CRM Web (10)
+## CRM Web (18)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
+| `CRM-DEEPLINK-001` | `order-deeplink` | Active order with deeplink renders read-only URL block matching live API with zero runtime errors | `@ds_crm` `@smoke` `@regression` `@prod_safe` `@positive` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:19`](../tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L19) |
+| `CRM-DEEPLINK-002` | `order-deeplink` | Clicking Копіювати copies full untruncated deeplink to clipboard and shows Скопійовано! toast | `@ds_crm` `@smoke` `@regression` `@prod_safe` `@positive` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:50`](../tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L50) |
+| `CRM-DEEPLINK-003` | `order-deeplink` | Freshly activated order without Netpeak export hides deeplink block and shows only order number | `@ds_crm` `@regression` `@mutating` `@positive` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:106`](../tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L106) |
+| `CRM-DEEPLINK-004` | `order-deeplink` | Switching between orders with and without deeplink updates header cleanly with zero stale URL carry-over | `@ds_crm` `@regression` `@mutating` `@positive` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:150`](../tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L150) |
+| `CRM-DEEPLINK-005` | `order-deeplink` | Deeplink block stays non-overflowing across 1440px, 1280px, and 1024px viewports and input rejects keyboard edits | `@ds_crm` `@smoke` `@regression` `@prod_safe` `@positive` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:72`](../tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L72) |
+| `CRM-DEEPLINK-006` | `order-deeplink` | Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow | `@ds_crm` `@regression` `@prod_safe` `@negative` `@boundary` `@security` `@auth` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:14`](../tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L14) |
+| `CRM-DEEPLINK-007` | `order-deeplink` | XSS deeplink payload never executes script and clipboard write failure causes zero uncaught page errors | `@ds_crm` `@regression` `@prod_safe` `@negative` `@boundary` `@security` `@auth` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:67`](../tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L67) |
+| `CRM-DEEPLINK-008` | `order-deeplink` | Unauthenticated visitor on /activeOrders is redirected to /login without exposing order deeplinks | `@ds_crm` `@regression` `@prod_safe` `@negative` `@boundary` `@security` `@auth` `@orders` | normal | [`tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:114`](../tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L114) |
 | `DSBCRM-BILLING-001` | `billing` | Tenant Admin /billing page displays current period, backend payment profile, and snapshot cards with VAT total & status | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:20`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L20) |
 | `DSBCRM-BILLING-002` | `billing` | Date range inputs and search filter snapshot cards on /billing | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:44`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L44) |
 | `DSBCRM-BILLING-003` | `billing` | Clicking Рахунок and Звіт downloads valid Invoice and Report PDFs | `@dsb_crm` `@smoke` `@regression` `@positive` `@prod_safe` `@profile` | normal | [`tests/web/crm/specs/billing/billing.positive.web.spec.ts:72`](../tests/web/crm/specs/billing/billing.positive.web.spec.ts#L72) |

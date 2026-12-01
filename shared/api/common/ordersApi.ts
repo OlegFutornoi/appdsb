@@ -2,11 +2,20 @@ import { getEnv } from '@config/env.js';
 import { buildShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
-import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
+import {
+    HttpClient,
+    maskSensitive,
+    sanitizeUrlForLog,
+    type HttpLogHook,
+    type HttpResponse,
+} from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import {
+    crmOrderDetailSchema,
+    crmOrdersListResponseSchema,
     hrProfileSchema,
     orderEntitySchema,
+    type CrmOrderDetail,
     type HrProfile,
     type OrderEntity,
 } from '@shared/api/common/schemas/order.schema.js';
@@ -33,6 +42,8 @@ export interface CreateVacancyOptions {
     trackOrder?: boolean;
     /** When true, omits explicit addresses so tenant location catalog snapshots ClientAddress. */
     omitAddresses?: boolean;
+    /** Optional extra raw fields merged into POST /v1/orders/external/ payload (e.g., negative mass-assignment tests). */
+    extraPayloadFields?: Record<string, unknown>;
 }
 
 function safeErrorBody(data: unknown): string {
@@ -126,6 +137,7 @@ export class OrdersApi {
                     hourly_rate: hourlyRate,
                 },
             ],
+            ...(options.extraPayloadFields ?? {}),
         };
 
         const headers = await this.hrAuth.getAuthHeader();
@@ -201,6 +213,89 @@ export class OrdersApi {
             throw new Error(`GET /v1/orders/external/${orderId}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(orderEntitySchema, res.data, `GET /v1/orders/external/${orderId}/`);
+    }
+
+    async listCrmOrders(query?: Record<string, string | number | boolean>): Promise<CrmOrderDetail[]> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/orders/order/', { headers, query });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/order/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const parsed = assertSchema(crmOrdersListResponseSchema, res.data, 'GET /v1/orders/order/');
+        return Array.isArray(parsed) ? parsed : parsed.results;
+    }
+
+    async getCrmOrderDetail(orderId: string): Promise<CrmOrderDetail> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.get<unknown>(`/v1/orders/order/${orderId}/`, { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/order/${orderId}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(crmOrderDetailSchema, res.data, `GET /v1/orders/order/${orderId}/`);
+    }
+
+    async patchExternalOrderRaw(
+        orderId: string,
+        body: Record<string, unknown>,
+        actor: 'hr' | 'agent' = 'hr'
+    ): Promise<HttpResponse<unknown>> {
+        const headers = actor === 'agent' ? await this.crmAuth.getAuthHeader() : await this.hrAuth.getAuthHeader();
+        return this.client.patch<unknown>(`/v1/orders/external/${orderId}/`, body, { headers });
+    }
+
+    async probeCrmOrderRaw(
+        endpoint: string,
+        options?: {
+            query?: Record<string, string | number | boolean>;
+            tokenOverride?: string | null;
+        }
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> | undefined;
+        if (options?.tokenOverride === null) {
+            headers = undefined;
+        } else if (typeof options?.tokenOverride === 'string') {
+            headers = { Authorization: `Bearer ${options.tokenOverride}` };
+        } else {
+            headers = await this.crmAuth.getAuthHeader();
+        }
+        return this.client.get<unknown>(endpoint, { headers, query: options?.query });
+    }
+
+    /**
+     * Triggers the Netpeak CSV export endpoint configured via NETPEAK_ORDERS_CSV_URL
+     * and returns the matching row + deeplink column for the given orderId.
+     */
+    async triggerNetpeakExportAndFindOrder(orderId: string): Promise<{
+        csvRowFound: boolean;
+        csvDeeplink: string;
+        totalRows: number;
+    }> {
+        const csvUrl = getEnv().NETPEAK_ORDERS_CSV_URL;
+        if (!csvUrl) {
+            throw new Error(`Missing NETPEAK_ORDERS_CSV_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+        }
+        const safeUrl = sanitizeUrlForLog(csvUrl);
+        const res = await fetch(csvUrl, { signal: AbortSignal.timeout(30_000) });
+        if (!res.ok) {
+            throw new Error(`GET ${safeUrl} failed with HTTP ${res.status}`);
+        }
+        const csvText = await res.text();
+        const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        const headerCols = (lines[0] ?? '').split(',').map((c) => c.trim());
+        const deeplinkIdx = headerCols.indexOf('deeplink');
+        if (deeplinkIdx === -1) {
+            throw new Error(`Netpeak CSV from ${safeUrl} is missing "deeplink" column in header: ${lines[0]}`);
+        }
+        const matchingLine = lines.slice(1).find((line) => line.startsWith(`${orderId},`) || line.includes(orderId));
+        if (!matchingLine) {
+            return { csvRowFound: false, csvDeeplink: '', totalRows: Math.max(0, lines.length - 1) };
+        }
+        const onelinkMatch = matchingLine.match(/https:\/\/[^\s,"']*onelink\.me[^\s,"']*/i);
+        return {
+            csvRowFound: true,
+            csvDeeplink: onelinkMatch ? onelinkMatch[0] : '',
+            totalRows: Math.max(0, lines.length - 1),
+        };
     }
 
     /**

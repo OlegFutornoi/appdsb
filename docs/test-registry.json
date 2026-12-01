@@ -1,30 +1,31 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 96,
+        "totalTests": 112,
         "byDomain": {
-            "DS API": 43,
+            "DS API": 51,
             "Infra": 7,
+            "CRM Web": 18,
             "DS": 5,
             "DSB API": 20,
             "DSB": 1,
-            "CRM Web": 10,
             "DS E2E": 10
         },
         "byTag": {
             "@ds_api": 45,
-            "@smoke": 30,
-            "@regression": 87,
-            "@positive": 55,
-            "@mutating": 60,
-            "@orders": 30,
-            "@negative": 41,
-            "@boundary": 26,
-            "@security": 25,
-            "@auth": 16,
-            "@ds_crm_api": 17,
-            "@prod_safe": 36,
+            "@smoke": 36,
+            "@regression": 103,
+            "@positive": 64,
+            "@mutating": 64,
+            "@orders": 46,
+            "@negative": 48,
+            "@boundary": 32,
+            "@security": 32,
+            "@auth": 22,
+            "@ds_crm_api": 25,
+            "@prod_safe": 48,
             "@registration": 13,
+            "@ds_crm": 8,
             "@ds": 15,
             "@launch": 6,
             "@dsb_crm_api": 18,
@@ -336,6 +337,163 @@
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
             "line": 27
+        },
+        {
+            "id": "API-DEEPLINK-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "GET /v1/orders/order/?status=active returns valid OneLink deeplinks matching order ID and category",
+            "tags": [
+                "@ds_crm_api",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "API-DEEPLINK-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "GET /v1/orders/order/{id}/ matches list deeplink 1:1 for both exported and unexported orders",
+            "tags": [
+                "@ds_crm_api",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
+            "line": 37
+        },
+        {
+            "id": "API-DEEPLINK-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Full E2E lifecycle: new & activated order has empty deeplink before Netpeak export, then generates valid OneLink matching CSV",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
+            "line": 79
+        },
+        {
+            "id": "API-DEEPLINK-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Non-active orders always return string deeplink (never null or undefined)",
+            "tags": [
+                "@ds_crm_api",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
+            "line": 60
+        },
+        {
+            "id": "API-DEEPLINK-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Negative, Mutating Mass Assignment) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Client-injected deeplink via POST/PATCH /v1/orders/external/ is ignored or rejected and never persisted",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@mutating",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
+            "line": 111
+        },
+        {
+            "id": "API-DEEPLINK-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Unauthenticated list, invalid Bearer token, and non-active order detail enforce auth/visibility boundaries",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
+            "line": 21
+        },
+        {
+            "id": "API-DEEPLINK-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Path {id} BVA & injection payloads return clean 400/404 without 500 or stack trace leaks",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
+            "line": 73
+        },
+        {
+            "id": "API-DEEPLINK-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-deeplink",
+            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type",
+            "tags": [
+                "@ds_crm_api",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
+            "line": 87
         },
         {
             "id": "API-INFRA-001",
@@ -982,6 +1140,162 @@
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts",
             "line": 126
+        },
+        {
+            "id": "CRM-DEEPLINK-001",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Active order with deeplink renders read-only URL block matching live API with zero runtime errors",
+            "tags": [
+                "@ds_crm",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "line": 19
+        },
+        {
+            "id": "CRM-DEEPLINK-002",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Clicking Копіювати copies full untruncated deeplink to clipboard and shows Скопійовано! toast",
+            "tags": [
+                "@ds_crm",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "line": 50
+        },
+        {
+            "id": "CRM-DEEPLINK-003",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Positive, Fresh Active Order Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Freshly activated order without Netpeak export hides deeplink block and shows only order number",
+            "tags": [
+                "@ds_crm",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "line": 106
+        },
+        {
+            "id": "CRM-DEEPLINK-004",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Positive, Fresh Active Order Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Switching between orders with and without deeplink updates header cleanly with zero stale URL carry-over",
+            "tags": [
+                "@ds_crm",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "line": 150
+        },
+        {
+            "id": "CRM-DEEPLINK-005",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Deeplink block stays non-overflowing across 1440px, 1280px, and 1024px viewports and input rejects keyboard edits",
+            "tags": [
+                "@ds_crm",
+                "@smoke",
+                "@regression",
+                "@prod_safe",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "line": 72
+        },
+        {
+            "id": "CRM-DEEPLINK-006",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow",
+            "tags": [
+                "@ds_crm",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "line": 14
+        },
+        {
+            "id": "CRM-DEEPLINK-007",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "XSS deeplink payload never executes script and clipboard write failure causes zero uncaught page errors",
+            "tags": [
+                "@ds_crm",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "line": 67
+        },
+        {
+            "id": "CRM-DEEPLINK-008",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-deeplink",
+            "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Unauthenticated visitor on /activeOrders is redirected to /login without exposing order deeplinks",
+            "tags": [
+                "@ds_crm",
+                "@regression",
+                "@prod_safe",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "line": 114
         },
         {
             "id": "DS-AUTH-001",

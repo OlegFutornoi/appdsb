@@ -39,6 +39,101 @@ export const openOrdersResponseSchema = z.union([
     }),
 ]);
 
+export const crmOrderDetailSchema = z.looseObject({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    status: z.string().min(1),
+    form_number: z.string().min(1),
+    category: z
+        .union([z.string().min(1), z.looseObject({ id: z.string().min(1) })])
+        .nullable()
+        .optional(),
+    categories: z.array(z.looseObject({ id: z.string().min(1) })).optional(),
+    is_open: z.boolean().optional(),
+    deeplink: z.string(),
+});
+
+export const crmOrdersListResponseSchema = z.union([
+    z.array(crmOrderDetailSchema),
+    z.looseObject({
+        count: z.number().int().nonnegative().optional(),
+        results: z.array(crmOrderDetailSchema),
+    }),
+]);
+
+export function extractOrderCategoryIds(order: CrmOrderDetail): string[] {
+    const ids = new Set<string>();
+    if (typeof order.category === 'string' && order.category.length > 0) {
+        ids.add(order.category);
+    } else if (order.category && typeof order.category === 'object' && typeof order.category.id === 'string') {
+        ids.add(order.category.id);
+    }
+    for (const cat of order.categories ?? []) {
+        if (cat.id) {
+            ids.add(cat.id);
+        }
+    }
+    return [...ids];
+}
+
+export function assertValidOrderDeeplinkUrl(deeplink: string, orderId: string, categoryIds?: string[]): URL {
+    if (deeplink.trim() !== deeplink) {
+        throw new Error(`Order ${orderId} deeplink has leading/trailing whitespace: "${deeplink}"`);
+    }
+    const parsed = new URL(deeplink);
+    if (parsed.protocol !== 'https:') {
+        throw new Error(`Order ${orderId} deeplink must use https:, got "${parsed.protocol}"`);
+    }
+    if (!parsed.hostname.endsWith('onelink.me')) {
+        throw new Error(`Order ${orderId} deeplink host must end with onelink.me, got "${parsed.hostname}"`);
+    }
+    if (parsed.searchParams.get('deep_link_value') !== orderId) {
+        throw new Error(
+            `Order ${orderId} deeplink deep_link_value="${parsed.searchParams.get('deep_link_value')}" !== "${orderId}"`
+        );
+    }
+    if (parsed.searchParams.get('deep_link_sub1') !== 'order') {
+        throw new Error(
+            `Order ${orderId} deeplink deep_link_sub1="${parsed.searchParams.get('deep_link_sub1')}" !== "order"`
+        );
+    }
+    const sub2 = parsed.searchParams.get('deep_link_sub2');
+    if (categoryIds && categoryIds.length > 0 && (!sub2 || !categoryIds.includes(sub2))) {
+        throw new Error(
+            `Order ${orderId} deeplink deep_link_sub2="${sub2}" not in allowed categories [${categoryIds.join(', ')}]`
+        );
+    }
+    return parsed;
+}
+
+export function requireDefined<T>(value: T | undefined, message: string): T {
+    if (value === undefined) {
+        throw new Error(message);
+    }
+    return value;
+}
+
+export function assertOrderDeeplinkStringOrValidUrl(order: CrmOrderDetail): void {
+    if (typeof order.deeplink !== 'string') {
+        throw new Error(`Order ${order.id} (${order.status}) deeplink must be string, got ${typeof order.deeplink}`);
+    }
+    if (order.deeplink.length > 0) {
+        assertValidOrderDeeplinkUrl(order.deeplink, order.id, extractOrderCategoryIds(order));
+    }
+}
+
+export function assertRawOrderListDeeplinksAreStrings(status: number, rawData: unknown): void {
+    if (status !== 200) return;
+    const raw = rawData as { results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
+    const items = Array.isArray(raw) ? raw : (raw?.results ?? []);
+    for (const item of items.slice(0, 10)) {
+        if (typeof item.deeplink !== 'string') {
+            throw new Error(`Expected deeplink to be string on item ${String(item.id)}, got ${typeof item.deeplink}`);
+        }
+    }
+}
+
 export type OrderEntity = z.infer<typeof orderEntitySchema>;
 export type OrderShiftEntity = z.infer<typeof orderShiftSchema>;
 export type HrProfile = z.infer<typeof hrProfileSchema>;
+export type CrmOrderDetail = z.infer<typeof crmOrderDetailSchema>;

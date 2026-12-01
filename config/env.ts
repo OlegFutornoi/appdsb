@@ -36,6 +36,7 @@ const envSchema = z.object({
     BUSINESS_WEB_URL: z.string().url().optional().or(z.literal('')),
     DJANGO_ADMIN_URL: z.string().url().optional().or(z.literal('')),
     DS_SWAGGER_URL: z.string().url().optional().or(z.literal('')),
+    NETPEAK_ORDERS_CSV_URL: z.string().url().optional().or(z.literal('')),
 
     // Role Credentials
     DJANGO_ADMIN_USER: z.string().optional(),
@@ -379,5 +380,29 @@ export function requireDsbBillingWebEnv(): DsbBillingWebEnv {
     return {
         ...base,
         crmWebUrl: env.DSB_CRM_WEB_URL.replace(/\/+$/, ''),
+    };
+}
+
+export interface DsCrmWebEnv {
+    apiUrl: string;
+    crmWebUrl: string;
+    envName: AppEnv['TEST_ENV'];
+    agentEmail: string;
+    agentPassword: string;
+}
+
+export function requireDsCrmWebEnv(): DsCrmWebEnv {
+    const env = getEnv();
+    if (!env.ADMIN_API_URL || !env.CRM_WEB_URL || !env.CRM_AGENT_EMAIL || !env.CRM_AGENT_PASSWORD) {
+        throw new Error(
+            `Missing DS CRM Web env vars (ADMIN_API_URL, CRM_WEB_URL, CRM_AGENT_EMAIL, CRM_AGENT_PASSWORD) for TEST_ENV=${env.TEST_ENV}`
+        );
+    }
+    return {
+        apiUrl: env.ADMIN_API_URL,
+        crmWebUrl: env.CRM_WEB_URL.replace(/\/+$/, ''),
+        envName: env.TEST_ENV,
+        agentEmail: env.CRM_AGENT_EMAIL,
+        agentPassword: env.CRM_AGENT_PASSWORD,
     };
 }
