@@ -15,6 +15,7 @@ export class ActiveOrdersPage {
     readonly deeplinkRoot: Locator;
     readonly deeplinkDivider: Locator;
     readonly deeplinkField: Locator;
+    readonly deeplinkIcon: Locator;
     readonly deeplinkInput: Locator;
     readonly copyButton: Locator;
     readonly copiedToast: Locator;
@@ -53,8 +54,9 @@ export class ActiveOrdersPage {
         this.deeplinkRoot = page.locator('.order-deeplink');
         this.deeplinkDivider = page.locator('.order-deeplink__divider');
         this.deeplinkField = page.locator('.order-deeplink__field');
+        this.deeplinkIcon = this.deeplinkField.locator('svg').first();
         this.deeplinkInput = page.getByRole('textbox', { name: 'Deeplink' });
-        this.copyButton = page.locator('button.order-deeplink__copy');
+        this.copyButton = this.deeplinkField.getByRole('button', { name: 'Копіювати' });
         this.copiedToast = page.getByText('Скопійовано!', { exact: true });
     }
 
@@ -106,13 +108,11 @@ export class ActiveOrdersPage {
         await expect(this.pageHeading).toBeVisible({ timeout: 15_000 });
         await expect(this.ordersModeRadio).toBeVisible({ timeout: 15_000 });
 
-        const listResponsePromise = this.page
-            .waitForResponse(
-                (res) =>
-                    res.url().includes('/v1/orders/order/') && res.request().method() === 'GET' && res.status() === 200,
-                { timeout: 15_000 }
-            )
-            .catch(() => undefined);
+        const listResponsePromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes('/v1/orders/order/?') && res.request().method() === 'GET' && res.status() === 200,
+            { timeout: 15_000 }
+        );
 
         await this.ordersModeRadio.click();
         await listResponsePromise;
@@ -139,18 +139,41 @@ export class ActiveOrdersPage {
         }
     }
 
-    async selectOrderByName(orderName: string, expectedFormNumber: string): Promise<void> {
+    async selectOrderByName(
+        orderName: string,
+        expectedFormNumber: string,
+        options?: { waitForDetailId?: string }
+    ): Promise<void> {
         const expectedHeader = this.page.getByText(`Order ${expectedFormNumber}`, { exact: true });
-        if (await expectedHeader.isVisible().catch(() => false)) {
+        if (!options?.waitForDetailId && (await expectedHeader.isVisible().catch(() => false))) {
             return;
         }
         await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
         await this.searchInput.fill('');
         await this.searchInput.fill(orderName);
 
-        const card = this.page.getByText(orderName, { exact: false }).first();
+        // Scope search click to the left list pane (exclude the right-hand detail header)
+        const card = this.page
+            .locator('div')
+            .filter({ has: this.searchInput })
+            .last()
+            .locator('..')
+            .getByText(orderName, { exact: false })
+            .first();
         await expect(card).toBeVisible({ timeout: 10_000 });
-        await card.click();
+
+        if (options?.waitForDetailId) {
+            const detailResPromise = this.page.waitForResponse(
+                (res) =>
+                    res.url().includes(`/v1/orders/order/${options.waitForDetailId}/`) &&
+                    res.request().method() === 'GET',
+                { timeout: 15_000 }
+            );
+            await card.click();
+            await detailResPromise;
+        } else {
+            await card.click();
+        }
         await expect(expectedHeader).toBeVisible({ timeout: 15_000 });
     }
 
@@ -158,6 +181,7 @@ export class ActiveOrdersPage {
         await expect(this.deeplinkRoot).toBeVisible({ timeout: 10_000 });
         await expect(this.deeplinkDivider).toBeVisible();
         await expect(this.deeplinkField).toBeVisible();
+        await expect(this.deeplinkIcon).toBeVisible();
         await expect(this.deeplinkInput).toBeVisible();
         await expect(this.deeplinkInput).toHaveAttribute('readonly', '');
         await expect(this.deeplinkInput).toHaveAttribute('title', expectedUrl);
@@ -178,6 +202,13 @@ export class ActiveOrdersPage {
 
     async copyDeeplinkAndVerifyClipboard(expectedUrl: string): Promise<void> {
         await expect(this.copyButton).toBeVisible({ timeout: 10_000 });
+        // Clear clipboard first so stale clipboard contents can never cause a false positive
+        await this.page.evaluate(() => {
+            const nav = (
+                globalThis as unknown as { navigator: { clipboard: { writeText: (t: string) => Promise<void> } } }
+            ).navigator;
+            return nav.clipboard.writeText('');
+        });
         await this.copyButton.click();
         await expect(this.copiedToast).toBeVisible({ timeout: 5_000 });
         const clipboardValue = await this.page.evaluate(() => {
@@ -196,20 +227,54 @@ export class ActiveOrdersPage {
     }
 
     async assertNoHorizontalOverflow(): Promise<void> {
-        const metrics = await this.page.evaluate(() => {
-            const g = globalThis as unknown as {
-                document: { documentElement: { scrollWidth: number } };
-                innerWidth: number;
-            };
-            return {
-                docScrollWidth: g.document.documentElement.scrollWidth,
-                windowInnerWidth: g.innerWidth,
-            };
-        });
-        expect(
-            metrics.docScrollWidth,
-            `Page overflows horizontally: scrollWidth=${metrics.docScrollWidth} > innerWidth=${metrics.windowInnerWidth}`
-        ).toBeLessThanOrEqual(metrics.windowInnerWidth + 2);
+        await expect
+            .poll(
+                async () => {
+                    const metrics = await this.page.evaluate(() => {
+                        const g = globalThis as unknown as {
+                            document: {
+                                documentElement: { scrollWidth: number };
+                                querySelector: (s: string) => {
+                                    getBoundingClientRect: () => {
+                                        left: number;
+                                        right: number;
+                                        width: number;
+                                    };
+                                } | null;
+                            };
+                            getComputedStyle: (el: unknown) => {
+                                overflow?: string;
+                                textOverflow?: string;
+                            };
+                            innerWidth: number;
+                        };
+                        const inputEl = g.document.querySelector('.order-deeplink__url');
+                        const btnEl = g.document.querySelector('.order-deeplink__copy');
+                        const inputBox = inputEl?.getBoundingClientRect();
+                        const btnBox = btnEl?.getBoundingClientRect();
+                        const inputStyle = inputEl ? g.getComputedStyle(inputEl) : null;
+                        return {
+                            pageFits: g.document.documentElement.scrollWidth <= g.innerWidth + 2,
+                            nonOverlapping:
+                                Boolean(inputBox && btnBox) && (inputBox?.right ?? 0) <= (btnBox?.left ?? 0) + 1,
+                            copyInsideViewport: Boolean(btnBox) && (btnBox?.right ?? 0) <= g.innerWidth + 1,
+                            inputTruncates:
+                                inputStyle?.textOverflow === 'ellipsis' || inputStyle?.overflow === 'hidden',
+                        };
+                    });
+                    return (
+                        metrics.pageFits &&
+                        metrics.nonOverlapping &&
+                        metrics.copyInsideViewport &&
+                        metrics.inputTruncates
+                    );
+                },
+                {
+                    timeout: 5_000,
+                    message: 'Deeplink header must fit viewport, avoid input/button overlap, and clip overflowing URL',
+                }
+            )
+            .toBe(true);
     }
 
     async assertDeeplinkBoundaryResult(

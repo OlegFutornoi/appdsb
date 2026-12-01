@@ -58,6 +58,7 @@ export const DEEPLINK_MASS_ASSIGNMENT_PAYLOADS: readonly DeeplinkMassAssignmentC
 
 export const DEEPLINK_FE_BOUNDARY_CASES: readonly DeeplinkFeBoundaryCase[] = [
     { label: 'empty string', deeplink: '', expectVisible: false },
+    { label: 'whitespace-only string', deeplink: '   ', expectVisible: false },
     { label: 'null value', deeplink: null, expectVisible: false },
     { label: 'missing key (undefined)', deeplink: undefined, expectVisible: false },
     {

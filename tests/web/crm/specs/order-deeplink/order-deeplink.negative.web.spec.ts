@@ -49,7 +49,9 @@ test.describe(
                 for (const bva of DEEPLINK_FE_BOUNDARY_CASES) {
                     currentMockDeeplink = bva.deeplink;
                     await activeOrdersPage.selectOrderByName(pivotOrder.name, pivotOrder.form_number);
-                    await activeOrdersPage.selectOrderByName(targetOrder.name, targetOrder.form_number);
+                    await activeOrdersPage.selectOrderByName(targetOrder.name, targetOrder.form_number, {
+                        waitForDetailId: targetOrder.id,
+                    });
                     await activeOrdersPage.assertDeeplinkBoundaryResult(
                         bva.expectVisible,
                         targetOrder.form_number,
@@ -58,7 +60,7 @@ test.describe(
                 }
 
                 activeOrdersPage.assertZeroRuntimeErrors();
-                expect(DEEPLINK_FE_BOUNDARY_CASES.length).toBeGreaterThanOrEqual(5);
+                expect(DEEPLINK_FE_BOUNDARY_CASES.length).toBeGreaterThanOrEqual(6);
             } finally {
                 activeOrdersPage.stopRuntimeGuard();
             }
@@ -107,6 +109,7 @@ test.describe(
                 });
             });
             await activeOrdersPage.copyButton.click();
+            await expect(activeOrdersPage.copiedToast).toBeHidden({ timeout: 2_000 });
             await expect(activeOrdersPage.copyButton).toBeVisible();
             expect(pageErrors, `Uncaught page errors after clipboard rejection: ${pageErrors.join(' | ')}`).toEqual([]);
         });

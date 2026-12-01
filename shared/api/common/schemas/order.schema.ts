@@ -98,7 +98,11 @@ export function assertValidOrderDeeplinkUrl(deeplink: string, orderId: string, c
         );
     }
     const sub2 = parsed.searchParams.get('deep_link_sub2');
-    if (categoryIds && categoryIds.length > 0 && (!sub2 || !categoryIds.includes(sub2))) {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!sub2 || !uuidRe.test(sub2)) {
+        throw new Error(`Order ${orderId} deeplink deep_link_sub2 must be a valid UUID, got "${sub2}"`);
+    }
+    if (categoryIds && categoryIds.length > 0 && !categoryIds.includes(sub2)) {
         throw new Error(
             `Order ${orderId} deeplink deep_link_sub2="${sub2}" not in allowed categories [${categoryIds.join(', ')}]`
         );
@@ -116,6 +120,9 @@ export function requireDefined<T>(value: T | undefined, message: string): T {
 export function assertOrderDeeplinkStringOrValidUrl(order: CrmOrderDetail): void {
     if (typeof order.deeplink !== 'string') {
         throw new Error(`Order ${order.id} (${order.status}) deeplink must be string, got ${typeof order.deeplink}`);
+    }
+    if (order.status === 'moderation' && order.deeplink !== '') {
+        throw new Error(`Moderation order ${order.id} must have empty deeplink, got "${order.deeplink}"`);
     }
     if (order.deeplink.length > 0) {
         assertValidOrderDeeplinkUrl(order.deeplink, order.id, extractOrderCategoryIds(order));

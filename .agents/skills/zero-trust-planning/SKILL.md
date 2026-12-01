@@ -17,8 +17,8 @@ Before doing heavy ceremony, classify the task into one of two tracks:
 
 | Mode | When to Use | Required Depth |
 | :--- | :--- | :--- |
-| **`LITE`** | 1–2 files, isolated bug fix, single spec update, clear contract | Grounding check + short plan (`Goals`, `Non-Goals`, `Verified Facts`, 3–5 `- [ ]` tasks) + `verify-plan.mjs` |
-| **`FULL`** | New feature, Redmine issue, API + Web/Mobile, cross-system E2E, 3+ files, or ambiguous requirements | All 5 phases below + independent adversarial plan check before execution |
+| **`LITE`** | User prompt starts with **`feat`**, OR 1–2 files, isolated bug fix, single spec update, clear contract | Grounding check + short plan (`Goals`, `Non-Goals`, `Verified Facts`, 3–5 `- [ ]` tasks) + `verify-plan.mjs` + direct execution & `npm run verify` |
+| **`FULL`** | User prompt starts with **`task`** (100% mandatory!), OR new feature, Redmine issue, API + Web/Mobile, cross-system E2E, 3+ files, or ambiguous requirements | All 5 phases below + mandatory `run_workflow` via `scripts/qa-orchestrator.py` (Phase 0 -> Author -> Code Gate -> Independent Adversarial `qa-reviewer`) |
 
 ---
 

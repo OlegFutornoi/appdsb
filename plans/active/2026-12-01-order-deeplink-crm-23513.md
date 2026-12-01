@@ -22,8 +22,7 @@
 ### Non-Goals (Out of Scope)
 
 - Mobile iOS deferred deeplink navigation (installing/opening `com.towork` via OneLink URL) — removed from `#23513` final scope in Journal `#124792` and requires physical iPhone + AppsFlyer attribution setup.
-- Production Netpeak CSV export (`orders.csv?token=<REDACTED>`) — strictly excluded from automated tests to protect `prod` and avoid committing secrets.
-- Triggering or modifying the server-side Netpeak cron/export job (no public API trigger exists on `dev`; newly created orders verify the pre-export `deeplink === ""` contract, while existing exported active orders on `dev` verify the populated OneLink contract).
+- Production Netpeak CSV export (`orders.csv?token=<REDACTED>`) — strictly blocked on `prod` (`triggerNetpeakExportAndFindOrder()` throws on `TEST_ENV=prod`; dev-only URL lives exclusively in gitignored `.env.dev`).
 - Adding `deeplink` to HR/Business portal (`BUSINESS_WEB_URL`) or `GET /v1/orders/external/{id}/` (`OrderHR`), which are outside `#23513` CRM Agent scope.
 
 ---
@@ -187,6 +186,7 @@
 
 ## Findings & Discovered Weak Spots
 
+- **Real FE BVA defect caught by `qa-reviewer` + `CRM-DEEPLINK-006`:** When API returns whitespace-only `deeplink: "   "`, CRM FE renders the `.order-deeplink__field` box + `Копіювати` button with a blank input (`Boolean(order.deeplink)` instead of `Boolean(order.deeplink?.trim())`).
 - **Live `dev` OpenAPI bug:** `OrderWithAssigned.properties.deeplink` has `"minLength": 1` in Swagger, contradicting both its own description (_"empty string until then"_) and live `dev` responses (`deeplink: ""`). Report to BE dev.
 - **Requirement vs Implementation nuance (Journal `#125079`):** Title says _"Генерувати діплінк на ордер при його створенні"_, but BE generates `deeplink` lazily on first Netpeak export of an active order. Confirmed live on `dev` (4 of 26 active orders have `deeplink: ""`, 22 have OneLink URLs).
 - **Tab 0 (`Відгуки` / `apply-requests`) gap:** `GET /v1/orders/apply-requests/` does not return `deeplink` in the nested `order` object; only Tab 1 (`Замовлення` / `GET /v1/orders/order/`) exposes it.

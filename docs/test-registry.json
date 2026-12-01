@@ -16,14 +16,14 @@
             "@smoke": 36,
             "@regression": 103,
             "@positive": 64,
-            "@mutating": 64,
+            "@mutating": 66,
             "@orders": 46,
             "@negative": 48,
-            "@boundary": 32,
-            "@security": 32,
-            "@auth": 22,
+            "@boundary": 30,
+            "@security": 31,
+            "@auth": 19,
             "@ds_crm_api": 25,
-            "@prod_safe": 48,
+            "@prod_safe": 46,
             "@registration": 13,
             "@ds_crm": 8,
             "@ds": 15,
@@ -418,8 +418,8 @@
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-deeplink",
-            "suite": "DS Order Deeplink API (Negative, Mutating Mass Assignment) — https://redmine.eco-n-tech.co.uk/issues/23513",
-            "title": "Client-injected deeplink via POST/PATCH /v1/orders/external/ is ignored or rejected and never persisted",
+            "suite": "DS Order Deeplink API (Negative, Mutating Security, Fuzz & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Client-injected deeplink via POST/PATCH /v1/orders/external/ (HR & Agent) is ignored or rejected and never persisted",
             "tags": [
                 "@ds_crm_api",
                 "@regression",
@@ -430,56 +430,52 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 111
+            "line": 45
         },
         {
             "id": "API-DEEPLINK-006",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-deeplink",
-            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
-            "title": "Unauthenticated list, invalid Bearer token, and non-active order detail enforce auth/visibility boundaries",
+            "suite": "DS Order Deeplink API (Negative, Mutating Security, Fuzz & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Unauthenticated list, invalid Bearer token, and Contractor JWT enforce auth & RBAC boundaries",
             "tags": [
                 "@ds_crm_api",
                 "@regression",
-                "@prod_safe",
+                "@mutating",
                 "@negative",
-                "@boundary",
                 "@security",
-                "@auth",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 21
+            "line": 97
         },
         {
             "id": "API-DEEPLINK-007",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-deeplink",
-            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
-            "title": "Path {id} BVA & injection payloads return clean 400/404 without 500 or stack trace leaks",
+            "suite": "DS Order Deeplink API (Negative, Mutating Security, Fuzz & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "title": "Path {id} BVA & SQLi/path-traversal payloads return clean 400/404 without 500 or stack trace leaks",
             "tags": [
                 "@ds_crm_api",
                 "@regression",
-                "@prod_safe",
+                "@mutating",
                 "@negative",
-                "@boundary",
                 "@security",
-                "@auth",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 73
+            "line": 149
         },
         {
             "id": "API-DEEPLINK-008",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-deeplink",
-            "suite": "DS Order Deeplink API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
+            "suite": "DS Order Deeplink API (Negative, Read-Only Query BVA) — https://redmine.eco-n-tech.co.uk/issues/23513",
             "title": "Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type",
             "tags": [
                 "@ds_crm_api",
@@ -487,13 +483,11 @@
                 "@prod_safe",
                 "@negative",
                 "@boundary",
-                "@security",
-                "@auth",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 87
+            "line": 21
         },
         {
             "id": "API-INFRA-001",
@@ -1195,7 +1189,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 106
+            "line": 112
         },
         {
             "id": "CRM-DEEPLINK-004",
@@ -1213,7 +1207,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 150
+            "line": 156
         },
         {
             "id": "CRM-DEEPLINK-005",
@@ -1274,7 +1268,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
-            "line": 67
+            "line": 69
         },
         {
             "id": "CRM-DEEPLINK-008",
@@ -1295,7 +1289,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
-            "line": 114
+            "line": 117
         },
         {
             "id": "DS-AUTH-001",

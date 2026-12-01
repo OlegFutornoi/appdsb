@@ -50,6 +50,52 @@ function safeErrorBody(data: unknown): string {
     return JSON.stringify(maskSensitive(data)).slice(0, 500);
 }
 
+/** Minimal RFC 4180 CSV parser supporting quoted fields, escaped quotes, and embedded newlines. */
+function parseCsvRows(csvText: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let field = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        if (inQuotes) {
+            if (ch === '"' && csvText[i + 1] === '"') {
+                field += '"';
+                i++;
+            } else if (ch === '"') {
+                inQuotes = false;
+            } else {
+                field += ch;
+            }
+        } else if (ch === '"') {
+            inQuotes = true;
+        } else if (ch === ',') {
+            row.push(field);
+            field = '';
+        } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && csvText[i + 1] === '\n') {
+                i++;
+            }
+            row.push(field);
+            field = '';
+            if (row.some((c) => c.trim().length > 0)) {
+                rows.push(row);
+            }
+            row = [];
+        } else {
+            field += ch;
+        }
+    }
+    if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        if (row.some((c) => c.trim().length > 0)) {
+            rows.push(row);
+        }
+    }
+    return rows;
+}
+
 export class OrdersApi {
     private readonly client: HttpClient;
     private readonly hrAuth: AuthManager;
@@ -263,38 +309,57 @@ export class OrdersApi {
 
     /**
      * Triggers the Netpeak CSV export endpoint configured via NETPEAK_ORDERS_CSV_URL
-     * and returns the matching row + deeplink column for the given orderId.
+     * and returns the matching row + deeplink column parsed strictly by header index.
+     * Blocked on prod because triggering the feed mutates unexported active orders.
      */
     async triggerNetpeakExportAndFindOrder(orderId: string): Promise<{
         csvRowFound: boolean;
         csvDeeplink: string;
         totalRows: number;
     }> {
-        const csvUrl = getEnv().NETPEAK_ORDERS_CSV_URL;
+        const env = getEnv();
+        if (env.TEST_ENV === 'prod') {
+            throw new Error('Blocked: triggerNetpeakExportAndFindOrder() is not allowed on TEST_ENV=prod');
+        }
+        const csvUrl = env.NETPEAK_ORDERS_CSV_URL;
         if (!csvUrl) {
-            throw new Error(`Missing NETPEAK_ORDERS_CSV_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+            throw new Error(`Missing NETPEAK_ORDERS_CSV_URL for TEST_ENV=${env.TEST_ENV}`);
         }
         const safeUrl = sanitizeUrlForLog(csvUrl);
-        const res = await fetch(csvUrl, { signal: AbortSignal.timeout(30_000) });
+        let res: Response;
+        try {
+            res = await fetch(csvUrl, { signal: AbortSignal.timeout(30_000) });
+        } catch (err) {
+            const rawMsg = err instanceof Error ? err.message : String(err);
+            const sanitizedMsg = rawMsg.replace(/token=[^&\s]+/gi, 'token=***');
+            // eslint-disable-next-line preserve-caught-error -- intentionally omit raw cause to avoid leaking query tokens
+            throw new Error(`GET ${safeUrl} network error: ${sanitizedMsg}`);
+        }
         if (!res.ok) {
             throw new Error(`GET ${safeUrl} failed with HTTP ${res.status}`);
         }
         const csvText = await res.text();
-        const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        const headerCols = (lines[0] ?? '').split(',').map((c) => c.trim());
+        const rows = parseCsvRows(csvText);
+        if (rows.length === 0) {
+            throw new Error(`Netpeak CSV from ${safeUrl} is empty`);
+        }
+        const headerCols = rows[0].map((c) => c.trim());
+        const orderIdIdx = headerCols.indexOf('order_id');
         const deeplinkIdx = headerCols.indexOf('deeplink');
-        if (deeplinkIdx === -1) {
-            throw new Error(`Netpeak CSV from ${safeUrl} is missing "deeplink" column in header: ${lines[0]}`);
+        if (orderIdIdx === -1 || deeplinkIdx === -1) {
+            throw new Error(
+                `Netpeak CSV from ${safeUrl} is missing required columns (order_id, deeplink): ${headerCols.join(',')}`
+            );
         }
-        const matchingLine = lines.slice(1).find((line) => line.startsWith(`${orderId},`) || line.includes(orderId));
-        if (!matchingLine) {
-            return { csvRowFound: false, csvDeeplink: '', totalRows: Math.max(0, lines.length - 1) };
+        const dataRows = rows.slice(1);
+        const matchingRow = dataRows.find((cols) => (cols[orderIdIdx] ?? '').trim() === orderId);
+        if (!matchingRow) {
+            return { csvRowFound: false, csvDeeplink: '', totalRows: dataRows.length };
         }
-        const onelinkMatch = matchingLine.match(/https:\/\/[^\s,"']*onelink\.me[^\s,"']*/i);
         return {
             csvRowFound: true,
-            csvDeeplink: onelinkMatch ? onelinkMatch[0] : '',
-            totalRows: Math.max(0, lines.length - 1),
+            csvDeeplink: (matchingRow[deeplinkIdx] ?? '').trim(),
+            totalRows: dataRows.length,
         };
     }
 

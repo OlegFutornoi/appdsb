@@ -81,18 +81,24 @@ test.describe(
             );
 
             const activeOrdersPage = new ActiveOrdersPage(page, env.crmWebUrl);
-            await activeOrdersPage.loginAs(env.agentEmail, env.agentPassword);
-            await activeOrdersPage.gotoActiveOrdersTab();
-            await activeOrdersPage.selectOrderByName(orderWithLink.name, orderWithLink.form_number);
+            activeOrdersPage.startRuntimeGuard();
+            try {
+                await activeOrdersPage.loginAs(env.agentEmail, env.agentPassword);
+                await activeOrdersPage.gotoActiveOrdersTab();
+                await activeOrdersPage.selectOrderByName(orderWithLink.name, orderWithLink.form_number);
 
-            for (const width of [1440, 1280, 1024]) {
-                await page.setViewportSize({ width, height: 900 });
-                await activeOrdersPage.assertDeeplinkVisible(orderWithLink.deeplink);
-                await activeOrdersPage.assertNoHorizontalOverflow();
+                for (const width of [1440, 1280, 1024]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    await activeOrdersPage.assertDeeplinkVisible(orderWithLink.deeplink);
+                    await activeOrdersPage.assertNoHorizontalOverflow();
+                }
+
+                await activeOrdersPage.assertReadonlyInputCannotBeEdited(orderWithLink.deeplink);
+                activeOrdersPage.assertZeroRuntimeErrors();
+                expect(page.url()).toContain('/activeOrders');
+            } finally {
+                activeOrdersPage.stopRuntimeGuard();
             }
-
-            await activeOrdersPage.assertReadonlyInputCannotBeEdited(orderWithLink.deeplink);
-            expect(page.url()).toContain('/activeOrders');
         });
     }
 );

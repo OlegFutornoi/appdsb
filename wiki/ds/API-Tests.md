@@ -115,10 +115,10 @@
     - `[API-DEEPLINK-003]` (`@mutating`) Full E2E lifecycle: creates a fresh order (`moderation` → `""`), activates it (`active` before export → `""`), triggers `NETPEAK_ORDERS_CSV_URL`, verifies the order appears in CSV with a OneLink `deeplink`, asserts 1:1 parity on `GET /v1/orders/order/{id}/`, and cleans up via `CleanupRegistry`.
     - `[API-DEEPLINK-004]` Verifies non-active orders always return `typeof deeplink === "string"` (never `null`/`undefined`).
 - **`order-deeplink.negative.api.spec.ts`**
-    - `[API-DEEPLINK-005]` (`@mutating`) Verifies `deeplink` is `readOnly` — client-supplied phishing/XSS/oversized payloads in `POST`/`PATCH /v1/orders/external/` are never persisted.
-    - `[API-DEEPLINK-006]` Verifies unauthenticated, invalid Bearer token, and Contractor JWT requests cannot read CRM order `deeplink`.
-    - `[API-DEEPLINK-007]` Path `{id}` BVA & injection matrix (non-UUID, `0`, `-1`, non-existent UUID, 256-char ID, SQLi, path traversal) returns clean `400`/`404` without `500` or server info leaks.
-    - `[API-DEEPLINK-008]` Query parameter BVA (`limit=0/-1/10000`, `offset=-1`, invalid `status`/`is_open`) returns clean `200`/`400` without `500`.
+    - `[API-DEEPLINK-005]` (`@mutating`) Verifies `deeplink` is `readOnly` — client-supplied phishing/XSS/oversized payloads in `POST`/`PATCH /v1/orders/external/` (both HR and Agent actors) are never persisted.
+    - `[API-DEEPLINK-006]` (`@mutating`) Verifies unauthenticated list (`401`), invalid Bearer token (`401`), and Contractor JWT (`403`/`404`) auth & RBAC boundaries.
+    - `[API-DEEPLINK-007]` (`@mutating`) Path `{id}` BVA & SQLi/path-traversal matrix (non-UUID, `0`, `-1`, non-existent UUID, 256-char ID, SQLi, path traversal) returns clean `400`/`404` without `500` or server info leaks.
+    - `[API-DEEPLINK-008]` (`@prod_safe`) Query parameter BVA (`limit=0/-1/10000`, `offset=-1`, invalid `status`/`is_open`) returns clean `200`/`400` without `500`.
 
 ---
 

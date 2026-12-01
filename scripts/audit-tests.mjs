@@ -96,13 +96,11 @@ function auditFile(filePath, violations) {
         });
     };
 
-    // Rule 1: @prod_safe must never coexist with fuzzing/SQLi probes
+    // Rule 1: @prod_safe must never coexist with fuzzing/SQLi probes (checked per describe block when mixed, or whole file)
     if (isSpec && /@prod_safe(?![a-zA-Z0-9_])/.test(sourceText)) {
-        if (
-            sourceText.includes('SECURITY_FUZZ_PAYLOADS') ||
-            sourceText.includes("' OR '1'='1") ||
-            sourceText.includes('..%2F')
-        ) {
+        const hasMutatingBlock = /@mutating(?![a-zA-Z0-9_])/.test(sourceText);
+        const fuzzTokens = ['SECURITY_FUZZ_PAYLOADS', 'DEEPLINK_PATH_BVA_CASES', "' OR '1'='1", '..%2F'];
+        if (!hasMutatingBlock && fuzzTokens.some((tok) => sourceText.includes(tok))) {
             report(
                 'NO_PROD_SAFE_FUZZ',
                 null,

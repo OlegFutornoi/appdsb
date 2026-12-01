@@ -52,14 +52,25 @@ task = args.get("task", "").strip()
 if not task:
     raise ValueError("Missing required Args['task'] describing the QA change to implement and verify.")
 
+# Auto-detect mode from prompt prefix: "feat ..." -> lite, "task ..." (or default) -> full
+raw_mode = str(args.get("mode", "")).strip().lower()
+if raw_mode in ("full", "lite"):
+    mode = raw_mode
+elif task.lower().startswith("feat ") or task.lower().startswith("feat:"):
+    mode = "lite"
+else:
+    mode = "full"
+
 author_type = args.get("author", "admin-api-qa")
-max_rounds = int(args.get("max_rounds", 3))
+max_rounds = int(args.get("max_rounds", 1 if mode == "lite" else 3))
 extra_test_cmd = args.get("extra_test_cmd", "").strip()
-refresh_openapi = bool(args.get("refresh_openapi", True))
+refresh_openapi = bool(args.get("refresh_openapi", mode == "full"))
 openapi_max_age_hours = float(args.get("openapi_max_age_hours", 24))
 use_perplexity = bool(args.get("use_perplexity", False))
 perplexity_topic = args.get("perplexity_topic", "").strip()
-skip_grounding = bool(args.get("skip_grounding", False))
+skip_grounding = bool(args.get("skip_grounding", mode == "lite"))
+skip_review = bool(args.get("skip_review", mode == "lite"))
+log(f"Orchestrator mode={mode.upper()} (skip_grounding={skip_grounding}, skip_review={skip_review}, max_rounds={max_rounds})")
 
 GROUNDING_SCHEMA = {
     "type": "object",
@@ -236,6 +247,19 @@ for round_num in range(1, max_rounds + 1):
         feedback = f"DETERMINISTIC CODE GATE FAILED (exit={rc}):\n{gate_output}"
         continue
     log("Code Gate PASSED (verify + audit:tests + verify-diff + test:infra).")
+
+    if skip_review:
+        log("LITE mode: skipping adversarial qa-reviewer after passing deterministic Code Gate.")
+        final_result = {
+            "status": "PASSED",
+            "mode": mode,
+            "rounds": round_num,
+            "openapi_status": openapi_status,
+            "author_summary": author_out["summary"],
+            "changed_files": author_out["changed_files"],
+            "reviewer_notes": "Skipped in LITE (feat) mode after passing Code Gate.",
+        }
+        break
 
     phase(f"Round {round_num}/{max_rounds} — Adversarial Independent Review")
     diff_snapshot = get_workspace_diff()
