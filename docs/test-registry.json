@@ -1,25 +1,25 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 86,
+        "totalTests": 96,
         "byDomain": {
-            "API": 60,
+            "API": 70,
             "DS": 5,
             "DSB": 1,
             "CRM Web": 10,
             "E2E": 10
         },
         "byTag": {
-            "@ds_api": 35,
+            "@ds_api": 45,
             "@smoke": 30,
-            "@regression": 77,
-            "@positive": 48,
-            "@mutating": 50,
-            "@orders": 23,
-            "@negative": 38,
-            "@boundary": 23,
-            "@security": 22,
-            "@auth": 13,
+            "@regression": 87,
+            "@positive": 55,
+            "@mutating": 60,
+            "@orders": 30,
+            "@negative": 41,
+            "@boundary": 26,
+            "@security": 25,
+            "@auth": 16,
             "@ds_crm_api": 17,
             "@prod_safe": 36,
             "@registration": 13,
@@ -39,8 +39,8 @@
             "domain": "API",
             "runner": "playwright-api",
             "feature": "analytics",
-            "suite": "DS Mobile Analytics Sessions API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23500",
-            "title": "Accepts valid batch across onboarding, search, search_action, jdp, jdp_action, and tab action tables",
+            "suite": "DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts valid 7-table batch (install_session, onboarding, search, search_action, jdp, jdp_action, session_action) with optional headers",
             "tags": [
                 "@ds_api",
                 "@smoke",
@@ -51,15 +51,15 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 33
+            "line": 65
         },
         {
             "id": "API-ANALYTICS-002",
             "domain": "API",
             "runner": "playwright-api",
             "feature": "analytics",
-            "suite": "DS Mobile Analytics Sessions API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23500",
-            "title": "Preserves same-second distinct event_id events, deduplicates retries, and rejects only invalid items in mixed batch",
+            "suite": "DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Preserves same-second distinct event_id events (incl. null data & multi-shift apply_success), deduplicates cross-request retries, and rejects only invalid items in mixed batch",
             "tags": [
                 "@ds_api",
                 "@smoke",
@@ -70,15 +70,15 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 119
+            "line": 169
         },
         {
             "id": "API-ANALYTICS-003",
             "domain": "API",
             "runner": "playwright-api",
             "feature": "analytics",
-            "suite": "DS Mobile Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23500",
-            "title": "Rejects missing/invalid X-Install-ID, rejects >50 batch overflow, and handles expired JWT without 5xx leaks",
+            "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Rejects missing/invalid X-Install-ID, rejects >50 batch overflow, and accepts expired JWT without 5xx leaks",
             "tags": [
                 "@ds_api",
                 "@regression",
@@ -91,6 +91,192 @@
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
             "line": 29
+        },
+        {
+            "id": "API-ANALYTICS-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Handles install_session lifecycle (start, end upsert, second end update, late recovery, source/UTM variants) and updates analytics_user_installs.last_version",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 289
+        },
+        {
+            "id": "API-ANALYTICS-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts all 20 session_onboarding steps (Show + Finish + data.value) across Onboarding, Serp, Map, JDP and deduplicates retries",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 375
+        },
+        {
+            "id": "API-ANALYTICS-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts full session_search, all 8 session_search_action types, session_jdp (incl. bit 16 direct open), and all 10 session_jdp_action types",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 427
+        },
+        {
+            "id": "API-ANALYTICS-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts all 4 session_action bottom tab types and deduplicates retries by action_id PK",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 542
+        },
+        {
+            "id": "API-ANALYTICS-008",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Full Contract Regression) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Accepts exact maximum batch size boundary of 50 events in a single request",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
+            "line": 567
+        },
+        {
+            "id": "API-ANALYTICS-009",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Shift Apply & Lifecycle Hooks (Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Multi-shift apply with jdp_id returns detail + per-shift apply_id pairs, accepts same-second action_type=8 events, and updates last_version via X-App-Version",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-apply-analytics.positive.api.spec.ts",
+            "line": 38
+        },
+        {
+            "id": "API-ANALYTICS-010",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Shift Apply & Lifecycle Hooks (Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Backward-compatible apply without jdp_id succeeds, and order deactivation triggers session_apply_status hooks cleanly",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-apply-analytics.positive.api.spec.ts",
+            "line": 163
+        },
+        {
+            "id": "API-ANALYTICS-012",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Rejects duplicate event_id within the same batch and rejects BE-only/unknown tables per-item while preserving valid sibling events",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "line": 94
+        },
+        {
+            "id": "API-ANALYTICS-013",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Rejects empty/malformed envelope and invalid field enums/ranges/UUIDs/dates (one fault per event)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "line": 191
+        },
+        {
+            "id": "API-ANALYTICS-014",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500",
+            "title": "Enforces 30 req/min per-install rate limit (429) without blocking a distinct X-Install-ID",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@mutating",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
+            "line": 347
         },
         {
             "id": "API-AUTH-001",

@@ -12,6 +12,7 @@ export interface AnalyticsSessionHeaders {
     sessionId: string;
     appVersion?: string;
     osType?: 'ios' | 'android';
+    appsFlyerId?: string;
     token?: string;
 }
 
@@ -22,6 +23,9 @@ function toHttpHeaders(h: AnalyticsSessionHeaders): Record<string, string> {
         'X-App-Version': h.appVersion ?? '1.7.8',
         'X-OS-Type': h.osType ?? 'ios',
     };
+    if (h.appsFlyerId) {
+        headers['X-AppsFlyer-ID'] = h.appsFlyerId;
+    }
     if (h.token) {
         headers.Authorization = `Bearer ${h.token}`;
     }

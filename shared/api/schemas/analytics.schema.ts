@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const isoDateTimeSchema = z.string().min(10);
+const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
 export const sessionOnboardingEventSchema = z.looseObject({
     table: z.literal('session_onboarding'),
@@ -85,6 +85,9 @@ export const installSessionEventSchema = z.looseObject({
     end_date: isoDateTimeSchema.nullable().optional(),
     flags: z.number().int().nonnegative(),
     source: z.string().nullable().optional(),
+    utm_source: z.string().nullable().optional(),
+    utm_medium: z.string().nullable().optional(),
+    utm_campaign: z.string().nullable().optional(),
     data: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
@@ -100,13 +103,14 @@ export const analyticsEventSchema = z.discriminatedUnion('table', [
 
 export const analyticsRejectedItemSchema = z
     .looseObject({
-        index: z.number().int().nonnegative().optional(),
+        index: z.number().int().nonnegative(),
+        errors: z.record(z.string(), z.unknown()).optional(),
         reason: z.string().optional(),
         error: z.string().optional(),
         detail: z.string().optional(),
     })
-    .refine((r) => r.index !== undefined || Boolean(r.reason || r.error || r.detail), {
-        message: 'Rejected analytics item must include index or reason/error/detail',
+    .refine((r) => Boolean(r.errors || r.reason || r.error || r.detail), {
+        message: 'Rejected analytics item must include errors/reason/error/detail',
     });
 
 export const analyticsSessionEventsResponseSchema = z.looseObject({

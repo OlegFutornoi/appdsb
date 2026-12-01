@@ -29,6 +29,7 @@ export interface CreateVacancyOptions {
     amount?: number;
     timingOverrides?: Partial<ShiftTimingConfig>;
     explicitSchedule?: ExplicitShiftSchedule;
+    extraShifts?: Array<{ start: string; end: string; amount?: number }>;
     trackOrder?: boolean;
     /** When true, omits explicit addresses so tenant location catalog snapshots ClientAddress. */
     omitAddresses?: boolean;
@@ -116,6 +117,11 @@ export class OrdersApi {
                             end: schedule.endTime,
                             amount: options.amount ?? 1,
                         },
+                        ...(options.extraShifts ?? []).map((s) => ({
+                            start: s.start,
+                            end: s.end,
+                            amount: s.amount ?? 1,
+                        })),
                     ],
                     hourly_rate: hourlyRate,
                 },

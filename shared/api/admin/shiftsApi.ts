@@ -47,6 +47,46 @@ export class ShiftsApi {
         return items.some((o) => o.id === orderId);
     }
 
+    async applyToShiftsWithAnalytics(
+        contractorToken: string,
+        shiftIds: string[],
+        options?: {
+            jdpId?: string;
+            installId?: string;
+            sessionId?: string;
+            appVersion?: string;
+            osType?: 'ios' | 'android';
+        }
+    ): Promise<{
+        status: number;
+        detail: string[];
+        applies: Array<{ shift_id: string; apply_id: string }>;
+    }> {
+        const headers: Record<string, string> = {
+            Authorization: `Bearer ${contractorToken}`,
+        };
+        if (options?.installId) headers['X-Install-ID'] = options.installId;
+        if (options?.sessionId) headers['X-Session-ID'] = options.sessionId;
+        if (options?.appVersion) headers['X-App-Version'] = options.appVersion;
+        if (options?.osType) headers['X-OS-Type'] = options.osType;
+
+        const body: Record<string, unknown> = { shifts: shiftIds };
+        if (options?.jdpId) body.jdp_id = options.jdpId;
+
+        const res = await this.client.post<unknown>('/v1/orders/contractor/shifts/apply/', body, { headers });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor/shifts/apply/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        const parsed = assertSchema(applyShiftResponseSchema, res.data, 'POST /v1/orders/contractor/shifts/apply/');
+        return {
+            status: res.status,
+            detail: Array.isArray(parsed.detail) ? parsed.detail : [],
+            applies: Array.isArray(parsed.applies) ? parsed.applies : [],
+        };
+    }
+
     async applyToShiftAsContractor(contractorToken: string, shiftId: string, orderId?: string): Promise<string> {
         const res = await this.client.post<unknown>(
             '/v1/orders/contractor/shifts/apply/',

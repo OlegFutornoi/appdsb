@@ -62,19 +62,30 @@ export class DjangoAdminApi {
 
     private static readonly REQUEST_TIMEOUT_MS = 30_000;
 
+    private async fetchWithNetworkRetry(url: string, init: RequestInit): Promise<Response> {
+        try {
+            return await fetch(url, {
+                ...init,
+                signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
+            });
+        } catch {
+            return fetch(url, {
+                ...init,
+                signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
+            });
+        }
+    }
+
     async login(): Promise<void> {
         if (this.loggedIn) return;
 
         const loginUrl = `${this.baseUrl}/login/`;
-        const getRes = await fetch(loginUrl, {
-            redirect: 'manual',
-            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
-        });
+        const getRes = await this.fetchWithNetworkRetry(loginUrl, { redirect: 'manual' });
         this.absorbCookies(getRes);
         const getHtml = await getRes.text();
         const csrf = this.extractCsrfToken(getHtml);
 
-        const postRes = await fetch(loginUrl, {
+        const postRes = await this.fetchWithNetworkRetry(loginUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
@@ -88,7 +99,6 @@ export class DjangoAdminApi {
                 next: '/',
             }).toString(),
             redirect: 'manual',
-            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
         });
         this.absorbCookies(postRes);
 
@@ -129,6 +139,64 @@ export class DjangoAdminApi {
         const html = await res.text();
         const ids = [...html.matchAll(/name="_selected_action"\s+value="([0-9a-f-]{36})"/gi)].map((m) => m[1]);
         return [...new Set(ids)];
+    }
+
+    /**
+     * Reads `analytics_user_installs` detail page (`/analytics/userinstall/<installId>/change/`)
+     * in Django Admin and extracts `last_version` and `date_contract_status_signed`.
+     */
+    async getUserInstallFields(
+        installId: string,
+        allowRelogin = true
+    ): Promise<{ exists: boolean; lastVersion: string | null; dateContractStatusSigned: string | null }> {
+        await this.login();
+        const url = `${this.baseUrl}/analytics/userinstall/${encodeURIComponent(installId)}/change/`;
+        const res = await this.fetchWithNetworkRetry(url, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(res);
+
+        if (res.status === 302) {
+            const location = res.headers.get('location') ?? '';
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(`Django Admin session expired during GET /analytics/userinstall/${installId}/`);
+                }
+                this.loggedIn = false;
+                return this.getUserInstallFields(installId, false);
+            }
+            return { exists: false, lastVersion: null, dateContractStatusSigned: null };
+        }
+        if (res.status === 404) {
+            return { exists: false, lastVersion: null, dateContractStatusSigned: null };
+        }
+        if (!res.ok) {
+            throw new Error(`Django Admin GET /analytics/userinstall/${installId}/ failed (HTTP ${res.status})`);
+        }
+
+        const html = await res.text();
+        const extractField = (fieldName: string): string | null => {
+            const inputMatch = html.match(new RegExp(`name="${fieldName}"[^>]*value="([^"]*)"`, 'i'));
+            if (inputMatch) {
+                const val = inputMatch[1].trim();
+                return val.length > 0 ? val : null;
+            }
+            const readonlyMatch = html.match(
+                new RegExp(`field-${fieldName}[\\s\\S]*?<div class="readonly">([\\s\\S]*?)<\\/div>`, 'i')
+            );
+            if (readonlyMatch) {
+                const text = readonlyMatch[1].replace(/<[^>]+>/g, '').trim();
+                return text && text !== '-' && text !== '—' ? text : null;
+            }
+            return null;
+        };
+
+        return {
+            exists: true,
+            lastVersion: extractField('last_version'),
+            dateContractStatusSigned: extractField('date_contract_status_signed'),
+        };
     }
 
     /**
