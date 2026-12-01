@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 85,
+        "totalTests": 86,
         "byDomain": {
-            "API": 59,
+            "API": 60,
             "DS": 5,
             "DSB": 1,
             "CRM Web": 10,
@@ -12,8 +12,8 @@
         "byTag": {
             "@ds_api": 35,
             "@smoke": 30,
-            "@regression": 76,
-            "@positive": 47,
+            "@regression": 77,
+            "@positive": 48,
             "@mutating": 50,
             "@orders": 23,
             "@negative": 38,
@@ -21,12 +21,12 @@
             "@security": 22,
             "@auth": 13,
             "@ds_crm_api": 17,
-            "@prod_safe": 35,
+            "@prod_safe": 36,
             "@registration": 13,
             "@ds": 15,
             "@launch": 6,
-            "@dsb_crm_api": 17,
-            "@profile": 23,
+            "@dsb_crm_api": 18,
+            "@profile": 24,
             "@dsb_api": 2,
             "@dsb": 1,
             "@dsb_crm": 10,
@@ -1042,7 +1042,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 131
+            "line": 156
         },
         {
             "id": "DSB-DASH-002",
@@ -1061,7 +1061,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 154
+            "line": 179
         },
         {
             "id": "DSB-DASH-003",
@@ -1079,7 +1079,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 180
+            "line": 198
         },
         {
             "id": "DSB-DASH-004",
@@ -1097,7 +1097,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 223
+            "line": 241
         },
         {
             "id": "DSB-DASH-005",
@@ -1115,7 +1115,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 265
+            "line": 283
         },
         {
             "id": "DSB-DASH-006",
@@ -1133,7 +1133,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 308
+            "line": 326
         },
         {
             "id": "DSB-DASH-007",
@@ -1151,7 +1151,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
-            "line": 358
+            "line": 413
         },
         {
             "id": "DSB-DASH-008",
@@ -1209,6 +1209,24 @@
             "severity": "normal",
             "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
             "line": 80
+        },
+        {
+            "id": "DSB-DASH-011",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "All 4 XLSX export endpoints support GET with query parameters in addition to POST",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 385
         },
         {
             "id": "DSB-SHIFT-001",
@@ -1431,7 +1449,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
-            "line": 205
+            "line": 215
         },
         {
             "id": "DSBCRM-DASH-006",

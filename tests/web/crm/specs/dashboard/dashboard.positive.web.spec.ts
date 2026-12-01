@@ -196,6 +196,16 @@ test.describe(
                 expect(firstPhoneCell?.isText).toBe(true);
                 expect(firstPhoneCell?.value).toMatch(/^\+380\d{9}$/);
 
+                // 5. Switch active UI period filter from default 7 дн. to 30 дн. and verify downloaded outcomes XLSX reflects it
+                await dashboard.switchToShiftsTab();
+                await dashboard.selectPeriodPreset('30 дн.');
+                const filteredOutcomesDl = await dashboard.downloadXlsxBySection('Що сталося зі змінами');
+                const filteredOutcomesWb = parseXlsxBuffer(filteredOutcomesDl.buffer);
+                expect(getRowValues(filteredOutcomesWb, 2)[0]).toContain('Період:');
+                expect(filteredOutcomesWb.rows.filter((r) => r.rowNumber >= 5).length).toBeGreaterThanOrEqual(
+                    outcomesWb.rows.filter((r) => r.rowNumber >= 5).length
+                );
+
                 dashboard.assertZeroRuntimeErrors();
             } finally {
                 dashboard.stopRuntimeGuard();

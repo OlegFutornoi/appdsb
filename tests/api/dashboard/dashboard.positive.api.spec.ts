@@ -14,6 +14,31 @@ function createDashboardApi(): DashboardApi {
     });
 }
 
+function assertLocationsSortedDesc(
+    items: Array<{ created: number; client: { id: string; name: string | null } }>
+): void {
+    for (let i = 1; i < items.length; i += 1) {
+        const prev = items[i - 1];
+        const curr = items[i];
+        expect(
+            prev.created,
+            `Locations not sorted DESC at index ${i}: ${prev.client.name ?? prev.client.id} (${prev.created}) < ${curr.client.name ?? curr.client.id} (${curr.created})`
+        ).toBeGreaterThanOrEqual(curr.created);
+        if (prev.created === curr.created) {
+            const prevName = prev.client.name ?? '';
+            const currName = curr.client.name ?? '';
+            const nameCmp = prevName.localeCompare(currName);
+            expect(
+                nameCmp <= 0,
+                `Tie-breaker name order violated at index ${i}: "${prevName}" should precede "${currName}"`
+            ).toBe(true);
+            if (nameCmp === 0) {
+                expect(prev.client.id.localeCompare(curr.client.id)).toBeLessThanOrEqual(0);
+            }
+        }
+    }
+}
+
 function assertRatioDesc(items: Array<{ installed: number; total: number }>, label: string): void {
     for (let i = 1; i < items.length; i += 1) {
         const prevRatio = items[i - 1].total > 0 ? items[i - 1].installed / items[i - 1].total : 0;
@@ -162,14 +187,7 @@ test.describe(
             ]);
 
             expect(locationsRes.results.length).toBeGreaterThan(0);
-            for (let i = 1; i < locationsRes.results.length; i += 1) {
-                const prev = locationsRes.results[i - 1];
-                const curr = locationsRes.results[i];
-                expect(
-                    prev.created,
-                    `Locations not sorted DESC at index ${i}: ${prev.client.name ?? prev.client.id} (${prev.created}) < ${curr.client.name ?? curr.client.id} (${curr.created})`
-                ).toBeGreaterThanOrEqual(curr.created);
-            }
+            assertLocationsSortedDesc(locationsRes.results);
 
             assertRatioDesc(peopleRes.by_location, 'people.by_location');
             assertRatioDesc(peopleLocPage.results, 'people/locations/');
@@ -353,6 +371,43 @@ test.describe(
             const filteredRows = parseXlsxBuffer(filtered.buffer).rows.filter((r) => r.rowNumber >= 5);
             expect(filteredRows.length).toBeGreaterThan(0);
             expect(filteredRows.length).toBeLessThanOrEqual(outcomesPage.count);
+
+            // Narrowed period window -> Row 2 metadata reflects narrowed dates and row count <= 365d
+            const narrowPeriod = getDynamicDashboardPeriod(1);
+            const narrowDl = await api.downloadExport('outcomes/export/', narrowPeriod);
+            expect(narrowDl.status).toBe(200);
+            const narrowWb = parseXlsxBuffer(narrowDl.buffer);
+            const narrowRows = narrowWb.rows.filter((r) => r.rowNumber >= 5);
+            expect(narrowRows.length).toBeLessThanOrEqual(dataRows.length);
+            expect(getRowValues(narrowWb, 2)[0]).toContain('Період:');
+        });
+
+        test('[DSB-DASH-011] All 4 XLSX export endpoints support GET with query parameters in addition to POST', async () => {
+            const api = createDashboardApi();
+            const period = getDynamicDashboardPeriod(30);
+            const specs: Array<{
+                path:
+                    | 'people/locations/export/'
+                    | 'people/categories/export/'
+                    | 'people/staff/export/'
+                    | 'outcomes/export/';
+                filename: string;
+                sheet: string;
+            }> = [
+                { path: 'people/locations/export/', filename: 'dashboard_people_locations.xlsx', sheet: 'Магазини' },
+                { path: 'people/categories/export/', filename: 'dashboard_people_categories.xlsx', sheet: 'Посади' },
+                { path: 'people/staff/export/', filename: 'dashboard_people_staff.xlsx', sheet: 'Працівники' },
+                { path: 'outcomes/export/', filename: 'dashboard_outcomes.xlsx', sheet: 'Результати' },
+            ];
+
+            for (const spec of specs) {
+                const dl = await api.downloadExport(spec.path, period, undefined, 'GET');
+                expect(dl.status, `GET ${spec.path} failed`).toBe(200);
+                expect(dl.contentType).toContain(XLSX_MIME);
+                expect(dl.filename).toBe(spec.filename);
+                const wb = parseXlsxBuffer(dl.buffer);
+                expect(wb.activeSheetName).toBe(spec.sheet);
+            }
         });
 
         test('[DSB-DASH-007] Unknown client UUIDs in filter body are safely ignored without 500 error', async () => {
