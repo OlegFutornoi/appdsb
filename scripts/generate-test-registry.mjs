@@ -35,8 +35,10 @@ const SPEC_ROOTS = [
     { dir: 'tests/api/ds', domain: 'DS API', runner: 'playwright-api' },
     { dir: 'tests/api/dsb', domain: 'DSB API', runner: 'playwright-api' },
     { dir: 'tests/api/infra', domain: 'Infra', runner: 'playwright-api', fixedFeature: 'infra' },
-    { dir: 'tests/web/crm/specs', domain: 'CRM Web', runner: 'playwright-crm' },
-    { dir: 'tests/web/hr/specs', domain: 'HR Web', runner: 'playwright-hr' },
+    { dir: 'tests/web/ds/crm/specs', domain: 'DS CRM Web', runner: 'playwright-crm' },
+    { dir: 'tests/web/ds/hr/specs', domain: 'DS HR Web', runner: 'playwright-hr' },
+    { dir: 'tests/web/dsb/crm/specs', domain: 'DSB CRM Web', runner: 'playwright-crm' },
+    { dir: 'tests/web/dsb/hr/specs', domain: 'DSB HR Web', runner: 'playwright-hr' },
 ];
 
 function walkSpecFiles(dirPath) {

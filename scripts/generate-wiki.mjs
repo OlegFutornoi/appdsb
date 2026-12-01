@@ -13,7 +13,7 @@ const PRODUCTS = [
         title: 'До Справи (DS) — QA Wiki',
         description:
             'Автогенерована документація автотестів екосистеми **До Справи (DS)**: Backend API, Cross-System E2E, Mobile iOS DS, CRM/HR Web.',
-        domains: ['DS API', 'DS E2E', 'DS', 'CRM Web', 'HR Web', 'Infra'],
+        domains: ['DS API', 'DS E2E', 'DS', 'DS CRM Web', 'DS HR Web', 'Infra'],
         includeNotifBaseline: true,
         sections: [
             {
@@ -36,16 +36,15 @@ const PRODUCTS = [
             },
             {
                 slug: 'Web-CRM-Tests',
-                title: 'Web Tests — CRM Cabinet',
-                rootDir: 'tests/web/crm/specs',
-                excludeFeatures: ['billing'],
-                intro: 'Playwright Web UI тести кабінету менеджера / агента (CRM).',
+                title: 'Web Tests — DS CRM Cabinet',
+                rootDir: 'tests/web/ds/crm/specs',
+                intro: 'Playwright Web UI тести DS CRM-кабінету менеджера / агента.',
             },
             {
                 slug: 'Web-HR-Tests',
-                title: 'Web Tests — HR Cabinet',
-                rootDir: 'tests/web/hr/specs',
-                intro: 'Playwright Web UI тести кабінету HR / Бізнес-порталу.',
+                title: 'Web Tests — DS HR Cabinet',
+                rootDir: 'tests/web/ds/hr/specs',
+                intro: 'Playwright Web UI тести DS HR / Бізнес-порталу.',
             },
         ],
     },
@@ -54,7 +53,7 @@ const PRODUCTS = [
         title: 'До Справи Бізнес (DSB) — QA Wiki',
         description:
             'Автогенерована документація автотестів екосистеми **До Справи Бізнес (DSB)**: Backend API, CRM Web та Mobile iOS DSB (`ua.com.dospravy.business.app`).',
-        domains: ['DSB', 'DSB API', 'DSB E2E', 'CRM Web'],
+        domains: ['DSB', 'DSB API', 'DSB E2E', 'DSB CRM Web', 'DSB HR Web'],
         includeNotifBaseline: false,
         sections: [
             {
@@ -72,9 +71,14 @@ const PRODUCTS = [
             {
                 slug: 'Web-CRM-Tests',
                 title: 'Web Tests — DSB CRM Cabinet',
-                rootDir: 'tests/web/crm/specs',
-                includeFeatures: ['billing'],
-                intro: 'Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки).',
+                rootDir: 'tests/web/dsb/crm/specs',
+                intro: 'Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд).',
+            },
+            {
+                slug: 'Web-HR-Tests',
+                title: 'Web Tests — DSB HR Cabinet',
+                rootDir: 'tests/web/dsb/hr/specs',
+                intro: 'Playwright Web UI тести DSB HR / Бізнес-порталу.',
             },
             {
                 slug: 'Mobile-Tests',

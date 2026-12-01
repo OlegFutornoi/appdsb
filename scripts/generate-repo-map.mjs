@@ -28,8 +28,10 @@ const SCAN_SECTIONS = [
     { title: 'Shared Web Sessions', dir: 'shared/web' },
     { title: 'DS iOS Screens', dir: 'tests/mobile/ds/screens' },
     { title: 'DSB iOS Screens', dir: 'tests/mobile/dsb/screens' },
-    { title: 'CRM Web Pages', dir: 'tests/web/crm/pages' },
-    { title: 'HR Web Pages', dir: 'tests/web/hr/pages' },
+    { title: 'DS CRM Web Pages', dir: 'tests/web/ds/crm/pages' },
+    { title: 'DS HR Web Pages', dir: 'tests/web/ds/hr/pages' },
+    { title: 'DSB CRM Web Pages', dir: 'tests/web/dsb/crm/pages' },
+    { title: 'DSB HR Web Pages', dir: 'tests/web/dsb/hr/pages' },
 ];
 
 function walkTsFiles(dirPath, out = []) {

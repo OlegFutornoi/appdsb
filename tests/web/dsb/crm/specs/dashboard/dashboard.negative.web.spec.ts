@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
-import { DashboardPage } from '@tests/web/crm/pages/DashboardPage.js';
+import { DashboardPage } from '@tests/web/dsb/crm/pages/DashboardPage.js';
 
 test.describe(
     'DSB Dashboard Part 3 Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505',

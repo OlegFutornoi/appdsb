@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
 import { BillingApi } from '@shared/api/dsb/billingApi.js';
 import { formatPeriodMonthUk } from '@shared/helpers/billingAssertions.js';
-import { BillingPage } from '@tests/web/crm/pages/BillingPage.js';
+import { BillingPage } from '@tests/web/dsb/crm/pages/BillingPage.js';
 
 test.describe(
     'DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169',

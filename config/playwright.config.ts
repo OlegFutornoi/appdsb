@@ -47,8 +47,8 @@ export default defineConfig({
         },
         {
             name: 'crm',
-            testDir: '../tests/web/crm/specs',
-            testMatch: /.*\.web\.spec\.ts/,
+            testDir: '../tests/web',
+            testMatch: /.*\/crm\/specs\/.*\.web\.spec\.ts/,
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: env.CRM_WEB_URL || undefined,
@@ -56,8 +56,8 @@ export default defineConfig({
         },
         {
             name: 'hr',
-            testDir: '../tests/web/hr/specs',
-            testMatch: /.*\.web\.spec\.ts/,
+            testDir: '../tests/web',
+            testMatch: /.*\/hr\/specs\/.*\.web\.spec\.ts/,
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: env.BUSINESS_WEB_URL || undefined,

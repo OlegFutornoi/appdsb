@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
-import { BillingPage } from '@tests/web/crm/pages/BillingPage.js';
+import { BillingPage } from '@tests/web/dsb/crm/pages/BillingPage.js';
 
 test.describe(
     'DSB Billing & Invoices Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23169',

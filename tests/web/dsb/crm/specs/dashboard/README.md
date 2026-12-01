@@ -2,12 +2,12 @@
 
 ## Run Commands
 
-| Scenario / Suite                    | Command                                                                                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full Dashboard Web suite (`dev`)    | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/crm/specs/dashboard`                                |
-| Positive FE Guard & Exports (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts` |
-| Negative Auth Redirect (`dev`)      | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/crm/specs/dashboard/dashboard.negative.web.spec.ts` |
-| Fast FE Smoke via runner (`dev`)    | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                           |
+| Scenario / Suite                    | Command                                                                                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Dashboard Web suite (`dev`)    | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard`                                |
+| Positive FE Guard & Exports (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts` |
+| Negative Auth Redirect (`dev`)      | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts` |
+| Fast FE Smoke via runner (`dev`)    | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                               |
 
 ## Coverage Summary
 

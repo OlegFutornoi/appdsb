@@ -67,8 +67,8 @@ function inferTarget(opts) {
         if (opts.spec.includes('tests/e2e/')) return 'e2e';
         if (opts.spec.includes('tests/mobile/ds/')) return 'ds';
         if (opts.spec.includes('tests/mobile/dsb/')) return 'dsb';
-        if (opts.spec.includes('tests/web/crm/')) return 'crm';
-        if (opts.spec.includes('tests/web/hr/')) return 'hr';
+        if (/tests\/web\/(?:ds|dsb)\/crm\//.test(opts.spec)) return 'crm';
+        if (/tests\/web\/(?:ds|dsb)\/hr\//.test(opts.spec)) return 'hr';
         if (opts.spec.includes('tests/api/')) return 'api';
     }
     const normalized = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));

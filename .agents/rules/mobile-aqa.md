@@ -12,8 +12,7 @@ These rules govern all test code in this repository:
 All tests live under a single unified root **`tests/`**:
 - **`tests/mobile/ds/`**: iOS screens (`screens/`) & specs (`specs/`) for **До Справи** (`com.towork`).
 - **`tests/mobile/dsb/`**: iOS screens (`screens/`) & specs (`specs/`) for **До Справи Бізнес** (`ua.com.dospravy.business.app`).
-- **`tests/web/crm/`**: Manager / Agent CRM portal (`pages/` & `specs/`).
-- **`tests/web/hr/`**: HR / Business portal (`pages/` & `specs/`).
+- **`tests/web/ds/{crm,hr}/`** & **`tests/web/dsb/{crm,hr}/`**: Manager/Agent CRM & HR/Business Web portals separated by product (`pages/` & `specs/<feature>/`).
 - **`tests/api/ds/`** & **`tests/api/dsb/`**: Backend API contract & OWASP security tests separated by project (`<feature>/*.{positive,negative}.api.spec.ts`), plus **`tests/api/infra/`** for shared framework self-tests.
 - **`tests/e2e/ds/`** & **`tests/e2e/dsb/`**: Cross-system E2E tests separated by project (`<feature>/*.{positive,negative}.e2e.spec.ts`).
 - **`shared/`**: Reusable infrastructure (`BaseScreen`, `appLifecycle`, `deviceState`, `httpClient`, `authManager`, `polling`, `cleanupRegistry`, `AdminWebSession`).

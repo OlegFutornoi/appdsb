@@ -3,7 +3,7 @@ import { requireDsCrmWebEnv } from '@config/env.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { DEEPLINK_FE_BOUNDARY_CASES, DEEPLINK_XSS_PAYLOAD } from '@shared/helpers/deeplinkBoundaryCases.js';
-import { ActiveOrdersPage } from '@tests/web/crm/pages/ActiveOrdersPage.js';
+import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 
 test.describe(
     'DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513',

@@ -21,7 +21,7 @@ Before writing test code for any new feature or user flow, create a concise, act
    - Maintain a `Findings & Discovered Weak Spots` section inside the plan file for bugs and observations found during execution.
 3. Classify each scenario into the cheapest reliable layer under unified `tests/`:
    - **API (`tests/api/{ds,dsb}/<feature>/*.{positive,negative}.api.spec.ts`)** — backend logic, BVA (scalars + collections), auth, OWASP security, state transitions, fast pure-API E2E flows.
-   - **Web (`tests/web/crm/specs/<feature>/` or `tests/web/hr/specs/<feature>/`)** — Manager CRM and HR Web portal UI flows (use `playwright` MCP for DOM/network discovery and `responsively` MCP when planning multi-viewport visual/responsive QA audits).
+   - **Web (`tests/web/{ds,dsb}/{crm,hr}/specs/<feature>/`)** — Manager CRM and HR Web portal UI flows separated by product (use `playwright` MCP for DOM/network discovery and `responsively` MCP when planning multi-viewport visual/responsive QA audits).
    - **Mobile iOS (`tests/mobile/ds/specs/<feature>/` or `tests/mobile/dsb/specs/<feature>/`)** — native UI behavior on real iPhone (seeded/verified via Admin API).
    - **Cross-System E2E (`tests/e2e/{ds,dsb}/<feature>/*.{positive,negative}.e2e.spec.ts`)** — multi-system flows combining HR/CRM (API-first or Web) with real iPhone UI (`@e2e`, `[E2E-FEATURE-NNN]`).
 4. For every planned test case, specify:

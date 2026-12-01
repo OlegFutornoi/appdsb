@@ -8,7 +8,7 @@ import {
 } from '@shared/api/common/schemas/order.schema.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import { ActiveOrdersPage } from '@tests/web/crm/pages/ActiveOrdersPage.js';
+import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 
 test.describe(
     'DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513',

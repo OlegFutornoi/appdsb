@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
 import type { DashboardLocationsResponse, DashboardPeopleResponse } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { getCellByCol, getRowValues, parseXlsxBuffer } from '@shared/helpers/xlsxReader.js';
-import { DashboardPage } from '@tests/web/crm/pages/DashboardPage.js';
+import { DashboardPage } from '@tests/web/dsb/crm/pages/DashboardPage.js';
 
 test.describe(
     'DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505',

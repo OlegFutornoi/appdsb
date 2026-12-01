@@ -5,10 +5,11 @@
         "byDomain": {
             "DS API": 51,
             "Infra": 7,
-            "CRM Web": 18,
+            "DS CRM Web": 8,
             "DS": 5,
             "DSB API": 20,
             "DSB": 1,
+            "DSB CRM Web": 10,
             "DS E2E": 10
         },
         "byTag": {
@@ -1137,7 +1138,7 @@
         },
         {
             "id": "CRM-DEEPLINK-001",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1151,12 +1152,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
             "line": 19
         },
         {
             "id": "CRM-DEEPLINK-002",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1170,12 +1171,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
             "line": 50
         },
         {
             "id": "CRM-DEEPLINK-003",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Positive, Fresh Active Order Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1188,12 +1189,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
             "line": 112
         },
         {
             "id": "CRM-DEEPLINK-004",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Positive, Fresh Active Order Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1206,12 +1207,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
             "line": 156
         },
         {
             "id": "CRM-DEEPLINK-005",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1225,12 +1226,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
             "line": 72
         },
         {
             "id": "CRM-DEEPLINK-006",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1246,12 +1247,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 14
         },
         {
             "id": "CRM-DEEPLINK-007",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1267,12 +1268,12 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 69
         },
         {
             "id": "CRM-DEEPLINK-008",
-            "domain": "CRM Web",
+            "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-deeplink",
             "suite": "DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513",
@@ -1288,7 +1289,7 @@
                 "@orders"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
+            "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 117
         },
         {
@@ -1780,7 +1781,7 @@
         },
         {
             "id": "DSBCRM-BILLING-001",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "billing",
             "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1794,12 +1795,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/billing/billing.positive.web.spec.ts",
             "line": 20
         },
         {
             "id": "DSBCRM-BILLING-002",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "billing",
             "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1813,12 +1814,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/billing/billing.positive.web.spec.ts",
             "line": 44
         },
         {
             "id": "DSBCRM-BILLING-003",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "billing",
             "suite": "DSB Billing & Invoices Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1832,12 +1833,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/billing/billing.positive.web.spec.ts",
             "line": 72
         },
         {
             "id": "DSBCRM-BILLING-004",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "billing",
             "suite": "DSB Billing & Invoices Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23169",
@@ -1851,12 +1852,12 @@
                 "@auth"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/billing/billing.negative.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/billing/billing.negative.web.spec.ts",
             "line": 18
         },
         {
             "id": "DSBCRM-DASH-001",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1870,12 +1871,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts",
             "line": 19
         },
         {
             "id": "DSBCRM-DASH-002",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1889,12 +1890,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts",
             "line": 49
         },
         {
             "id": "DSBCRM-DASH-003",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1907,12 +1908,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts",
             "line": 71
         },
         {
             "id": "DSBCRM-DASH-004",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1925,12 +1926,12 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts",
             "line": 125
         },
         {
             "id": "DSBCRM-DASH-005",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1944,12 +1945,12 @@
                 "@smoke"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts",
             "line": 215
         },
         {
             "id": "DSBCRM-DASH-006",
-            "domain": "CRM Web",
+            "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Part 3 Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505",
@@ -1963,7 +1964,7 @@
                 "@profile"
             ],
             "severity": "normal",
-            "file": "tests/web/crm/specs/dashboard/dashboard.negative.web.spec.ts",
+            "file": "tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts",
             "line": 18
         },
         {

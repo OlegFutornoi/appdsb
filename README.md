@@ -4,8 +4,8 @@
 
 - `tests/mobile/ds/` — **До Справи** (iOS TestFlight, `com.towork`)
 - `tests/mobile/dsb/` — **До Справи Бізнес** (iOS TestFlight, `ua.com.dospravy.business.app`)
-- `tests/web/crm/` — **CRM-кабінет** (`crm-dev.dospravy.com.ua`)
-- `tests/web/hr/` — **HR-кабінет** (`business-dev.dospravy.com.ua`)
+- `tests/web/ds/{crm,hr}/` — **DS CRM / HR кабінети** (`crm-dev.dospravy.com.ua`, `business-dev.dospravy.com.ua`)
+- `tests/web/dsb/{crm,hr}/` — **DSB CRM / HR кабінети** (`DSB_CRM_WEB_URL`, `DSB_BUSINESS_WEB_URL`)
 - `tests/api/` — **Backend API** (Zod-контракти + OWASP API Security)
 - `shared/` — спільні хелпери (`BaseScreen`, `appLifecycle`, `deviceState`, `HttpClient`, `AuthManager`, `pollUntil`, `CleanupRegistry`, `AdminWebSession`)
 - `docs/test-registry.md` та `docs/test-registry.json` — автоматичний реєстр усіх тестів
