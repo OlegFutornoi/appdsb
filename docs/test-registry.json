@@ -1,10 +1,10 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 112,
+        "totalTests": 118,
         "byDomain": {
             "DS API": 51,
-            "Infra": 7,
+            "Infra": 13,
             "DS CRM Web": 8,
             "DS": 5,
             "DSB API": 20,
@@ -13,10 +13,10 @@
             "DS E2E": 10
         },
         "byTag": {
-            "@ds_api": 45,
-            "@smoke": 36,
+            "@ds_api": 51,
+            "@smoke": 42,
             "@regression": 103,
-            "@positive": 64,
+            "@positive": 70,
             "@mutating": 66,
             "@orders": 46,
             "@negative": 48,
@@ -24,7 +24,7 @@
             "@security": 31,
             "@auth": 19,
             "@ds_crm_api": 25,
-            "@prod_safe": 46,
+            "@prod_safe": 52,
             "@registration": 13,
             "@ds_crm": 8,
             "@ds": 15,
@@ -608,6 +608,108 @@
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
             "line": 122
+        },
+        {
+            "id": "API-INFRA-008",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Heuristic selector maps changed API/Web specs to dev/staging commands with --repeat-each and blocks prod",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 34
+        },
+        {
+            "id": "API-INFRA-009",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Schema mutation gate kills 100% of mutants on repo schemas and fails on weakened schema",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 104
+        },
+        {
+            "id": "API-INFRA-010",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Telemetry metrics and closed-loop memory synthesize pass-at-1, blockers, and flake quarantine",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 146
+        },
+        {
+            "id": "API-INFRA-011",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "GC hygiene scanner passes on clean repo and catches orphaned temp directories",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 229
+        },
+        {
+            "id": "API-INFRA-012",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Offline harness eval benchmark passes 100% of adversarial gate traps",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 259
+        },
+        {
+            "id": "API-INFRA-013",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Python orchestrator_core checkpoint, resume guards, OTel trace, and signed evidence bundle round-trip cleanly",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 272
         },
         {
             "id": "API-REG-001",

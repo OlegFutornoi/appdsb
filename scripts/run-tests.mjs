@@ -17,6 +17,7 @@ function parseArgs(argv) {
         tags: [],
         excludes: [],
         spec: null,
+        repeatEach: null,
         cleanup: false,
         allowProdMutations: false,
         help: false,
@@ -30,6 +31,10 @@ function parseArgs(argv) {
             opts.cleanup = true;
         } else if (arg === '--allow-prod-mutations') {
             opts.allowProdMutations = true;
+        } else if (arg.startsWith('--repeat-each=')) {
+            opts.repeatEach = Number.parseInt(arg.slice('--repeat-each='.length), 10);
+        } else if (arg === '--repeat-each' && argv[i + 1]) {
+            opts.repeatEach = Number.parseInt(argv[++i], 10);
         } else if (arg.startsWith('--env=')) {
             opts.env = arg.slice('--env='.length).toLowerCase();
         } else if (arg === '--env' && argv[i + 1]) {
@@ -184,6 +189,13 @@ if (envName === 'prod' && !opts.allowProdMutations) {
     }
 }
 
+if (opts.repeatEach !== null) {
+    if (!Number.isInteger(opts.repeatEach) || opts.repeatEach < 1 || opts.repeatEach > 5) {
+        console.error(`[run:tests] Invalid --repeat-each="${opts.repeatEach}". Expected integer between 1 and 5.`);
+        process.exit(1);
+    }
+}
+
 const isPlaywright = target === 'api' || target === 'crm' || target === 'hr';
 const isDsbRun =
     target === 'dsb' ||
@@ -213,6 +225,9 @@ if (isPlaywright) {
     args = ['playwright', 'test', '--config=./config/playwright.config.ts', `--project=${target}`];
     if (opts.spec) {
         args.push(opts.spec);
+    }
+    if (opts.repeatEach && opts.repeatEach > 1) {
+        args.push(`--repeat-each=${opts.repeatEach}`);
     }
     const includeRe = buildIncludeRegex(tags);
     if (includeRe) {
