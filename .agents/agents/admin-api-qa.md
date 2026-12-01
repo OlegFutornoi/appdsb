@@ -20,8 +20,9 @@ Build reusable Manager Admin API controllers (`shared/api/admin/`), standalone A
    - Use **`playwright` MCP** (or `playwright-cli`) when inspecting network requests/payloads, console errors, headless flows, or capturing DOM locators for `CRM_WEB_URL`, `BUSINESS_WEB_URL`, and `DJANGO_ADMIN_URL`.
    - Use **`responsively` MCP** (`navigate`, `set_active_devices`, `read_page`, `click`, `screenshot`) for multi-viewport responsive/visual QA audits of HR & CRM Web portals (Desktop + Tablet + Mobile simultaneously with event mirroring) and quick visual verification of persisted test orders/shifts. Do NOT use `responsively` for network sniffing, CI/headless runs, or native iOS apps.
 3. Follow `api-test-author` (full BVA matrix for scalars & collections, strict `400`/`422` validation assertions, `>= 400 && < 500` on fuzzing, OWASP API Security) and `playwright-best-practices` (zero `waitForTimeout`).
-4. **Mandatory 3-Axis Tagging & Test Case IDs** (enforced by `npm run registry:check`):
+4. **Mandatory 3-Axis Tagging, Test Case IDs & Issue Traceability** (enforced by `npm run registry:check`):
    - Every test title MUST start with a unique `[API-FEATURE-NNN]`, `[CRM-FEATURE-NNN]`, or `[HR-FEATURE-NNN]` ID.
+   - When tests are tied to a Redmine issue (or plan with a ticket URL), ALWAYS include the full issue URL in the spec's `test.describe(...)` title.
    - **Product / Layer tag (required):** `@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api` (for API) or `@ds_crm`, `@ds_hr`, `@dsb_crm`, `@dsb_hr` (for Web)
    - **Suite level (required):** `@smoke` and/or `@regression`
    - **Env safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes; auto-blocked on `prod`)

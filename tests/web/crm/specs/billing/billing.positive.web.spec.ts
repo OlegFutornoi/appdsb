@@ -53,7 +53,6 @@ test.describe(
             const snapshots = await billingApi.listSnapshots({ limit: 120, offset: 0 });
             expect(snapshots.results.length).toBeGreaterThan(0);
             const latest = snapshots.results[0];
-            const { nominative } = formatPeriodMonthUk(latest.period);
 
             const billingPage = new BillingPage(page, env.crmWebUrl);
             await billingPage.loginAs(env.adminEmail, env.adminPassword);
@@ -61,13 +60,13 @@ test.describe(
 
             await expect(billingPage.startDateInput).toBeVisible();
             await expect(billingPage.endDateInput).toBeVisible();
-            await expect(page.getByText(nominative).first()).toBeVisible();
+            await billingPage.assertSnapshotMonthVisible(latest.period);
 
             await billingPage.searchSnapshots('ZZZZ_NO_MATCH_99999');
             await billingPage.assertSnapshotMonthHidden(latest.period);
 
             await billingPage.searchSnapshots('');
-            await expect(page.getByText(nominative).first()).toBeVisible();
+            await billingPage.assertSnapshotMonthVisible(latest.period);
         });
 
         test('[DSBCRM-BILLING-003] Clicking Рахунок and Звіт downloads valid Invoice and Report PDFs', async ({

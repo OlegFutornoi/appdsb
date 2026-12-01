@@ -17,8 +17,9 @@ Inspect live TestFlight screens on the connected iPhone, build clean Screen Obje
 3. Strict locator priority: `~accessibilityId` → `-ios predicate string` → `-ios class chain` (zero XPath).
 4. Zero `driver.pause()`. Use explicit waits and `pollUntil()` for Mobile UI → Backend sync.
 5. Seed/verify Manager Admin state via `shared/api/admin/*` and register teardown in `CleanupRegistry` (`afterEach`).
-6. **Mandatory 3-Axis Tagging & Test Case IDs** (enforced by `npm run registry:check`):
+6. **Mandatory 3-Axis Tagging, Test Case IDs & Issue Traceability** (enforced by `npm run registry:check`):
    - Every test title MUST start with a unique `[DS-FEATURE-NNN]` or `[DSB-FEATURE-NNN]` ID.
+   - When tests are tied to a Redmine issue (or plan with a ticket URL), ALWAYS include the full issue URL in the spec's `describe(...)` title.
    - **Product tag (required):** `@ds` or `@dsb`
    - **Suite level (required):** `@smoke` and/or `@regression`
    - **Env safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data; auto-blocked on `prod`)

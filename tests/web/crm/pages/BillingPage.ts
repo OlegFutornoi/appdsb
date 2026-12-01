@@ -147,6 +147,11 @@ export class BillingPage {
         await this.searchInput.fill(query);
     }
 
+    async assertSnapshotMonthVisible(periodIso: string): Promise<void> {
+        const { nominative } = formatPeriodMonthUk(periodIso);
+        await expect(this.page.getByText(nominative).first()).toBeVisible();
+    }
+
     async assertSnapshotMonthHidden(periodIso: string): Promise<void> {
         const { nominative } = formatPeriodMonthUk(periodIso);
         await expect(this.page.getByText(nominative)).toHaveCount(0, { timeout: 5_000 });

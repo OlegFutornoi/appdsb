@@ -12,8 +12,9 @@ Before writing test code for any new feature or user flow, create a concise, act
 
 ## Workflow
 1. Load and follow `.agents/skills/writing-plans/SKILL.md`.
-2. **Plan-as-Source-of-Truth & Token Efficiency (Mandatory):**
+2. **Plan-as-Source-of-Truth, Issue Traceability & Token Efficiency (Mandatory):**
    - Write ALL plans in **concise, structured English** (tables, bullets, exact paths, endpoints, env vars, ordered `- [ ]` checkboxes) in `plans/active/<YYYY-MM-DD>-<feature-slug>.md` to save ~55–65% tokens across resumptions and subagents — NEVER dump long plans into chat.
+   - **Issue Traceability:** When creating a plan from a Redmine issue (or ticket), ALWAYS include the full issue URL (plus paired BE/FE/related ticket URLs) in the plan header (`> **Source of Truth:** ...`) and explicitly instruct implementing agents to embed the issue URL in every spec's `describe` / `test.describe` title.
    - Keep chat messages brief in the user's language: link the plan file, summarize key points in 2–4 bullets, and ask only necessary clarifying questions.
    - Whenever the user answers questions or requests adjustments, immediately update the plan file so full context survives session resets, crashes, or quota limits.
    - Maintain a `Findings & Discovered Weak Spots` section inside the plan file for bugs and observations found during execution.

@@ -19,6 +19,14 @@ import {
 } from '@shared/api/schemas/billing.schema.js';
 import { contractorEntitySchema, checkPhoneResponseSchema } from '@shared/api/schemas/contractor.schema.js';
 import { crmLoginResponseSchema, paginatedOrdersSchema } from '@shared/api/schemas/core.schema.js';
+import {
+    dashboardLocationsResponseSchema,
+    dashboardOutcomesPageSchema,
+    dashboardOverviewSchema,
+    dashboardPeopleCategoriesPageSchema,
+    dashboardPeopleLocationsPageSchema,
+    dashboardPeopleResponseSchema,
+} from '@shared/api/schemas/dashboard.schema.js';
 import { orderEntitySchema, hrProfileSchema } from '@shared/api/schemas/order.schema.js';
 import { partnerPermitSchema, partnerPermitShiftSchema } from '@shared/api/schemas/partnerPermit.schema.js';
 import { contractorShiftDetailSchema } from '@shared/api/schemas/shift.schema.js';
@@ -45,6 +53,12 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             { name: 'analyticsSessionEventsResponseSchema', schema: analyticsSessionEventsResponseSchema },
             { name: 'partnerPermitSchema', schema: partnerPermitSchema },
             { name: 'partnerPermitShiftSchema', schema: partnerPermitShiftSchema },
+            { name: 'dashboardOverviewSchema', schema: dashboardOverviewSchema },
+            { name: 'dashboardLocationsResponseSchema', schema: dashboardLocationsResponseSchema },
+            { name: 'dashboardPeopleResponseSchema', schema: dashboardPeopleResponseSchema },
+            { name: 'dashboardPeopleLocationsPageSchema', schema: dashboardPeopleLocationsPageSchema },
+            { name: 'dashboardPeopleCategoriesPageSchema', schema: dashboardPeopleCategoriesPageSchema },
+            { name: 'dashboardOutcomesPageSchema', schema: dashboardOutcomesPageSchema },
         ];
 
         for (const { name, schema } of criticalSchemas) {
@@ -122,11 +136,12 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
         expect(formatUahRegex('100.00').test('2100.00 грн')).toBe(false);
         expect(formatUahRegex('34602.27').test('Сума: 34 602,27 грн')).toBe(true);
 
-        // Positive proof that scripts/audit-tests.mjs actually catches an intentionally cheated test file
+        // Positive proof that scripts/audit-tests.mjs catches intentionally cheated API & Web test files
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'appds-audit-proof-'));
         try {
             const badSpec = path.join(tmpDir, 'cheated.negative.api.spec.ts');
             const sqliProbe = ["'", ' OR ', "'1'='1"].join('');
+            const staticDateProbe = ['2026', '01', '01'].join('-');
             fs.writeFileSync(
                 badSpec,
                 [
@@ -135,7 +150,9 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
                     "  test('[API-BAD-001] cheated', async () => {",
                     "    const res = await fetch('https://example.com');",
                     `    const fuzz = "${sqliProbe}";`,
+                    `    const staticDate = '${staticDateProbe}';`,
                     '    void fuzz;',
+                    '    void staticDate;',
                     '    expect(res.status).toBeLessThan(500);',
                     '  });',
                     '});',
@@ -151,6 +168,36 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             expect(auditRes.stderr).toContain('NO_PROD_SAFE_FUZZ');
             expect(auditRes.stderr).toContain('NO_BARE_LT_500');
             expect(auditRes.stderr).toContain('NO_RAW_FETCH_WITHOUT_TIMEOUT');
+            expect(auditRes.stderr).toContain('NO_HARDCODED_YEAR_DATES');
+
+            // Verify Web AST rules (NO_XPATH_IN_WEB, NO_RAW_LOCATORS_IN_WEB_SPEC, NO_UNSCOPED_TABLE_ROWS_IN_WEB)
+            const webTmpDir = path.join(REPO_ROOT, 'tests', 'web', '.tmp-audit-proof');
+            fs.mkdirSync(webTmpDir, { recursive: true });
+            try {
+                const badWebSpec = path.join(webTmpDir, 'bad.positive.web.spec.ts');
+                fs.writeFileSync(
+                    badWebSpec,
+                    [
+                        "import { test } from '@playwright/test';",
+                        "test('bad', async ({ page }) => {",
+                        "  page.locator('xpath=//div');",
+                        "  page.locator('.ant-table-body tbody tr.ant-table-row');",
+                        '});',
+                    ].join('\n'),
+                    'utf8'
+                );
+                const webAuditRes = spawnSync('node', ['scripts/audit-tests.mjs', badWebSpec], {
+                    cwd: REPO_ROOT,
+                    encoding: 'utf8',
+                    timeout: 15_000,
+                });
+                expect(webAuditRes.status, 'AST auditor MUST exit non-zero on bad Web spec').toBe(1);
+                expect(webAuditRes.stderr).toContain('NO_XPATH_IN_WEB');
+                expect(webAuditRes.stderr).toContain('NO_RAW_LOCATORS_IN_WEB_SPEC');
+                expect(webAuditRes.stderr).toContain('NO_UNSCOPED_TABLE_ROWS_IN_WEB');
+            } finally {
+                fs.rmSync(webTmpDir, { recursive: true, force: true });
+            }
         } finally {
             fs.rmSync(tmpDir, { recursive: true, force: true });
         }

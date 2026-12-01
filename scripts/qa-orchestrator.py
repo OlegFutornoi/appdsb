@@ -67,10 +67,18 @@ GROUNDING_SCHEMA = {
         "decision": {"type": "string", "enum": ["GO", "NO_GO"]},
         "hypothesis_valid": {"type": "boolean"},
         "verified_facts": {"type": "array", "items": {"type": "string"}},
+        "acceptance_criteria": {"type": "array", "items": {"type": "string"}},
         "chosen_approach": {"type": "string"},
         "risks_or_gaps": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["decision", "hypothesis_valid", "verified_facts", "chosen_approach", "risks_or_gaps"],
+    "required": [
+        "decision",
+        "hypothesis_valid",
+        "verified_facts",
+        "acceptance_criteria",
+        "chosen_approach",
+        "risks_or_gaps",
+    ],
 }
 
 AUTHOR_SCHEMA = {
@@ -178,9 +186,11 @@ if not skip_grounding:
             + json.dumps(grounding, ensure_ascii=False, indent=2)
         )
     facts_block = "\n".join(f"- {f}" for f in grounding["verified_facts"])
+    ac_block = "\n".join(f"- {ac}" for ac in grounding["acceptance_criteria"]) or "- (none)"
     risks_block = "\n".join(f"- {r}" for r in grounding["risks_or_gaps"]) or "- (none)"
     grounded_context = (
         f"=== VERIFIED PRE-FLIGHT FACTS (DO NOT CONTRADICT) ===\n{facts_block}\n\n"
+        f"=== MANDATORY ACCEPTANCE CRITERIA MATRIX (100% MUST BE TESTED) ===\n{ac_block}\n\n"
         f"=== APPROVED APPROACH ===\n{grounding['chosen_approach']}\n\n"
         f"=== KNOWN RISKS TO GUARD AGAINST ===\n{risks_block}\n"
     )
@@ -190,7 +200,10 @@ author = agent(
     prompt=(
         "You are an APPDS QA engineer. Follow `.agents/rules/mobile-aqa.md` and "
         "`.agents/rules/coding-guardrails.md` strictly. Never weaken assertions, never add "
-        "silent UI->API fallbacks, and never invent unverified API fields."
+        "silent UI->API fallbacks, never invent unverified API fields, never write vacuous "
+        "empty-loop assertions (always assert rows.length > 0 and at least one non-placeholder "
+        "value), never put raw selectors or XPath in Web specs, never hardcode static year "
+        "boundaries, and keep feature READMEs 100% synced with actual tags and assertions."
     ),
     role=f"Author ({author_type})",
     type_name=author_type,
@@ -226,9 +239,17 @@ for round_num in range(1, max_rounds + 1):
         prompt=(
             "You are a strict adversarial QA reviewer with ZERO trust in the author. "
             "Read `.agents/rules/coding-guardrails.md` and inspect the real git diff below. "
-            "Fail the review if you spot ANY false-positive assertion, weak status check, "
-            "if-gated expect, all-optional Zod schema, missing cleanup/logout, secret leak, "
-            "or deviation from the verified pre-flight facts / OpenAPI contracts.\n\n"
+            "Fail the review (`verdict: 'FAIL'`) if you spot ANY of the following:\n"
+            "1. Untested requirement from the Mandatory Acceptance Criteria Matrix (including HTTP GET/POST, "
+            "filters like search/ordering/client[], Excel cell formats, UI ranking on all blocks, or regression items).\n"
+            "2. False-positive or vacuous assertions: accepting 200 in negative validation tests, `<= 1` instead of "
+            "exact `toHaveLength(1)` on filtered non-empty data, row loops without `rows.length > 0`, or "
+            "`if (val !== '—')` skipping all regex checks when every row is a placeholder.\n"
+            "3. Web locator violations: raw `page.*` selectors in `*.spec.ts`, XPath (`xpath=`), unscoped `.ant-table-body` "
+            "row locators, or unpolled `setViewportSize` layout reads.\n"
+            "4. Weak contracts/security: all-optional Zod schemas, missing `assertNoServerInfoLeak` on 401/403 "
+            "(including binary/export endpoints), hardcoded static year dates, or `@smoke` over-applied to heavy suites.\n"
+            "5. Stale/contradictory README.md or active plan descriptions vs actual spec tags/assertions.\n\n"
             f"Original Task:\n{task}\n\n{grounded_context}\n{diff_snapshot}"
         ),
         schema=REVIEW_SCHEMA,

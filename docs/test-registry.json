@@ -1,35 +1,35 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 69,
+        "totalTests": 85,
         "byDomain": {
-            "API": 49,
+            "API": 59,
             "DS": 5,
             "DSB": 1,
-            "CRM Web": 4,
+            "CRM Web": 10,
             "E2E": 10
         },
         "byTag": {
             "@ds_api": 35,
-            "@smoke": 25,
-            "@regression": 60,
-            "@positive": 35,
-            "@mutating": 47,
+            "@smoke": 30,
+            "@regression": 76,
+            "@positive": 47,
+            "@mutating": 50,
             "@orders": 23,
-            "@negative": 34,
+            "@negative": 38,
             "@boundary": 23,
-            "@security": 18,
+            "@security": 22,
             "@auth": 13,
             "@ds_crm_api": 17,
-            "@prod_safe": 22,
+            "@prod_safe": 35,
             "@registration": 13,
             "@ds": 15,
             "@launch": 6,
-            "@dsb_crm_api": 7,
-            "@profile": 7,
+            "@dsb_crm_api": 17,
+            "@profile": 23,
             "@dsb_api": 2,
             "@dsb": 1,
-            "@dsb_crm": 4,
+            "@dsb_crm": 10,
             "@e2e": 10
         }
     },
@@ -215,7 +215,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 30
+            "line": 38
         },
         {
             "id": "API-INFRA-005",
@@ -232,7 +232,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 56
+            "line": 70
         },
         {
             "id": "API-INFRA-006",
@@ -249,7 +249,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 68
+            "line": 82
         },
         {
             "id": "API-INFRA-007",
@@ -266,7 +266,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 108
+            "line": 122
         },
         {
             "id": "API-REG-001",
@@ -1026,6 +1026,191 @@
             "line": 102
         },
         {
+            "id": "DSB-DASH-001",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Overview losses.segments has exact 4 keys without worked, while funnel/kpis/quality keep worked and #23494 legends",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 131
+        },
+        {
+            "id": "DSB-DASH-002",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Locations ranking is sorted by created shifts DESC, and People locations/categories are sorted by installed/total DESC",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 154
+        },
+        {
+            "id": "DSB-DASH-003",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Export people/locations/export/ returns valid XLSX with 0.00% format, ignores pagination, and respects client filter",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 180
+        },
+        {
+            "id": "DSB-DASH-004",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Export people/categories/export/ supports POST & GET, 0.00% format, full dataset, and client filter",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 223
+        },
+        {
+            "id": "DSB-DASH-005",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Export people/staff/export/ stores full +380 phones as text cells and respects search/ordering/client filters",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 265
+        },
+        {
+            "id": "DSB-DASH-006",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Export outcomes/export/ returns valid XLSX with FSM status codes, full dataset, and respects client filter",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 308
+        },
+        {
+            "id": "DSB-DASH-007",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Unknown client UUIDs in filter body are safely ignored without 500 error",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.positive.api.spec.ts",
+            "line": 358
+        },
+        {
+            "id": "DSB-DASH-008",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Unauthenticated requests to dashboard and all 4 XLSX export endpoints return 401",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@mutating",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "line": 29
+        },
+        {
+            "id": "DSB-DASH-009",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Non-CRM roles (HR and Contractor) receive 403 Forbidden on all dashboard and XLSX export endpoints",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@mutating",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "line": 45
+        },
+        {
+            "id": "DSB-DASH-010",
+            "domain": "API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)",
+            "title": "Malformed date formats and reversed date ranges return 400/422 without info leaks on dashboard and exports",
+            "tags": [
+                "@dsb_crm_api",
+                "@regression",
+                "@negative",
+                "@security",
+                "@mutating",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dashboard/dashboard.negative.api.spec.ts",
+            "line": 80
+        },
+        {
             "id": "DSB-SHIFT-001",
             "domain": "API",
             "runner": "playwright-api",
@@ -1134,7 +1319,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/billing/billing.positive.web.spec.ts",
-            "line": 73
+            "line": 72
         },
         {
             "id": "DSBCRM-BILLING-004",
@@ -1153,6 +1338,118 @@
             ],
             "severity": "normal",
             "file": "tests/web/crm/specs/billing/billing.negative.web.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "DSBCRM-DASH-001",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "Fast FE smoke: both Зміни and Персонал tabs load with zero runtime errors, 4 losses segments without Відпрацьовано, no dropdown, and all 4 export buttons",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "line": 19
+        },
+        {
+            "id": "DSBCRM-DASH-002",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "Fast FE smoke: switching period preset reloads dashboard API cleanly without console or network errors",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "line": 49
+        },
+        {
+            "id": "DSBCRM-DASH-003",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "UI ranking across all 3 blocks (Магазини, Встановлення по магазинах, Встановлення по посадах) matches live API descending order",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "line": 71
+        },
+        {
+            "id": "DSBCRM-DASH-004",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "All 4 Вивантажити buttons download valid non-empty XLSX files with expected headers and text phones",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "line": 125
+        },
+        {
+            "id": "DSBCRM-DASH-005",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Positive & Fast FE Guard) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "Staff table scrolls horizontally without breaking page layout across 1440px, 1024px, and 768px viewports",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@positive",
+                "@prod_safe",
+                "@profile",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.positive.web.spec.ts",
+            "line": 205
+        },
+        {
+            "id": "DSBCRM-DASH-006",
+            "domain": "CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Part 3 Web UI (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505",
+            "title": "Unauthenticated visitor is redirected to /login and cannot load tenant dashboard data",
+            "tags": [
+                "@dsb_crm",
+                "@regression",
+                "@negative",
+                "@security",
+                "@prod_safe",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/web/crm/specs/dashboard/dashboard.negative.web.spec.ts",
             "line": 18
         },
         {

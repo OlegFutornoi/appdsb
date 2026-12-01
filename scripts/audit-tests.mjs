@@ -241,6 +241,71 @@ function auditFile(filePath, violations) {
             }
         }
 
+        // Rule 8: Zero raw XPath locators in Playwright Web tests / Page Objects
+        if (
+            rel.startsWith('tests/web/') &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'locator' &&
+            node.arguments.length >= 1 &&
+            ts.isStringLiteralLike(node.arguments[0])
+        ) {
+            const selector = node.arguments[0].text.trim();
+            if (selector.startsWith('xpath=') || selector.startsWith('//')) {
+                report(
+                    'NO_XPATH_IN_WEB',
+                    node,
+                    `Raw XPath selector "${selector.slice(0, 60)}" in Web code — use Playwright semantic chaining (.filter({ has: ... }), getByRole, getByText).`
+                );
+            }
+        }
+
+        // Rule 9: Zero raw page.* locators directly inside Web *.spec.ts (all selectors belong in Page Objects)
+        if (
+            rel.startsWith('tests/web/') &&
+            isSpec &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.expression.getText(sf) === 'page' &&
+            ['locator', 'getByText', 'getByRole', 'getByPlaceholder', 'getByTestId', 'getByLabel'].includes(
+                node.expression.name.text
+            )
+        ) {
+            report(
+                'NO_RAW_LOCATORS_IN_WEB_SPEC',
+                node,
+                `Raw \`page.${node.expression.name.text}(...)\` inside Web spec — move all selectors into the Page Object.`
+            );
+        }
+
+        // Rule 10: No unscoped page.locator('.ant-table-body tbody tr...') on multi-table Web pages
+        if (
+            rel.startsWith('tests/web/') &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'locator' &&
+            (node.expression.expression.getText(sf) === 'page' ||
+                node.expression.expression.getText(sf) === 'this.page') &&
+            node.arguments.length >= 1 &&
+            ts.isStringLiteralLike(node.arguments[0]) &&
+            /\.ant-table-body\s+tbody\s+tr\b/.test(node.arguments[0].text)
+        ) {
+            report(
+                'NO_UNSCOPED_TABLE_ROWS_IN_WEB',
+                node,
+                'Unscoped `page.locator(".ant-table-body tbody tr...")` leaks rows across multiple tables — scope to a card/section container.'
+            );
+        }
+
+        // Rule 11: No hardcoded full-year static date boundaries ('2025-01-01', '2026-12-31', etc.) in specs
+        if (isSpec && ts.isStringLiteral(node) && /^20\d{2}-(01-01|12-31)$/.test(node.text)) {
+            report(
+                'NO_HARDCODED_YEAR_DATES',
+                node,
+                `Hardcoded static year boundary "${node.text}" in spec — compute date windows dynamically relative to today.`
+            );
+        }
+
         ts.forEachChild(node, visit);
     };
 
@@ -268,4 +333,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 7 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 11 AST guardrail rules, zero violations.`);

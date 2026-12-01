@@ -28,6 +28,9 @@ All tests live under a single unified root **`tests/`**:
   - **Env Safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes; auto-blocked on `TEST_ENV=prod`)
   - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
   - After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced.
+- **Mandatory Issue Traceability (Plans & Tests):** Whenever work originates from a Redmine issue (or ticket URL), ALWAYS include the full issue URL (and linked BE/FE issue URLs if paired) in:
+  1. The plan header in `plans/active/*.md` (`> **Source of Truth:** Redmine [#<id>](https://redmine.eco-n-tech.co.uk/issues/<id>)`).
+  2. Every automated spec file's `describe(...)` / `test.describe(...)` title (e.g. `'DSB Dashboard Part 3 API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23505'`).
 - **Mandatory Feature `README.md` & Auto-Generated `wiki/`**: Every test feature folder containing `*.spec.ts` MUST have a `README.md` with:
   1. **Run Commands FIRST** — a clean, scannable table mapping each test/scenario to its exact CLI command (including `--env=dev` and `--cleanup` where applicable).
   2. **Short Coverage Description** — concise explanation of each spec file and its `[ID]` cases.
