@@ -164,7 +164,8 @@ if not skip_grounding:
             "2. For library/framework APIs (Playwright, WDIO, Zod, Appium): verify syntax via `context7` MCP "
             "(`resolve-library-id` + `query-docs`) if any non-trivial library API is involved.\n"
             "3. For Redmine/GitHub/Sentry/DB references in the task: inspect the live source via the relevant skill or MCP.\n"
-            "4. Check `.agents/rules/coding-guardrails.md` and existing files in the repo to pick the cleanest path.\n"
+            "4. Check `.agents/rules/coding-guardrails.md`, `docs/repo-map.md`, and `docs/adr/ADR-001-data-driven-catalogs.md` "
+            "(Rule of Three: 3+ similar entities MUST use a typed Single Source of Truth catalog, never hardcoded inline in specs).\n"
             f"{perplexity_instruction}"
             "Return `decision: 'NO_GO'` (and `hypothesis_valid: false`) if the task assumes non-existent endpoints/fields, "
             "conflicts with live contracts, or is missing critical requirements.\n\n"
@@ -223,7 +224,10 @@ for round_num in range(1, max_rounds + 1):
     log(f"Author summary: {author_out['summary']}")
 
     phase(f"Round {round_num}/{max_rounds} — Deterministic Code Gate")
-    gate_cmd = "npm run registry:sync && npm run wiki:sync && npm run verify && npm run test:infra"
+    gate_cmd = (
+        "npm run registry:sync && npm run wiki:sync && npm run repo:map "
+        "&& npm run verify && node .agents/skills/zero-trust-review/scripts/verify-diff.mjs && npm run test:infra"
+    )
     if extra_test_cmd:
         gate_cmd = f"{gate_cmd} && {extra_test_cmd}"
     rc, gate_output = run_shell(gate_cmd)
@@ -231,7 +235,7 @@ for round_num in range(1, max_rounds + 1):
         log(f"Code Gate FAILED (exit={rc}). Sending errors back to Author.")
         feedback = f"DETERMINISTIC CODE GATE FAILED (exit={rc}):\n{gate_output}"
         continue
-    log("Code Gate PASSED (verify + audit:tests + test:infra).")
+    log("Code Gate PASSED (verify + audit:tests + verify-diff + test:infra).")
 
     phase(f"Round {round_num}/{max_rounds} — Adversarial Independent Review")
     diff_snapshot = get_workspace_diff()

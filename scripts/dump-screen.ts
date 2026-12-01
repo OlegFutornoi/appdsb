@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { remote } from 'webdriverio';
 import { requireMobileEnv } from '../config/env.js';
+import { compressIosXml } from './compress-ios-xml.js';
 
 const appArg = (process.argv[2] || 'ds').toLowerCase();
 if (appArg !== 'ds' && appArg !== 'dsb') {
@@ -75,14 +76,19 @@ try {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const baseName = `${appArg}-${screenLabel}-${timestamp}`;
     const xmlPath = path.join(dumpsDir, `${baseName}.xml`);
+    const compactPath = path.join(dumpsDir, `${baseName}.compact.txt`);
     const pngPath = path.join(dumpsDir, `${baseName}.png`);
 
     // WDA is single-threaded — query page source and screenshot sequentially (never Promise.all)
     const source = await client.getPageSource();
     const screenshot = await client.takeScreenshot();
+    const compressed = compressIosXml(source);
+
     fs.writeFileSync(xmlPath, source, 'utf8');
+    fs.writeFileSync(compactPath, compressed.compact, 'utf8');
     fs.writeFileSync(pngPath, Buffer.from(screenshot, 'base64'));
 
+    console.log(`Saved Compact:    ${compactPath} (${compressed.nodeCount} nodes, -${compressed.savedPercent}% size)`);
     console.log(`Saved XML:        ${xmlPath}`);
     console.log(`Saved Screenshot: ${pngPath}`);
 } finally {

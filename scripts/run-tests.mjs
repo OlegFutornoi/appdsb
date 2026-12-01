@@ -253,4 +253,10 @@ const result = spawnSync(cmd, args, {
     stdio: 'inherit',
 });
 
+// Automatically record test outcomes into rolling flake-rate history (best-effort, never alters exit code)
+spawnSync('node', [path.join(root, 'scripts/flake-tracker.mjs'), 'record'], {
+    cwd: root,
+    stdio: 'inherit',
+});
+
 process.exit(result.status ?? 1);
