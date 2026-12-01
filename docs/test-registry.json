@@ -51,7 +51,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 65
+            "line": 45
         },
         {
             "id": "API-ANALYTICS-002",
@@ -70,7 +70,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 169
+            "line": 149
         },
         {
             "id": "API-ANALYTICS-003",
@@ -90,7 +90,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
-            "line": 29
+            "line": 30
         },
         {
             "id": "API-ANALYTICS-004",
@@ -108,7 +108,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 289
+            "line": 269
         },
         {
             "id": "API-ANALYTICS-005",
@@ -126,7 +126,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 375
+            "line": 355
         },
         {
             "id": "API-ANALYTICS-006",
@@ -144,7 +144,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 427
+            "line": 407
         },
         {
             "id": "API-ANALYTICS-007",
@@ -162,7 +162,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 542
+            "line": 519
         },
         {
             "id": "API-ANALYTICS-008",
@@ -180,7 +180,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.positive.api.spec.ts",
-            "line": 567
+            "line": 542
         },
         {
             "id": "API-ANALYTICS-009",
@@ -236,7 +236,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
-            "line": 94
+            "line": 95
         },
         {
             "id": "API-ANALYTICS-013",
@@ -256,7 +256,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
-            "line": 191
+            "line": 186
         },
         {
             "id": "API-ANALYTICS-014",
@@ -276,7 +276,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/analytics/session-analytics.negative.api.spec.ts",
-            "line": 347
+            "line": 342
         },
         {
             "id": "API-AUTH-001",

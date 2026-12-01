@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+    JDP_ACTION_TYPES,
+    ONBOARDING_ACTION_IDS,
+    SEARCH_ACTION_TYPES,
+    SEARCH_TYPES,
+    SESSION_ACTION_TYPES,
+} from '@shared/api/schemas/analyticsCatalog.js';
 
 const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
@@ -8,7 +15,7 @@ export const sessionOnboardingEventSchema = z.looseObject({
     date: isoDateTimeSchema,
     placement: z.string().min(1),
     step_name: z.string().min(1),
-    action_id: z.union([z.literal(1), z.literal(2)]),
+    action_id: z.union([z.literal(ONBOARDING_ACTION_IDS.SHOW), z.literal(ONBOARDING_ACTION_IDS.FINISH)]),
     flags: z.number().int().nonnegative(),
     data: z.record(z.string(), z.unknown()).nullable().optional(),
 });
@@ -18,7 +25,7 @@ export const sessionSearchEventSchema = z.looseObject({
     session_id: z.string().uuid(),
     search_id: z.string().uuid(),
     date: isoDateTimeSchema,
-    type: z.enum(['serp', 'map']),
+    type: z.enum(SEARCH_TYPES),
     keyword: z.string().nullable(),
     region: z.string().nullable(),
     result_total: z.number().int().nonnegative().nullable(),
@@ -32,16 +39,7 @@ export const sessionSearchActionEventSchema = z.looseObject({
     event_id: z.string().uuid(),
     search_id: z.string().uuid(),
     date: isoDateTimeSchema,
-    type: z.enum([
-        'click_input_keyword',
-        'keyword_input_success',
-        'click_input_region',
-        'region_input_success',
-        'click_switch_to_map',
-        'click_switch_to_serp',
-        'click_my_location',
-        'click_on_map',
-    ]),
+    type: z.enum(SEARCH_ACTION_TYPES),
     flags: z.number().int().nonnegative(),
     data: z.record(z.string(), z.unknown()).nullable().optional(),
 });
@@ -63,7 +61,7 @@ export const sessionJdpActionEventSchema = z.looseObject({
     event_id: z.string().uuid(),
     jdp_id: z.string().uuid(),
     date: isoDateTimeSchema,
-    action_type: z.number().int().min(1).max(10),
+    action_type: z.number().int().min(JDP_ACTION_TYPES.VIEW).max(JDP_ACTION_TYPES.CLICK_REMIND),
     flags: z.number().int().nonnegative(),
     data: z.record(z.string(), z.unknown()).nullable().optional(),
 });
@@ -73,7 +71,7 @@ export const sessionActionEventSchema = z.looseObject({
     session_id: z.string().uuid(),
     action_id: z.string().uuid(),
     date: isoDateTimeSchema,
-    type: z.enum(['click_search_tab', 'click_tasks_tab', 'click_shift_tab', 'click_profile_tab']),
+    type: z.enum(SESSION_ACTION_TYPES),
     flags: z.number().int().nonnegative(),
     data: z.record(z.string(), z.unknown()).nullable().optional(),
 });

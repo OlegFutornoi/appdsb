@@ -4,6 +4,16 @@ import { getEnv } from '@config/env.js';
 import { AnalyticsApi } from '@shared/api/admin/analyticsApi.js';
 import { ToworkAuthApi } from '@shared/api/admin/authApi.js';
 import { DjangoAdminApi } from '@shared/api/admin/djangoAdminApi.js';
+import {
+    ANALYTICS_FLAGS,
+    ANALYTICS_LIMITS,
+    JDP_ACTION_TYPE_VALUES,
+    JDP_ACTION_TYPES,
+    ONBOARDING_ACTION_IDS,
+    ONBOARDING_STEPS,
+    SEARCH_ACTION_TYPES,
+    SESSION_ACTION_TYPES,
+} from '@shared/api/schemas/analyticsCatalog.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 function requireAnalyticsApiEnv(): { apiUrl: string; phone: string; otp: string } {
@@ -25,36 +35,6 @@ function requireApiUrl(): string {
     }
     return env.ADMIN_API_URL;
 }
-
-const ALL_20_ONBOARDING_STEPS: ReadonlyArray<{
-    placement: 'Onboarding' | 'Serp' | 'Map' | 'JDP';
-    step_name: string;
-    finishValues: ReadonlyArray<string | null>;
-}> = [
-    // Part 1: Onboarding (8 steps)
-    { placement: 'Onboarding', step_name: 'do_spravy_loading_screen', finishValues: [null] },
-    { placement: 'Onboarding', step_name: 'choose_yourself', finishValues: [null] },
-    { placement: 'Onboarding', step_name: 'push_notifications_permission', finishValues: ['allow', 'dont_allow'] },
-    { placement: 'Onboarding', step_name: 'work_near_you', finishValues: [null] },
-    { placement: 'Onboarding', step_name: 'location_permission', finishValues: ['allow', 'dont_allow'] },
-    { placement: 'Onboarding', step_name: 'time_under_your_control', finishValues: [null] },
-    { placement: 'Onboarding', step_name: 'less_annoying_ads', finishValues: ['confirm', 'not_now'] },
-    { placement: 'Onboarding', step_name: 'att_permission', finishValues: ['allow', 'dont_allow'] },
-    // Part 2: SERP / Map Tour (8 steps)
-    { placement: 'Serp', step_name: 'vacancy_search_tour', finishValues: ['next', 'close'] },
-    { placement: 'Serp', step_name: 'calendar_tour', finishValues: ['next', 'back', 'close'] },
-    { placement: 'Serp', step_name: 'changes_tracking_tour', finishValues: ['next', 'back', 'close'] },
-    { placement: 'Serp', step_name: 'wallet_tour', finishValues: ['next', 'back', 'close'] },
-    { placement: 'Serp', step_name: 'profile_tour', finishValues: ['next', 'back', 'close'] },
-    { placement: 'Serp', step_name: 'orders_view_selection_tour', finishValues: ['understood', 'close'] },
-    { placement: 'Serp', step_name: 'orders_list_tour', finishValues: [] },
-    { placement: 'Map', step_name: 'orders_map_tour', finishValues: ['understood', 'close', 'list'] },
-    // Part 3: JDP Tour (4 steps)
-    { placement: 'JDP', step_name: 'route_to_task_tour', finishValues: ['next', 'close'] },
-    { placement: 'JDP', step_name: 'select_shift_tour', finishValues: ['next', 'back', 'close'] },
-    { placement: 'JDP', step_name: 'confirm_shift_tour', finishValues: ['understood', 'back', 'close'] },
-    { placement: 'JDP', step_name: 'task_screen_after_tour', finishValues: [] },
-];
 
 test.describe(
     'DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500',
@@ -381,7 +361,7 @@ test.describe(
             const events: Array<Record<string, unknown>> = [];
             let offsetSec = 0;
 
-            for (const step of ALL_20_ONBOARDING_STEPS) {
+            for (const step of ONBOARDING_STEPS) {
                 const showDate = new Date(baseMs + offsetSec * 1000).toISOString();
                 offsetSec += 1;
                 events.push({
@@ -390,8 +370,8 @@ test.describe(
                     date: showDate,
                     placement: step.placement,
                     step_name: step.step_name,
-                    action_id: 1,
-                    flags: 2,
+                    action_id: ONBOARDING_ACTION_IDS.SHOW,
+                    flags: ANALYTICS_FLAGS.COMMON.SUCCESS,
                     data: null,
                 });
 
@@ -404,8 +384,8 @@ test.describe(
                         date: finishDate,
                         placement: step.placement,
                         step_name: step.step_name,
-                        action_id: 2,
-                        flags: 2,
+                        action_id: ONBOARDING_ACTION_IDS.FINISH,
+                        flags: ANALYTICS_FLAGS.COMMON.SUCCESS,
                         data: val === null ? null : { value: val },
                     });
                 }
@@ -472,23 +452,14 @@ test.describe(
                 },
             ];
 
-            const allSearchActions = [
-                'click_input_keyword',
-                'keyword_input_success',
-                'click_input_region',
-                'region_input_success',
-                'click_switch_to_map',
-                'click_switch_to_serp',
-                'click_my_location',
-                'click_on_map',
-            ].map((type) => ({
+            const allSearchActions = SEARCH_ACTION_TYPES.map((type) => ({
                 table: 'session_search_action',
                 session_id: sessionId,
                 event_id: crypto.randomUUID(),
                 search_id: type === 'click_on_map' || type === 'click_my_location' ? searchMapId : searchSerpId,
                 date: now,
                 type,
-                flags: 2,
+                flags: ANALYTICS_FLAGS.COMMON.SUCCESS,
                 data: type === 'click_on_map' ? { order_id: orderId } : null,
             }));
 
@@ -500,7 +471,7 @@ test.describe(
                     date: now,
                     order_id: orderId,
                     search_id: searchSerpId,
-                    flags: 4, // Apply available
+                    flags: ANALYTICS_FLAGS.JDP.APPLY_AVAILABLE,
                     data: null,
                 },
                 {
@@ -510,20 +481,26 @@ test.describe(
                     date: now,
                     order_id: orderId,
                     search_id: null,
-                    flags: 24, // 8 (remind/refuse active) | 16 (opened without SERP/Map)
+                    flags: ANALYTICS_FLAGS.JDP.REMIND_OR_REFUSE_ACTIVE | ANALYTICS_FLAGS.JDP.OPENED_WITHOUT_SEARCH,
                     data: null,
                 },
             ];
 
-            const allJdpActions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((actionType) => ({
+            const allJdpActions = JDP_ACTION_TYPE_VALUES.map((actionType) => ({
                 table: 'session_jdp_action',
                 session_id: sessionId,
                 event_id: crypto.randomUUID(),
-                jdp_id: actionType >= 9 ? jdpDirectId : jdpFromSearchId,
+                jdp_id: actionType >= JDP_ACTION_TYPES.CLICK_REFUSE ? jdpDirectId : jdpFromSearchId,
                 date: now,
                 action_type: actionType,
-                flags: actionType === 1 ? 6 : 2, // View may include bit 4 (apply available)
-                data: actionType === 8 ? { apply_id: crypto.randomUUID(), shift_id: crypto.randomUUID() } : null,
+                flags:
+                    actionType === JDP_ACTION_TYPES.VIEW
+                        ? ANALYTICS_FLAGS.COMMON.SUCCESS | ANALYTICS_FLAGS.JDP.APPLY_AVAILABLE
+                        : ANALYTICS_FLAGS.COMMON.SUCCESS,
+                data:
+                    actionType === JDP_ACTION_TYPES.APPLY_SUCCESS
+                        ? { apply_id: crypto.randomUUID(), shift_id: crypto.randomUUID() }
+                        : null,
             }));
 
             const allEvents = [...searchEvents, ...allSearchActions, ...jdpEvents, ...allJdpActions];
@@ -545,19 +522,17 @@ test.describe(
             const sessionId = crypto.randomUUID();
             const now = new Date().toISOString();
 
-            const tabEvents = (
-                ['click_search_tab', 'click_tasks_tab', 'click_shift_tab', 'click_profile_tab'] as const
-            ).map((type) => ({
+            const tabEvents = SESSION_ACTION_TYPES.map((type) => ({
                 table: 'session_action' as const,
                 session_id: sessionId,
                 action_id: crypto.randomUUID(),
                 date: now,
                 type,
-                flags: 6, // 2 (success) | 4 (is_auth)
+                flags: ANALYTICS_FLAGS.COMMON.SUCCESS | ANALYTICS_FLAGS.COMMON.IS_AUTH,
             }));
 
             const firstRes = await analyticsApi.sendSessionEvents({ installId, sessionId }, tabEvents);
-            expect(firstRes.data).toEqual({ accepted: 4, rejected: [] });
+            expect(firstRes.data).toEqual({ accepted: SESSION_ACTION_TYPES.length, rejected: [] });
 
             // Retry same action_id PK must succeed idempotently
             const retryRes = await analyticsApi.sendSessionEvents({ installId, sessionId }, [tabEvents[0]]);
@@ -570,17 +545,17 @@ test.describe(
             const sessionId = crypto.randomUUID();
             const now = new Date().toISOString();
 
-            const exact50 = Array.from({ length: 50 }, () => ({
+            const exactMax = Array.from({ length: ANALYTICS_LIMITS.MAX_BATCH_SIZE }, () => ({
                 table: 'session_action' as const,
                 session_id: sessionId,
                 action_id: crypto.randomUUID(),
                 date: now,
                 type: 'click_search_tab' as const,
-                flags: 2,
+                flags: ANALYTICS_FLAGS.COMMON.SUCCESS,
             }));
 
-            const res = await analyticsApi.sendSessionEvents({ installId, sessionId }, exact50);
-            expect(res.data.accepted).toBe(50);
+            const res = await analyticsApi.sendSessionEvents({ installId, sessionId }, exactMax);
+            expect(res.data.accepted).toBe(ANALYTICS_LIMITS.MAX_BATCH_SIZE);
             expect(res.data.rejected).toEqual([]);
         });
     }

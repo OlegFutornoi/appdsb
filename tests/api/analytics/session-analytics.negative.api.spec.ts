@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
 import { AnalyticsApi } from '@shared/api/admin/analyticsApi.js';
+import { ANALYTICS_LIMITS, ANALYTICS_SERVER_ONLY_TABLES } from '@shared/api/schemas/analyticsCatalog.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 function requireApiUrl(): string {
@@ -58,8 +59,8 @@ test.describe(
             expect(badInstallRes.status).toBe(400);
             assertNoServerInfoLeak(badInstallRes.data);
 
-            // 3. Batch size > 50 limit -> 400/422 without 500
-            const oversizedEvents = Array.from({ length: 51 }, () => ({
+            // 3. Batch size > MAX_BATCH_SIZE (50) limit -> 400/422 without 500
+            const oversizedEvents = Array.from({ length: ANALYTICS_LIMITS.MAX_BATCH_SIZE + 1 }, () => ({
                 ...validEvent,
                 action_id: crypto.randomUUID(),
             }));
@@ -151,7 +152,7 @@ test.describe(
             expect(dupBatchRes.data.rejected[0].errors).toHaveProperty('event_id');
             expect(dupBatchRes.data.rejected[1].errors).toHaveProperty('event_id');
 
-            // 2. BE-only tables (session_apply, session_apply_status) & unknown table rejected individually
+            // 2. BE-only tables (from catalog) & unknown table rejected individually
             const badTablesRes = await analyticsApi.sendSessionEvents({ installId, sessionId }, [
                 {
                     table: 'session_action',
@@ -161,18 +162,12 @@ test.describe(
                     type: 'click_profile_tab',
                     flags: 2,
                 },
-                {
-                    table: 'session_apply',
+                ...ANALYTICS_SERVER_ONLY_TABLES.map((table) => ({
+                    table,
                     session_id: sessionId,
                     date: now,
                     flags: 2,
-                },
-                {
-                    table: 'session_apply_status',
-                    session_id: sessionId,
-                    date: now,
-                    status: 'applied',
-                },
+                })),
                 {
                     table: 'nonexistent_table',
                     session_id: sessionId,
@@ -181,11 +176,11 @@ test.describe(
             ]);
             assertNoServerInfoLeak(badTablesRes.data);
             expect(badTablesRes.data.accepted).toBe(1);
-            expect(badTablesRes.data.rejected).toHaveLength(3);
+            expect(badTablesRes.data.rejected).toHaveLength(ANALYTICS_SERVER_ONLY_TABLES.length + 1);
             expect(badTablesRes.data.rejected.map((r) => r.index)).toEqual([1, 2, 3]);
-            expect(badTablesRes.data.rejected[0].errors).toHaveProperty('table');
-            expect(badTablesRes.data.rejected[1].errors).toHaveProperty('table');
-            expect(badTablesRes.data.rejected[2].errors).toHaveProperty('table');
+            for (const rej of badTablesRes.data.rejected) {
+                expect(rej.errors).toHaveProperty('table');
+            }
         });
 
         test('[API-ANALYTICS-013] Rejects empty/malformed envelope and invalid field enums/ranges/UUIDs/dates (one fault per event)', async () => {
