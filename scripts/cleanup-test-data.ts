@@ -192,15 +192,21 @@ async function main(): Promise<void> {
     // 3. Collect orders from 4 sources:
     //    (a) All active/non-archived orders of our HR test company via HR/CRM API
     //    (b) All orders (including soft-deleted/archived) of our test company in Django Admin
+    //        (both by `client__id__exact` and `?q=AQATEST` across all pages)
     //    (c) Orders linked to target contractors' shifts
-    //    (d) Locally tracked test orders for this env
-    const useDjangoHardDelete = opts.hardDeleteOrders && DjangoAdminApi.isConfigured();
-    const djangoAdmin = useDjangoHardDelete ? new DjangoAdminApi() : null;
+    //    (d) Locally tracked test orders for this env (split DS vs DSB)
+    const useDjangoHardDelete = opts.hardDeleteOrders && DjangoAdminApi.isConfigured('ds');
+    const djangoAdmin = useDjangoHardDelete ? new DjangoAdminApi({ product: 'ds' }) : null;
+    const useDsbDjangoHardDelete = opts.hardDeleteOrders && DjangoAdminApi.isConfigured('dsb');
+    const dsbDjangoAdmin = useDsbDjangoHardDelete ? new DjangoAdminApi({ product: 'dsb' }) : null;
     const orderIdSet = new Set<string>();
+    const dsbOrderIdSet = new Set<string>();
     if (opts.includeOrders) {
+        let testCompanyId = '';
         let testCompanyName = 'AQATEST';
         try {
             const companyOrders = await ordersApi.listActiveTestCompanyOrderIds();
+            testCompanyId = companyOrders.companyId || '';
             testCompanyName = companyOrders.companyName || testCompanyName;
             console.log(
                 `  [COMPANY API] "${companyOrders.companyName}" (${companyOrders.companyId}) -> active/pending orders=${companyOrders.orderIds.length}`
@@ -220,23 +226,50 @@ async function main(): Promise<void> {
                 );
             } else {
                 try {
-                    const adminOrderIds = await djangoAdmin.findOrderIdsByQuery(testCompanyName);
+                    const adminOrderIds = new Set<string>();
+                    if (testCompanyId) {
+                        for (const oid of await djangoAdmin.findOrderIdsByClientId(testCompanyId)) {
+                            adminOrderIds.add(oid);
+                        }
+                    }
+                    for (const oid of await djangoAdmin.findOrderIdsByQuery(testCompanyName)) {
+                        adminOrderIds.add(oid);
+                    }
                     console.log(
-                        `  [DJANGO ADMIN] "${testCompanyName}" -> orders in DB (incl. soft-deleted)=${adminOrderIds.length}`
+                        `  [DJANGO ADMIN DS] "${testCompanyName}" -> orders in DB (incl. soft-deleted)=${adminOrderIds.size}`
                     );
                     for (const oid of adminOrderIds) {
                         orderIdSet.add(oid);
                     }
                 } catch (err) {
                     const msg = err instanceof Error ? err.message : String(err);
-                    console.warn(`  [WARN DJANGO ADMIN] Failed to query orders: ${msg}`);
+                    console.warn(`  [WARN DJANGO ADMIN DS] Failed to query orders: ${msg}`);
                 }
+            }
+        }
+
+        if (dsbDjangoAdmin) {
+            try {
+                const dsbAdminOrderIds = await dsbDjangoAdmin.findOrderIdsByQuery('AQATEST');
+                console.log(
+                    `  [DJANGO ADMIN DSB] "AQATEST" -> orders in DB (incl. soft-deleted)=${dsbAdminOrderIds.length}`
+                );
+                for (const oid of dsbAdminOrderIds) {
+                    dsbOrderIdSet.add(oid);
+                }
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                console.warn(`  [WARN DJANGO ADMIN DSB] Failed to query orders: ${msg}`);
             }
         }
 
         const trackedOrders = loadTrackedOrders().filter((o) => o.env === env.TEST_ENV);
         for (const o of trackedOrders) {
-            orderIdSet.add(o.orderId);
+            if (/^DSB-/i.test(o.testId) && dsbDjangoAdmin) {
+                dsbOrderIdSet.add(o.orderId);
+            } else {
+                orderIdSet.add(o.orderId);
+            }
         }
         for (const c of existingTargets) {
             for (const oid of c.orderIds) {
@@ -245,19 +278,23 @@ async function main(): Promise<void> {
         }
     }
     const allOrderIds = [...orderIdSet];
+    const allDsbOrderIds = [...dsbOrderIdSet];
 
     console.log(
-        `[cleanup:data] Summary: ${existingTargets.length} contractor(s) & ${allOrderIds.length} order(s)/shift(s) queued for cleanup on ${env.TEST_ENV} (mode=${djangoAdmin ? 'django-hard-delete' : 'crm-soft-delete'}).`
+        `[cleanup:data] Summary: ${existingTargets.length} contractor(s), ${allOrderIds.length} DS order(s) & ${allDsbOrderIds.length} DSB order(s) queued for cleanup on ${env.TEST_ENV} (mode=${djangoAdmin ? 'django-hard-delete' : 'crm-soft-delete'}).`
     );
 
     if (opts.dryRun) {
         for (const oid of allOrderIds) {
-            console.log(`  [DRY-RUN ORDER] ${oid}`);
+            console.log(`  [DRY-RUN DS ORDER] ${oid}`);
+        }
+        for (const oid of allDsbOrderIds) {
+            console.log(`  [DRY-RUN DSB ORDER] ${oid}`);
         }
         return;
     }
 
-    // 4. Clean up orders/shifts first (Django Admin hard-delete when configured, else CRM soft-delete; prune 404s)
+    // 4. Clean up DS orders/shifts first (Django Admin hard-delete when configured, else CRM soft-delete; prune 404s)
     const cleanedOrderIds: string[] = [];
     const prunedStaleIds: string[] = [];
     for (const orderId of allOrderIds) {
@@ -266,15 +303,15 @@ async function main(): Promise<void> {
                 const outcome = await djangoAdmin.hardDeleteOrder(orderId);
                 if (outcome === 'hard_deleted') {
                     cleanedOrderIds.push(orderId);
-                    console.log(`  [OK ORDER] ${orderId} -> hard_deleted (Django Admin)`);
+                    console.log(`  [OK DS ORDER] ${orderId} -> hard_deleted (Django Admin)`);
                 } else {
                     prunedStaleIds.push(orderId);
-                    console.log(`  [PRUNED 404] ${orderId} (already absent in Django Admin)`);
+                    console.log(`  [PRUNED 404] ${orderId} (already absent in DS Django Admin)`);
                 }
             } else {
-                const action = await ordersApi.cleanupOrderAsCrm(orderId);
+                const action = await ordersApi.cleanupOrderAsCrm(orderId, { softOnly: !opts.hardDeleteOrders });
                 cleanedOrderIds.push(orderId);
-                console.log(`  [OK ORDER] ${orderId} -> ${action}`);
+                console.log(`  [OK DS ORDER] ${orderId} -> ${action}`);
             }
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
@@ -282,7 +319,26 @@ async function main(): Promise<void> {
                 prunedStaleIds.push(orderId);
                 console.log(`  [PRUNED 404] ${orderId} (already absent on ${env.TEST_ENV})`);
             } else {
-                console.warn(`  [WARN ORDER] Failed to clean ${orderId}: ${msg}`);
+                console.warn(`  [WARN DS ORDER] Failed to clean ${orderId}: ${msg}`);
+            }
+        }
+    }
+
+    // 4b. Clean up DSB orders (Django Admin hard-delete)
+    if (dsbDjangoAdmin) {
+        for (const orderId of allDsbOrderIds) {
+            try {
+                const outcome = await dsbDjangoAdmin.hardDeleteOrder(orderId);
+                if (outcome === 'hard_deleted') {
+                    cleanedOrderIds.push(orderId);
+                    console.log(`  [OK DSB ORDER] ${orderId} -> hard_deleted (DSB Django Admin)`);
+                } else {
+                    prunedStaleIds.push(orderId);
+                    console.log(`  [PRUNED 404] ${orderId} (already absent in DSB Django Admin)`);
+                }
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                console.warn(`  [WARN DSB ORDER] Failed to clean ${orderId}: ${msg}`);
             }
         }
     }
@@ -305,8 +361,9 @@ async function main(): Promise<void> {
         }
     }
 
+    const totalQueuedOrders = allOrderIds.length + allDsbOrderIds.length;
     console.log(
-        `[cleanup:data] Done on ${env.TEST_ENV}: deleted ${deletedContractors}/${existingTargets.length} contractor(s), cleaned ${cleanedOrderIds.length}/${allOrderIds.length} order(s), pruned ${prunedStaleIds.length} stale 404(s).`
+        `[cleanup:data] Done on ${env.TEST_ENV}: deleted ${deletedContractors}/${existingTargets.length} contractor(s), cleaned ${cleanedOrderIds.length}/${totalQueuedOrders} order(s), pruned ${prunedStaleIds.length} stale 404(s).`
     );
 }
 

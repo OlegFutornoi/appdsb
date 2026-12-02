@@ -1,4 +1,5 @@
 import { getEnv } from '@config/env.js';
+import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { loadTrackedOrders, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
@@ -56,10 +57,22 @@ async function main(): Promise<void> {
     }
 
     const ordersApi = new OrdersApi(env.ADMIN_API_URL);
+    const dsDjango = DjangoAdminApi.isConfigured('ds') ? new DjangoAdminApi({ product: 'ds' }) : null;
+    const dsbDjango = DjangoAdminApi.isConfigured('dsb') ? new DjangoAdminApi({ product: 'dsb' }) : null;
     const cleanedIds: string[] = [];
 
     for (const o of targetOrders) {
+        const isDsb = /^DSB-/i.test(o.testId);
+        const django = isDsb ? dsbDjango : dsDjango;
         try {
+            if (django) {
+                const outcome = await django.hardDeleteOrder(o.orderId);
+                cleanedIds.push(o.orderId);
+                console.log(
+                    `  [OK ${isDsb ? 'DSB' : 'DS'}] ${o.orderId} -> ${outcome === 'hard_deleted' ? 'hard_deleted (Django Admin)' : 'pruned 404'}`
+                );
+                continue;
+            }
             await ordersApi.changeOrderStatusAsCrm(o.orderId, opts.status, true);
             cleanedIds.push(o.orderId);
             console.log(`  [OK] ${o.orderId} -> ${opts.status}`);

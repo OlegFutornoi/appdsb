@@ -1,6 +1,7 @@
 import { getEnv } from '@config/env.js';
 import { buildShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
+import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import {
     HttpClient,
@@ -100,12 +101,18 @@ export class OrdersApi {
     private readonly client: HttpClient;
     private readonly hrAuth: AuthManager;
     private readonly crmAuth: AuthManager;
+    private readonly product: 'ds' | 'dsb';
+    private djangoAdmin: DjangoAdminApi | null = null;
 
     constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
-        const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
+        const env = getEnv();
+        const apiUrl = baseUrl || env.ADMIN_API_URL;
         if (!apiUrl) {
-            throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
+            throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
         }
+        const normalizeUrl = (u?: string): string => (u ?? '').replace(/\/+$/, '').toLowerCase();
+        this.product =
+            env.DSB_ADMIN_API_URL && normalizeUrl(apiUrl) === normalizeUrl(env.DSB_ADMIN_API_URL) ? 'dsb' : 'ds';
         const authApi = new ToworkAuthApi(apiUrl, onLog);
         this.client = new HttpClient(apiUrl, { onLog });
         this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
@@ -431,10 +438,31 @@ export class OrdersApi {
     }
 
     /**
-     * Cleans up a test order via CRM change-status: tries "deleted" first, falls back to "archived".
-     * Also removes the order from logs/created-test-orders.json.
+     * Cleans up a test order:
+     * - On non-prod (`dev`/`staging`) when Django Admin is configured, physically hard-deletes the order
+     *   from the database via `DjangoAdminApi.hardDeleteOrder()` so soft-deleted records never accumulate.
+     * - Falls back to CRM soft-delete (`deleted` -> `archived`) on `prod` or if Django Admin is unavailable.
+     * Removes the order from `logs/created-test-orders.json` once cleaned.
      */
-    async cleanupOrderAsCrm(orderId: string): Promise<'deleted' | 'archived'> {
+    async cleanupOrderAsCrm(
+        orderId: string,
+        options?: { softOnly?: boolean }
+    ): Promise<'hard_deleted' | 'deleted' | 'archived'> {
+        if (!options?.softOnly && DjangoAdminApi.isConfigured(this.product)) {
+            try {
+                if (!this.djangoAdmin) {
+                    this.djangoAdmin = new DjangoAdminApi({ product: this.product });
+                }
+                await this.djangoAdmin.hardDeleteOrder(orderId);
+                removeTrackedOrders([orderId]);
+                return 'hard_deleted';
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                console.warn(
+                    `[OrdersApi] Django Admin hard-delete failed for ${orderId} (${this.product}), falling back to CRM soft-delete: ${msg}`
+                );
+            }
+        }
         try {
             await this.changeOrderStatusAsCrm(orderId, 'deleted', true);
             removeTrackedOrders([orderId]);

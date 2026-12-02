@@ -29,19 +29,22 @@ export class DjangoAdminApi {
     private readonly cookies = new Map<string, string>();
     private loggedIn = false;
 
-    constructor(options?: { baseUrl?: string; username?: string; password?: string }) {
+    constructor(options?: { baseUrl?: string; username?: string; password?: string; product?: 'ds' | 'dsb' }) {
         const env = getEnv();
         if (env.TEST_ENV === 'prod') {
             throw new Error('DjangoAdminApi is strictly blocked on TEST_ENV=prod.');
         }
 
-        const baseUrl = (options?.baseUrl || env.DJANGO_ADMIN_URL || '').replace(/\/+$/, '');
-        const username = options?.username || env.DJANGO_ADMIN_USER || '';
-        const password = options?.password || env.DJANGO_ADMIN_PASSWORD || '';
+        const isDsb = options?.product === 'dsb';
+        const rawUrl = options?.baseUrl || (isDsb ? env.DSB_DJANGO_ADMIN_URL : env.DJANGO_ADMIN_URL) || '';
+        const baseUrl = rawUrl.replace(/\/login\/?$/i, '').replace(/\/+$/, '');
+        const username = options?.username || (isDsb ? env.DSB_DJANGO_ADMIN_USER : env.DJANGO_ADMIN_USER) || '';
+        const password = options?.password || (isDsb ? env.DSB_DJANGO_ADMIN_PASSWORD : env.DJANGO_ADMIN_PASSWORD) || '';
 
         if (!baseUrl || !username || !password) {
+            const prefix = isDsb ? 'DSB_DJANGO_ADMIN' : 'DJANGO_ADMIN';
             throw new Error(
-                `Missing DJANGO_ADMIN_URL, DJANGO_ADMIN_USER, or DJANGO_ADMIN_PASSWORD for TEST_ENV=${env.TEST_ENV}`
+                `Missing ${prefix}_URL, ${prefix}_USER, or ${prefix}_PASSWORD for TEST_ENV=${env.TEST_ENV}`
             );
         }
 
@@ -50,11 +53,13 @@ export class DjangoAdminApi {
         this.password = password;
     }
 
-    static isConfigured(): boolean {
+    static isConfigured(product: 'ds' | 'dsb' = 'ds'): boolean {
         const env = getEnv();
-        return Boolean(
-            env.TEST_ENV !== 'prod' && env.DJANGO_ADMIN_URL && env.DJANGO_ADMIN_USER && env.DJANGO_ADMIN_PASSWORD
-        );
+        if (env.TEST_ENV === 'prod') return false;
+        if (product === 'dsb') {
+            return Boolean(env.DSB_DJANGO_ADMIN_URL && env.DSB_DJANGO_ADMIN_USER && env.DSB_DJANGO_ADMIN_PASSWORD);
+        }
+        return Boolean(env.DJANGO_ADMIN_URL && env.DJANGO_ADMIN_USER && env.DJANGO_ADMIN_PASSWORD);
     }
 
     private absorbCookies(res: Response): void {
@@ -125,37 +130,72 @@ export class DjangoAdminApi {
         this.loggedIn = true;
     }
 
+    private static readonly MAX_ORDER_PAGES = 50;
+
+    private async collectPaginatedOrderIds(baseParams: URLSearchParams, allowRelogin = true): Promise<string[]> {
+        await this.login();
+        const collected = new Set<string>();
+
+        for (let page = 0; page < DjangoAdminApi.MAX_ORDER_PAGES; page++) {
+            const params = new URLSearchParams(baseParams);
+            if (page > 0) {
+                params.set('p', String(page));
+            }
+            const qs = params.toString();
+            const url = `${this.baseUrl}/order/order/${qs ? `?${qs}` : ''}`;
+            const res = await this.fetchWithNetworkRetry(url, {
+                headers: { Cookie: this.getCookieHeader() },
+                redirect: 'manual',
+            });
+            this.absorbCookies(res);
+            if (res.status === 302) {
+                const location = res.headers.get('location') ?? '';
+                if (location.includes('/login/')) {
+                    if (!allowRelogin) {
+                        throw new Error(`Django Admin session expired during GET /order/order/?${qs}`);
+                    }
+                    this.loggedIn = false;
+                    return this.collectPaginatedOrderIds(baseParams, false);
+                }
+                throw new Error(`Django Admin GET /order/order/?${qs} unexpected redirect (302 -> ${location})`);
+            }
+            if (!res.ok) {
+                throw new Error(`Django Admin GET /order/order/?${qs} failed (HTTP ${res.status})`);
+            }
+            const html = await res.text();
+            const pageIds = [...html.matchAll(/name="_selected_action"\s+value="([0-9a-f-]{36})"/gi)].map((m) => m[1]);
+            const beforeCount = collected.size;
+            for (const id of pageIds) {
+                collected.add(id);
+            }
+            if (pageIds.length === 0 || collected.size === beforeCount) {
+                break;
+            }
+            const paginatorHtml = html.match(/<p class="paginator">([\s\S]*?)<\/p>/i)?.[1] ?? '';
+            const hasNextPage = new RegExp(`[?&]p=${page + 1}(?:[&"']|$)`).test(paginatorHtml);
+            if (!hasNextPage) {
+                break;
+            }
+        }
+
+        return [...collected];
+    }
+
     /**
-     * Searches `/order/order/?q=<query>` in Django Admin and returns all matching Order UUIDs
-     * (including soft-deleted `status=deleted` and `archived` orders).
-     * Uses `redirect: 'manual'` so expired sessions re-login instead of silently returning `[]`.
+     * Searches `/order/order/?q=<query>` across all pages in Django Admin and returns all matching
+     * Order UUIDs (including soft-deleted `status=deleted` and `archived` orders).
      */
     async findOrderIdsByQuery(query: string, allowRelogin = true): Promise<string[]> {
-        await this.login();
-        const url = `${this.baseUrl}/order/order/?q=${encodeURIComponent(query)}`;
-        const res = await fetch(url, {
-            headers: { Cookie: this.getCookieHeader() },
-            redirect: 'manual',
-            signal: AbortSignal.timeout(DjangoAdminApi.REQUEST_TIMEOUT_MS),
-        });
-        this.absorbCookies(res);
-        if (res.status === 302) {
-            const location = res.headers.get('location') ?? '';
-            if (location.includes('/login/')) {
-                if (!allowRelogin) {
-                    throw new Error(`Django Admin session expired during GET /order/order/?q=${query}`);
-                }
-                this.loggedIn = false;
-                return this.findOrderIdsByQuery(query, false);
-            }
-            throw new Error(`Django Admin GET /order/order/?q=${query} unexpected redirect (302 -> ${location})`);
-        }
-        if (!res.ok) {
-            throw new Error(`Django Admin GET /order/order/?q=${query} failed (HTTP ${res.status})`);
-        }
-        const html = await res.text();
-        const ids = [...html.matchAll(/name="_selected_action"\s+value="([0-9a-f-]{36})"/gi)].map((m) => m[1]);
-        return [...new Set(ids)];
+        return this.collectPaginatedOrderIds(new URLSearchParams({ q: query }), allowRelogin);
+    }
+
+    /**
+     * Lists all orders belonging to a specific client/company UUID via
+     * `/order/order/?client__id__exact=<clientId>` across all pages in Django Admin
+     * (catches orders even when `q=` search fields don't match).
+     */
+    async findOrderIdsByClientId(clientId: string, allowRelogin = true): Promise<string[]> {
+        return this.collectPaginatedOrderIds(new URLSearchParams({ client__id__exact: clientId }), allowRelogin);
     }
 
     /**
