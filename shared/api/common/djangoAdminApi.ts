@@ -1,5 +1,22 @@
 import { getEnv } from '@config/env.js';
 
+export interface DjangoProductEventRow {
+    id: number;
+    eventName: string;
+    source: string;
+    installId: string;
+    osType: string | null;
+    userId: string | null;
+    orderId: string | null;
+    occurredAt: string | null;
+}
+
+export interface ListProductEventsOptions {
+    installId?: string;
+    eventName?: string;
+    allowRelogin?: boolean;
+}
+
 /**
  * Lightweight HTTP client for Django Admin (CSRF cookie + form POST, zero browser overhead).
  * Strictly blocked on `TEST_ENV=prod`. Used by `cleanup:data` to physically hard-delete
@@ -197,6 +214,111 @@ export class DjangoAdminApi {
             lastVersion: extractField('last_version'),
             dateContractStatusSigned: extractField('date_contract_status_signed'),
         };
+    }
+
+    /**
+     * Reads recent `analytics_productevent` rows from Django Admin (`/analytics/productevent/`)
+     * into typed objects. Uses `fetchWithNetworkRetry()` (30s timeout) and handles expired sessions
+     * via `redirect: 'manual'` re-login.
+     */
+    async listRecentProductEvents(options: ListProductEventsOptions = {}): Promise<DjangoProductEventRow[]> {
+        const allowRelogin = options.allowRelogin ?? true;
+        await this.login();
+
+        const params = new URLSearchParams();
+        if (options.installId) {
+            params.set('install_id', options.installId);
+        }
+        if (options.eventName) {
+            params.set('event_name', options.eventName);
+        }
+        const qs = params.toString();
+        const url = `${this.baseUrl}/analytics/productevent/${qs ? `?${qs}` : ''}`;
+
+        const res = await this.fetchWithNetworkRetry(url, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(res);
+
+        if (res.status === 302) {
+            const location = res.headers.get('location') ?? '';
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(`Django Admin session expired during GET /analytics/productevent/?${qs}`);
+                }
+                this.loggedIn = false;
+                return this.listRecentProductEvents({ ...options, allowRelogin: false });
+            }
+            throw new Error(`Django Admin GET /analytics/productevent/ unexpected redirect (302 -> ${location})`);
+        }
+        if (!res.ok) {
+            throw new Error(`Django Admin GET /analytics/productevent/ failed (HTTP ${res.status})`);
+        }
+
+        const html = await res.text();
+        const tbodyMatch = html.match(/<tbody>([\s\S]*?)<\/tbody>/i);
+        if (!tbodyMatch) {
+            return [];
+        }
+
+        const stripHtml = (raw: string): string =>
+            raw
+                .replace(/<[^>]+>/g, '')
+                .replace(/&nbsp;/g, ' ')
+                .replace(/&amp;/g, '&')
+                .trim();
+
+        const normalizeOptional = (val: string): string | null => (!val || val === '-' || val === '—' ? null : val);
+
+        const rows: DjangoProductEventRow[] = [];
+        const trMatches = tbodyMatch[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+        for (const trMatch of trMatches) {
+            const trHtml = trMatch[1];
+            const readCell = (field: string): string => {
+                const m = trHtml.match(
+                    new RegExp(
+                        `<(?:th|td)[^>]*class="[^"]*\\bfield-${field}\\b[^"]*"[^>]*>([\\s\\S]*?)<\\/(?:th|td)>`,
+                        'i'
+                    )
+                );
+                return m ? stripHtml(m[1]) : '';
+            };
+
+            const idStr = readCell('id');
+            const id = Number.parseInt(idStr, 10);
+            const eventName = readCell('event_name');
+            if (!Number.isFinite(id) || !eventName) {
+                continue;
+            }
+
+            const installRaw = readCell('install');
+            const installMatch = installRaw.match(/^([^\s(]+)(?:\s*\(([^)]+)\))?/);
+            const installId = installMatch ? installMatch[1].trim() : installRaw;
+            const osType = installMatch?.[2]?.trim() || null;
+
+            rows.push({
+                id,
+                eventName,
+                source: readCell('source'),
+                installId,
+                osType,
+                userId: normalizeOptional(readCell('user_id')),
+                orderId: normalizeOptional(readCell('order_id')),
+                occurredAt: normalizeOptional(readCell('occurred_at')),
+            });
+        }
+
+        return rows;
+    }
+
+    /**
+     * Reads `analytics_productevent` rows strictly matching a specific `installId`.
+     */
+    async listProductEventsByInstallId(installId: string, allowRelogin = true): Promise<DjangoProductEventRow[]> {
+        const rows = await this.listRecentProductEvents({ installId, allowRelogin });
+        const target = installId.toLowerCase();
+        return rows.filter((r) => r.installId.toLowerCase() === target);
     }
 
     /**

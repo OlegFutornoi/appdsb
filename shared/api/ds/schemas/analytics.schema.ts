@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
     JDP_ACTION_TYPES,
     ONBOARDING_ACTION_IDS,
+    PRODUCT_EVENT_CLIENT_NAMES,
+    PRODUCT_EVENTS_MAX_BATCH_SIZE,
     SEARCH_ACTION_TYPES,
     SEARCH_TYPES,
     SESSION_ACTION_TYPES,
@@ -116,5 +118,23 @@ export const analyticsSessionEventsResponseSchema = z.looseObject({
     rejected: z.array(analyticsRejectedItemSchema),
 });
 
+export const productEventItemSchema = z.looseObject({
+    event_id: z.string().uuid().optional(),
+    event_name: z.enum(PRODUCT_EVENT_CLIENT_NAMES),
+    occurred_at: isoDateTimeSchema.optional(),
+    order_id: z.string().uuid().nullable().optional(),
+});
+
+export const productEventsRequestSchema = z.looseObject({
+    events: z.array(productEventItemSchema).min(1).max(PRODUCT_EVENTS_MAX_BATCH_SIZE),
+});
+
+export const productEventsResponseSchema = z.looseObject({
+    accepted: z.number().int().nonnegative(),
+});
+
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
 export type AnalyticsSessionEventsResponse = z.infer<typeof analyticsSessionEventsResponseSchema>;
+export type ProductEventItem = z.infer<typeof productEventItemSchema>;
+export type ProductEventsRequest = z.infer<typeof productEventsRequestSchema>;
+export type ProductEventsResponse = z.infer<typeof productEventsResponseSchema>;

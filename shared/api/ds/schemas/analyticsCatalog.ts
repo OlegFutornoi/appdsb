@@ -12,6 +12,24 @@ export const ANALYTICS_LIMITS = {
     IP_RATE_LIMIT_PER_MIN: 120,
 } as const;
 
+/**
+ * Product Events catalog (`POST /api/v1/analytics/events/` — Redmine #23541).
+ */
+export const PRODUCT_EVENTS_MAX_BATCH_SIZE = 50;
+
+export const PRODUCT_EVENT_CLIENT_NAMES = ['onboarding_complete', 'first_feed_viewed', 'first_order_viewed'] as const;
+export type ProductEventClientName = (typeof PRODUCT_EVENT_CLIENT_NAMES)[number];
+
+export const PRODUCT_EVENT_SERVER_ONLY_NAMES = ['first_shift_applied', 'af_complete_registration'] as const;
+
+export const PRODUCT_EVENT_INVALID_NAMES = [
+    'feed_viewed',
+    'first_order_click',
+    'order_viewed',
+    'shift_applied',
+    'first_shift_assigned',
+] as const;
+
 export const ANALYTICS_CLIENT_TABLES = [
     'install_session',
     'session_onboarding',

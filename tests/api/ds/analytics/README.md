@@ -1,17 +1,20 @@
-# DS Product Analytics Sessions API Tests (`#23465` BE / `#23500` Mobile)
+# DS Product Analytics & Product Events API Tests (`#23465` / `#23500` / `#23541`)
 
-> **Source of Truth:** Redmine [#23465](https://redmine.eco-n-tech.co.uk/issues/23465) (BE) & [#23500](https://redmine.eco-n-tech.co.uk/issues/23500) (Mobile) — all specs are `@mutating` (auto-blocked on `prod`).
-> **Env Prerequisites:** Requires `ADMIN_API_URL`, `DS_CONTRACTOR_PHONE/OTP`, `DS_CONTRACTOR_2_PHONE/OTP`, plus `DJANGO_ADMIN_URL/USER/PASSWORD` (for `last_version` DB verification in `004`/`009` and cancelled-order teardown in `010`).
+> **Source of Truth:** Redmine [#23465](https://redmine.eco-n-tech.co.uk/issues/23465) (BE), [#23500](https://redmine.eco-n-tech.co.uk/issues/23500) (Mobile), & [#23541](https://redmine.eco-n-tech.co.uk/issues/23541) (`first_feed_viewed` on deeplink onboarding) — all specs are `@mutating` (auto-blocked on `prod`).
+> **Env Prerequisites:** Requires `ADMIN_API_URL`, `DS_CONTRACTOR_PHONE/OTP`, `DS_CONTRACTOR_2_PHONE/OTP`, plus `DJANGO_ADMIN_URL/USER/PASSWORD` (for `last_version` DB verification in `004`/`009`, cancelled-order teardown in `010`, and `analytics_productevent` DB verification in `015`–`019`).
 
 ## Run Commands
 
-| Scenario                                  | Command                                                                                                         |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| All DS Analytics API tests (dev)          | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics`                                              |
-| Fast smoke batch & dedup checks (dev)     | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics --tag=@smoke`                                 |
-| Positive ingestion & contract suite (dev) | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.positive.api.spec.ts`       |
-| Shift apply & lifecycle hooks (dev)       | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts` |
-| Negative, BVA & rate-limit suite (dev)    | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.negative.api.spec.ts`       |
+| Scenario                                       | Command                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| All DS Analytics API tests (dev)               | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics`                                              |
+| Fast smoke batch & dedup checks (dev)          | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics --tag=@smoke`                                 |
+| Positive ingestion & contract suite (dev)      | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.positive.api.spec.ts`       |
+| Shift apply & lifecycle hooks (dev)            | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts` |
+| Negative, BVA & rate-limit suite (dev)         | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/session-analytics.negative.api.spec.ts`       |
+| Product Events (`#23541`) all specs (dev)      | `npm run run:tests -- api --env=dev --spec="tests/api/ds/analytics/product-events.*.api.spec.ts"`               |
+| Product Events (`#23541`) positive suite (dev) | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/product-events.positive.api.spec.ts`          |
+| Product Events (`#23541`) negative suite (dev) | `npm run run:tests -- api --env=dev --spec=tests/api/ds/analytics/product-events.negative.api.spec.ts`          |
 
 ## Coverage
 
@@ -31,3 +34,10 @@
     - `[API-ANALYTICS-012]` Duplicate `event_id` within the same batch rejected per-item (`index` + `errors.event_id`) and BE-only/unknown tables (`session_apply`, `session_apply_status`, `nonexistent_table`) rejected individually while valid sibling events succeed.
     - `[API-ANALYTICS-013]` Empty/missing `events` envelope (`400`) and 9 single-fault invalid enum/range/UUID/date cases checked against exact `errors` keys.
     - `[API-ANALYTICS-014]` Per-install `30 req/min` rate limit (`429`) without blocking an independent `X-Install-ID`.
+- **`product-events.positive.api.spec.ts`** (`@ds_api @smoke/@regression @positive @mutating @orders` — `#23541`):
+    - `[API-ANALYTICS-015]` (`@smoke`) Deeplink-to-order payload (`onboarding_complete` + `first_order_viewed`) returns `202 { accepted: 2 }` and persists both events in `analytics_productevent` with strictly zero `first_feed_viewed`.
+    - `[API-ANALYTICS-016]` Deferred `first_feed_viewed` persists once with both `event_id` retry idempotency and per-install `(install, first_feed_viewed)` deduplication across guest and authenticated contractor JWT ingestion.
+    - `[API-ANALYTICS-017]` Full organic `PRODUCT_EVENT_CLIENT_NAMES` batch with `order_id` UUID and exact max batch size boundary (`50` events).
+- **`product-events.negative.api.spec.ts`** (`@ds_api @regression @negative @boundary @mutating` + `@security @auth` / `@orders` — `#23541`):
+    - `[API-ANALYTICS-018]` (`@security @auth`) Missing `X-Install-ID` (`400`), missing/empty `events` (`400`), missing `event_name` (`400`), batch overflow `51` (`400`), invalid Bearer JWT (`401`), and SQLi `X-Install-ID` (`202`/`400`, zero server info leak).
+    - `[API-ANALYTICS-019]` (`@orders`) Data-driven rejection of all `PRODUCT_EVENT_SERVER_ONLY_NAMES` (`backend-authored only`) and `PRODUCT_EVENT_INVALID_NAMES` (`not a valid choice`), atomic `400` mixed `[valid, invalid]` batch rejection (verifying `0` rows persisted in DB), invalid `occurred_at` (`400`), and non-UUID `order_id` (`400`).

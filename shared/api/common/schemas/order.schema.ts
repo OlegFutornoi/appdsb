@@ -43,7 +43,7 @@ export const crmOrderDetailSchema = z.looseObject({
     id: z.string().min(1),
     name: z.string().min(1),
     status: z.string().min(1),
-    form_number: z.string().min(1),
+    form_number: z.string(),
     category: z
         .union([z.string().min(1), z.looseObject({ id: z.string().min(1) })])
         .nullable()

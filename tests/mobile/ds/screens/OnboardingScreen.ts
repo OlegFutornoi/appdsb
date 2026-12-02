@@ -124,15 +124,15 @@ export class OnboardingScreen extends BaseScreen {
         return allure.step('Dismiss TestFlight "What to Test" / beta feedback prompts if present', async () => {
             let dismissed = 0;
             for (let attempt = 0; attempt < 3; attempt++) {
-                if (await this.isDisplayed(this.chooseYourselfSlideSelector, 1500)) {
-                    return dismissed;
-                }
                 if (await this.isDisplayed(this.testFlightContinueSelector, 2500)) {
                     await this.tap(this.testFlightContinueSelector, 'Tap TestFlight "Продовжити"');
                     dismissed += 1;
-                } else {
-                    break;
+                    continue;
                 }
+                if (await this.isDisplayed(this.chooseYourselfSlideSelector, 1500)) {
+                    return dismissed;
+                }
+                break;
             }
             return dismissed;
         });
@@ -173,6 +173,7 @@ export class OnboardingScreen extends BaseScreen {
                         }
                     } catch {
                         // No modal alert currently open
+                        return false;
                     }
                     return false;
                 },
@@ -248,6 +249,7 @@ export class OnboardingScreen extends BaseScreen {
                     }
                 } catch {
                     // Ignore transient element read errors
+                    continue;
                 }
             }
             throw new Error('Could not locate close (×) button inside "Введіть свою адресу" coach mark');

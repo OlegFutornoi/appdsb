@@ -54,6 +54,43 @@ export class HomeScreen extends BaseScreen {
         });
     }
 
+    async isMapViewDisplayed(timeout = 1500): Promise<boolean> {
+        return this.isDisplayed(this.mapCanvasSelector, timeout);
+    }
+
+    /**
+     * Waits for the Search feed to load in EITHER List (SERP) or Map view
+     * (depending on A/B variant or geolocation state) and returns the active mode.
+     */
+    async waitForFeedLoaded(timeout = 20000): Promise<'serp' | 'map'> {
+        return allure.step('Wait for DS Search feed (List or Map) to load', async (): Promise<'serp' | 'map'> => {
+            let detected: 'serp' | 'map' = 'serp';
+            await driver.waitUntil(
+                async () => {
+                    if (await this.isDisplayed(this.loginCtaSelector, 500)) {
+                        detected = 'serp';
+                        return true;
+                    }
+                    if (await this.isDisplayed(this.authenticatedBannerSelector, 500)) {
+                        detected = 'serp';
+                        return true;
+                    }
+                    if (await this.isDisplayed(this.mapCanvasSelector, 500)) {
+                        detected = 'map';
+                        return true;
+                    }
+                    return false;
+                },
+                {
+                    timeout,
+                    interval: 500,
+                    timeoutMsg: 'DS Search feed did not reach List (SERP) or Map view in time',
+                }
+            );
+            return detected;
+        });
+    }
+
     async dismissOnboardingIfPresent(): Promise<void> {
         await allure.step('Dismiss TestFlight / onboarding screens if shown', async () => {
             const buttons = [
@@ -136,6 +173,7 @@ export class HomeScreen extends BaseScreen {
                     }
                 } catch {
                     // Ignore transient WDA element reads
+                    continue;
                 }
             }
             throw new Error('Could not locate Map view toggle button on DS Home SERP screen');
@@ -162,6 +200,7 @@ export class HomeScreen extends BaseScreen {
                     }
                 } catch {
                     // Ignore transient WDA element reads
+                    continue;
                 }
             }
             throw new Error('Could not locate SERP list toggle button on DS Map screen');
@@ -213,6 +252,7 @@ export class HomeScreen extends BaseScreen {
                             }
                         } catch {
                             // Skip stale elements if the SERP list re-rendered mid-iteration
+                            continue;
                         }
                     }
                     if (matchingButtons.length > 0) {

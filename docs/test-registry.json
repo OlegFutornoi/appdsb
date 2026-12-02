@@ -1,40 +1,40 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 118,
+        "totalTests": 126,
         "byDomain": {
-            "DS API": 51,
+            "DS API": 56,
             "Infra": 13,
             "DS CRM Web": 8,
             "DS": 5,
             "DSB API": 20,
             "DSB": 1,
             "DSB CRM Web": 10,
-            "DS E2E": 10
+            "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 51,
-            "@smoke": 42,
-            "@regression": 103,
-            "@positive": 70,
-            "@mutating": 66,
-            "@orders": 46,
-            "@negative": 48,
-            "@boundary": 30,
-            "@security": 31,
-            "@auth": 19,
+            "@ds_api": 56,
+            "@smoke": 44,
+            "@regression": 111,
+            "@positive": 75,
+            "@mutating": 74,
+            "@orders": 50,
+            "@negative": 51,
+            "@boundary": 32,
+            "@security": 32,
+            "@auth": 20,
             "@ds_crm_api": 25,
             "@prod_safe": 52,
             "@registration": 13,
             "@ds_crm": 8,
-            "@ds": 15,
-            "@launch": 6,
+            "@ds": 18,
+            "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
             "@dsb_api": 2,
             "@dsb": 1,
             "@dsb_crm": 10,
-            "@e2e": 10
+            "@e2e": 13
         }
     },
     "tests": [
@@ -281,6 +281,100 @@
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
             "line": 342
+        },
+        {
+            "id": "API-ANALYTICS-015",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Events API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Deeplink-to-order payload (onboarding_complete + first_order_viewed) persists both events with strictly zero first_feed_viewed",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
+            "line": 60
+        },
+        {
+            "id": "API-ANALYTICS-016",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Events API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Deferred first_feed_viewed persists once with both event_id retry and per-install deduplication across guest and authenticated ingestion",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
+            "line": 98
+        },
+        {
+            "id": "API-ANALYTICS-017",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Events API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Accepts full organic catalog batch with order_id UUID and exact max batch size boundary (50 events)",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
+            "line": 164
+        },
+        {
+            "id": "API-ANALYTICS-018",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Events API (Negative, Boundary & Security) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Rejects missing X-Install-ID, missing/empty events, missing event_name, batch overflow (51), invalid Bearer JWT (401), and handles SQLi X-Install-ID without 5xx leaks",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@security",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/product-events.negative.api.spec.ts",
+            "line": 28
+        },
+        {
+            "id": "API-ANALYTICS-019",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Events API (Negative, Boundary & Security) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Rejects all server-only and unknown event_names from catalog, rejects mixed [valid, invalid] batch atomically (0 rows persisted), and rejects invalid occurred_at and non-UUID order_id",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/product-events.negative.api.spec.ts",
+            "line": 103
         },
         {
             "id": "API-AUTH-001",
@@ -2146,6 +2240,64 @@
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts",
             "line": 38
+        },
+        {
+            "id": "E2E-ANALYTICS-005",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "analytics",
+            "suite": "E2E DS Deeplink-to-Order Deferred first_feed_viewed (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Fresh install via active order OneLink deeplink suppresses first_feed_viewed on JDP and fires it exactly once when user navigates back to Feed without duplicating on SERP/Map switch",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@launch"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/analytics/ds-deeplink-feed-viewed.positive.e2e.spec.ts",
+            "line": 119
+        },
+        {
+            "id": "E2E-ANALYTICS-006",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "analytics",
+            "suite": "E2E DS Organic Fresh Install first_feed_viewed (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Organic fresh install (no deeplink) lands on Feed (SERP) and persists both onboarding_complete and first_feed_viewed once without duplication on SERP/Map switch",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@launch"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/analytics/ds-organic-feed-viewed.positive.e2e.spec.ts",
+            "line": 87
+        },
+        {
+            "id": "E2E-ANALYTICS-007",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "analytics",
+            "suite": "E2E DS Deeplink-to-Order Without Feed Visit (Negative) — https://redmine.eco-n-tech.co.uk/issues/23541",
+            "title": "Fresh install via active order OneLink deeplink where user backgrounds and terminates app from JDP without ever viewing Feed records onboarding_complete and strictly zero first_feed_viewed",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@negative",
+                "@mutating",
+                "@launch"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/analytics/ds-deeplink-feed-viewed.negative.e2e.spec.ts",
+            "line": 96
         },
         {
             "id": "E2E-PUSH-001",
