@@ -1,38 +1,38 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 126,
+        "totalTests": 139,
         "byDomain": {
             "DS API": 56,
             "Infra": 13,
             "DS CRM Web": 8,
-            "DS": 5,
-            "DSB API": 20,
-            "DSB": 1,
+            "DS": 8,
+            "DSB API": 27,
+            "DSB": 4,
             "DSB CRM Web": 10,
             "DS E2E": 13
         },
         "byTag": {
             "@ds_api": 56,
-            "@smoke": 44,
-            "@regression": 111,
-            "@positive": 75,
-            "@mutating": 74,
-            "@orders": 50,
-            "@negative": 51,
-            "@boundary": 32,
-            "@security": 32,
+            "@smoke": 45,
+            "@regression": 124,
+            "@positive": 85,
+            "@mutating": 87,
+            "@orders": 63,
+            "@negative": 54,
+            "@boundary": 33,
+            "@security": 34,
             "@auth": 20,
             "@ds_crm_api": 25,
             "@prod_safe": 52,
             "@registration": 13,
             "@ds_crm": 8,
-            "@ds": 18,
+            "@ds": 21,
             "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
-            "@dsb_api": 2,
-            "@dsb": 1,
+            "@dsb_api": 9,
+            "@dsb": 4,
             "@dsb_crm": 10,
             "@e2e": 13
         }
@@ -1527,6 +1527,60 @@
             "line": 37
         },
         {
+            "id": "DS-INVUI-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift CRM invite (tomorrow): pulsing badges, \"Запрошені\" tab, direct accept",
+            "tags": [
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 128
+        },
+        {
+            "id": "DS-INVUI-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "4-shift CRM invite (tomorrow, same day): pulsing badges, \"Запрошені\" tab, accept opens shift list",
+            "tags": [
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 170
+        },
+        {
+            "id": "DS-INVUI-003",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Interact with CRM invite clears pulsing badges on both Tasks tab and \"Запрошені\" tab",
+            "tags": [
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 221
+        },
+        {
             "id": "DS-REG-001",
             "domain": "DS",
             "runner": "wdio-ios",
@@ -1920,6 +1974,190 @@
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
             "line": 385
+        },
+        {
+            "id": "DSB-INVITE-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "1-shift CRM invite lifecycle: create -> list -> confirm",
+            "tags": [
+                "@dsb_api",
+                "@smoke",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 61
+        },
+        {
+            "id": "DSB-INVITE-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "2-shift CRM invite: list both shifts and confirm 1 selected shift",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 133
+        },
+        {
+            "id": "DSB-INVITE-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "CRM invite rejection with reject_reason persists in mobile and CRM lists",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 180
+        },
+        {
+            "id": "DSB-INVITE-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Duplicate invite and re-actioning handled invite return 409 Conflict",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 226
+        },
+        {
+            "id": "DSB-INVITE-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Auth 401 across all invite routes, RBAC 403, and BOLA/IDOR isolation",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 62
+        },
+        {
+            "id": "DSB-INVITE-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Validation and boundary checks: invalid UUID, invalid action, empty/non-existent shift_ids, missing contractor_id",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 165
+        },
+        {
+            "id": "DSB-INVITE-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Security fuzzing payloads in contractor_id and reject_reason never cause 5xx or leaks",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 252
+        },
+        {
+            "id": "DSB-INVUI-001",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "1-shift CRM invite (tomorrow): pulsing badges, Offers tab, Calendar slot, direct accept",
+            "tags": [
+                "@dsb",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 106
+        },
+        {
+            "id": "DSB-INVUI-002",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "4-shift CRM invite (tomorrow, same day): pulsing badges, Offers tab, Calendar accept opens shift list",
+            "tags": [
+                "@dsb",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 161
+        },
+        {
+            "id": "DSB-INVUI-003",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Interact (decline) with CRM invite clears pulsing badges on both Tasks tab and Offers segment",
+            "tags": [
+                "@dsb",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 236
         },
         {
             "id": "DSB-SHIFT-001",

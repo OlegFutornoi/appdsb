@@ -1,9 +1,55 @@
 import allure from '@wdio/allure-reporter';
+import { $, $$, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
+import {
+    detectOrangeBadgeInRect,
+    type OrangeBadgeCheckOptions,
+    type OrangeBadgeSample,
+    type ScreenRect,
+} from '@shared/helpers/iosBadgeDetector.js';
 
 export class MyShiftsScreen extends BaseScreen {
     private get plannedHeaderSelector(): string {
         return this.byAccessibilityId('Заплановані');
+    }
+
+    private get invitedTabSelector(): string {
+        return this.byPredicate(
+            'name CONTAINS "Запрошені" OR label CONTAINS "Запрошені" OR name BEGINSWITH "Пропозиції" OR label BEGINSWITH "Пропозиції"'
+        );
+    }
+
+    private get acceptButtonsSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name == "Прийняти" OR label == "Прийняти" OR name CONTAINS "Прийняти" OR label CONTAINS "Прийняти")'
+        );
+    }
+
+    private get declineButtonsSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name == "Відмовитися" OR label == "Відмовитися" OR name CONTAINS "Відмовитися" OR label CONTAINS "Відмовитися")'
+        );
+    }
+
+    private get confirmModalButtonSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name == "Підтвердити" OR label == "Підтвердити" OR name == "Так" OR label == "Так")'
+        );
+    }
+
+    private get shiftTimeElementsSelector(): string {
+        return this.byPredicate(
+            '(name CONTAINS ":" OR label CONTAINS ":") AND (name CONTAINS "-" OR label CONTAINS "-" OR name CONTAINS "–" OR label CONTAINS "–")'
+        );
+    }
+
+    private get shiftCheckboxSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeSwitch"');
+    }
+
+    private byCategoryTitle(categoryTitle: string): string {
+        const escaped = this.escapePredicate(categoryTitle);
+        return this.byPredicate(`name CONTAINS "${escaped}" OR label CONTAINS "${escaped}"`);
     }
 
     async waitForLoaded(timeout = 15000): Promise<void> {
@@ -32,6 +78,168 @@ export class MyShiftsScreen extends BaseScreen {
                 }
             }
             return false;
+        });
+    }
+
+    async selectInvitedTab(): Promise<void> {
+        await allure.step('DS Tasks: Select "Запрошені" / "Пропозиції вам" tab', async () => {
+            if (!(await this.isDisplayed(this.invitedTabSelector, 10000))) {
+                throw new Error('DS Tasks "Запрошені" / "Пропозиції вам" tab was not displayed');
+            }
+            await this.tap(this.invitedTabSelector);
+        });
+    }
+
+    async getInvitedTabRect(): Promise<ScreenRect> {
+        const el = await $(this.invitedTabSelector);
+        await el.waitForDisplayed({ timeout: 10000 });
+        const location = await el.getLocation();
+        const size = await el.getSize();
+        return { x: location.x, y: location.y, width: size.width, height: size.height };
+    }
+
+    async hasInvitedTabBadge(options: OrangeBadgeCheckOptions = {}): Promise<OrangeBadgeSample> {
+        return allure.step('DS Tasks: Check orange pulsing badge on "Запрошені" tab', async () => {
+            const rect = await this.getInvitedTabRect();
+            return detectOrangeBadgeInRect(rect, options);
+        });
+    }
+
+    async assertOfferCardVisible(categoryTitle: string, timeout = 10000): Promise<void> {
+        await allure.step(`DS Tasks: Assert invited card "${categoryTitle}" is visible`, async () => {
+            if (!(await this.isDisplayed(this.byCategoryTitle(categoryTitle), timeout))) {
+                throw new Error(`Invited card "${categoryTitle}" was not displayed in "Запрошені" tab`);
+            }
+        });
+    }
+
+    private async tapButtonNearestToCategory(
+        categoryTitle: string,
+        buttonsSelector: string,
+        label: string
+    ): Promise<void> {
+        const categoryEl = await $(this.byCategoryTitle(categoryTitle));
+        await categoryEl.waitForDisplayed({ timeout: 10000 });
+        const categoryLoc = await categoryEl.getLocation();
+
+        const candidates = await $$(buttonsSelector).getElements();
+        let bestIndex = -1;
+        let bestDeltaY = Number.POSITIVE_INFINITY;
+
+        for (let i = 0; i < candidates.length; i++) {
+            try {
+                const candidate = candidates[i];
+                if (!(await candidate.isDisplayed())) {
+                    continue;
+                }
+                const loc = await candidate.getLocation();
+                const deltaY = Math.abs(loc.y - categoryLoc.y);
+                if (loc.y >= categoryLoc.y - 20 && deltaY < bestDeltaY) {
+                    bestDeltaY = deltaY;
+                    bestIndex = i;
+                }
+            } catch (err) {
+                console.warn(
+                    `[MyShiftsScreen] Skipping stale "${label}" candidate[${i}]:`,
+                    err instanceof Error ? err.message : String(err)
+                );
+            }
+        }
+
+        if (bestIndex < 0) {
+            throw new Error(`Could not locate visible "${label}" button on invite card "${categoryTitle}"`);
+        }
+        await candidates[bestIndex].click();
+    }
+
+    async tapAcceptOnInviteCard(categoryTitle: string): Promise<void> {
+        await allure.step(`DS Tasks: Tap "Прийняти" on invite card "${categoryTitle}"`, async () => {
+            await this.tapButtonNearestToCategory(categoryTitle, this.acceptButtonsSelector, 'Прийняти');
+        });
+    }
+
+    async isMultiShiftPickerVisible(timeout = 8000): Promise<boolean> {
+        try {
+            await driver.waitUntil(
+                async () => {
+                    if (await this.isDisplayed(this.shiftCheckboxSelector, 1000)) {
+                        return true;
+                    }
+                    const timeItems = await $$(this.shiftTimeElementsSelector).getElements();
+                    let visibleCount = 0;
+                    for (const item of timeItems) {
+                        try {
+                            if (await item.isDisplayed()) {
+                                visibleCount += 1;
+                            }
+                        } catch (err) {
+                            console.warn(
+                                '[MyShiftsScreen] Skipping stale shift time item:',
+                                err instanceof Error ? err.message : String(err)
+                            );
+                        }
+                    }
+                    return visibleCount >= 2 && (await this.isDisplayed(this.acceptButtonsSelector, 1000));
+                },
+                { timeout, interval: 400 }
+            );
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    async selectShiftAndConfirmInDetails(shiftIndex = 0): Promise<void> {
+        await allure.step(`DS Tasks: Select shift #${shiftIndex + 1} in multi-shift details and confirm`, async () => {
+            const switches = await $$(this.shiftCheckboxSelector).getElements();
+            const visibleSwitches: number[] = [];
+            for (let i = 0; i < switches.length; i++) {
+                try {
+                    if (await switches[i].isDisplayed()) {
+                        visibleSwitches.push(i);
+                    }
+                } catch (err) {
+                    console.warn(
+                        `[MyShiftsScreen] Skipping stale shift switch[${i}]:`,
+                        err instanceof Error ? err.message : String(err)
+                    );
+                }
+            }
+
+            if (visibleSwitches.length > shiftIndex) {
+                await switches[visibleSwitches[shiftIndex]].click();
+            } else {
+                const timeItems = await $$(this.shiftTimeElementsSelector).getElements();
+                const visibleTimes: number[] = [];
+                for (let i = 0; i < timeItems.length; i++) {
+                    try {
+                        if (await timeItems[i].isDisplayed()) {
+                            visibleTimes.push(i);
+                        }
+                    } catch (err) {
+                        console.warn(
+                            `[MyShiftsScreen] Skipping stale shift timeItem[${i}]:`,
+                            err instanceof Error ? err.message : String(err)
+                        );
+                    }
+                }
+                if (visibleTimes.length <= shiftIndex) {
+                    throw new Error(
+                        `Multi-shift details screen did not render shift option #${shiftIndex + 1} (found ${visibleTimes.length})`
+                    );
+                }
+                await timeItems[visibleTimes[shiftIndex]].click();
+            }
+
+            if (await this.isDisplayed(this.confirmModalButtonSelector, 3000)) {
+                await this.tap(this.confirmModalButtonSelector, 'Tap confirm CTA in multi-shift details');
+                return;
+            }
+            if (await this.isDisplayed(this.acceptButtonsSelector, 5000)) {
+                await this.tap(this.acceptButtonsSelector, 'Tap "Прийняти" CTA in multi-shift details');
+                return;
+            }
+            throw new Error('Multi-shift details screen did not display a confirm ("Підтвердити" / "Прийняти") button');
         });
     }
 }

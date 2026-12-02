@@ -7,6 +7,7 @@ export interface AppConfigOptions {
     appName: 'DS' | 'DSB';
     bundleIdEnvKey: 'DS_BUNDLE_ID' | 'DSB_BUNDLE_ID';
     specs: string[];
+    mochaTimeout?: number;
 }
 
 export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config {
@@ -85,7 +86,7 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
         ],
         mochaOpts: {
             ui: 'bdd',
-            timeout: 120000,
+            timeout: options.mochaTimeout ?? 120000,
             ...(env.TEST_ENV === 'prod' && process.env.ALLOW_PROD_MUTATIONS !== 'true'
                 ? { grep: '^(?=.*@prod_safe(?![a-zA-Z0-9_]))(?!.*@mutating(?![a-zA-Z0-9_]))' }
                 : {}),
@@ -104,7 +105,7 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
             await allure.addLabel('device', env.IOS_DEVICE_NAME);
             await allure.addLabel('osVersion', env.IOS_PLATFORM_VERSION);
 
-            if (env.RECORD_VIDEO && !process.env.SAVE_VIDEO_PATH) {
+            if (env.RECORD_VIDEO && !process.env.SAVE_VIDEO_PATH && !process.env.SAVE_SUITE_VIDEO_PATH) {
                 try {
                     await driver.startRecordingScreen({ forceRestart: true });
                 } catch (err) {
@@ -117,7 +118,9 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
         },
         afterTest: async function (_test, _context, { passed }) {
             let videoBase64: string | null = null;
-            if (process.env.SAVE_VIDEO_PATH) {
+            if (process.env.SAVE_SUITE_VIDEO_PATH) {
+                // Continuous suite-level recording is managed by the spec's before()/after() hooks.
+            } else if (process.env.SAVE_VIDEO_PATH) {
                 try {
                     await stopIosScreenRecording();
                 } catch (err) {
