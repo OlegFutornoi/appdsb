@@ -189,9 +189,9 @@ try {
         `exit=${selProdRes.status}`
     );
 
-    // 6. Python Orchestrator Core Pure-Logic Evals (Path Claims, Two-Strike, Policy Guard, Read-Only, Syntax)
+    // 6. Python Orchestrator Core Pure-Logic Evals (Path Claims, Two-Strike, Policy Guard, Read-Only, Model Routing, Isolated Sync, Syntax)
     const pyEvalScript = `
-import ast, importlib.util, json, sys
+import ast, importlib.util, json, subprocess, sys
 from pathlib import Path
 
 # 6a. Compile-check both workflow Python scripts with top-level await support
@@ -221,15 +221,20 @@ disjoint_errs = core.validate_parallel_path_claims([
 dir_ok = core.path_within_claim("tests/api/ds/foo.spec.ts", "tests/api/ds") and not core.path_within_claim("tests/api", "tests/api/ds/foo.spec.ts")
 checks.append(("EVAL-PY-02", "validate_parallel_path_claims accepts disjoint paths and enforces directional containment", len(disjoint_errs) == 0 and dir_ok, str(disjoint_errs)))
 
-# Policy guard must block prod & destructive commands + run_id traversal
+# Policy guard must block prod, evasion, substitution & destructive commands + run_id traversal
 blocked_all = True
 for bad_cmd in [
     "TEST_ENV=prod npm run test:api",
+    "TEST_ENV='pro''d' npm run test:api",
     "npm run run:tests -- --env=prod",
     "ALLOW_PROD_MUTATIONS=true npm run test:api",
     "npm run test:prod:smoke",
     "git push origin main",
     "git reset --hard HEAD",
+    "git clean -fd",
+    "eval 'rm -rf /tmp/x'",
+    "echo $(whoami)",
+    "echo \`whoami\`",
 ]:
     try:
         core.assert_safe_command(bad_cmd)
@@ -242,19 +247,69 @@ try:
     core.validate_run_id("../../etc/passwd")
 except ValueError as exc:
     traversal_blocked = "POLICY_BLOCK" in str(exc)
-checks.append(("EVAL-PY-03", "assert_safe_command blocks prod/destructive cmds and validate_run_id blocks traversal", blocked_all and traversal_blocked, "checked 6 unsafe cmds + traversal"))
+checks.append(("EVAL-PY-03", "assert_safe_command blocks prod/evasion/destructive cmds and validate_run_id blocks traversal", blocked_all and traversal_blocked, "checked 11 unsafe cmds + traversal"))
+
+# shell=False runner blocks unquoted metacharacters and executes safe && + ENV chains
+meta_blocked = False
+try:
+    core.run_safe_command("python3 -c 'print(1)'; echo injected")
+except ValueError:
+    meta_blocked = True
+rc_chain, out_chain = core.run_safe_command("FOO_EVAL=ok python3 -c 'import os; print(os.environ.get(chr(70)+chr(79)+chr(79)+chr(95)+chr(69)+chr(86)+chr(65)+chr(76)))' && python3 -c 'print(12345)'")
+checks.append(("EVAL-PY-04", "run_safe_command (shell=False) blocks metacharacters and runs safe ENV + && chains", meta_blocked and rc_chain == 0 and "ok" in out_chain and "12345" in out_chain, "metachar blocked + env/&& ok"))
 
 # Two-Strike failure normalization & circuit breaker
 h1 = core.normalize_failure_signature("CODE_GATE", "Error at 2026-12-01T10:00:00Z took 412ms in a1b2c3d4")
 h2 = core.normalize_failure_signature("CODE_GATE", "Error at 2026-12-01T10:05:12Z took 988ms in deadbeef")
 breaker_ok = (h1 == h2) and core.should_trip_circuit_breaker([h1, h2], threshold=2) and not core.should_trip_circuit_breaker([h1, "different"], threshold=2)
-checks.append(("EVAL-PY-04", "Two-Strike normalizes timestamps/durations and trips on repeated hash", breaker_ok, f"h1={h1} h2={h2}"))
+checks.append(("EVAL-PY-05", "Two-Strike normalizes timestamps/durations and trips on repeated hash", breaker_ok, f"h1={h1} h2={h2}"))
 
 # Read-only violation detection (file mutation + HEAD commit bypass)
 base_d = {"digest": "aaa", "head": "h1", "staged_diff_sha256": "s1", "file_hashes": {}}
 ok_same, _ = core.verify_readonly_unchanged(base_d, dict(base_d), "Phase 0")
 ok_diff, msg_diff = core.verify_readonly_unchanged(base_d, {"digest": "bbb", "head": "h2", "staged_diff_sha256": "s1", "file_hashes": {}}, "Phase 0")
-checks.append(("EVAL-PY-05", "verify_readonly_unchanged detects silent file mutation and HEAD commit bypass", ok_same and (not ok_diff) and ("READONLY_VIOLATION" in msg_diff) and ("head_changed=True" in msg_diff), msg_diff))
+checks.append(("EVAL-PY-06", "verify_readonly_unchanged detects silent file mutation and HEAD commit bypass", ok_same and (not ok_diff) and ("READONLY_VIOLATION" in msg_diff) and ("head_changed=True" in msg_diff), msg_diff))
+
+# Structured blockers taxonomy + canonical Two-Strike signature
+b_struct = core.normalize_blocker({"code": "WEAK_ASSERTION", "file": "tests/a.spec.ts", "reason": "Uses <= 1"})
+b_legacy = core.normalize_blocker("[WEAK_ASSERTION] tests/a.spec.ts: Uses <= 1")
+sig_struct = core.review_blockers_signature([b_struct])
+sig_legacy = core.review_blockers_signature([b_legacy])
+checks.append(("EVAL-PY-07", "normalize_blocker & review_blockers_signature produce identical canonical hash for structured/legacy blockers", b_struct["code"] == "WEAK_ASSERTION" and sig_struct == sig_legacy, f"sig={sig_struct}"))
+
+# Phase model routing + TraceRecorder GenAI token/cost telemetry
+cfg_m = {"models": {"grounding": "inherit", "author": "inherit", "author_fix": "flash", "reviewer": "pro"}}
+m_g = core.resolve_phase_model(cfg_m, None, "grounding")
+m_a1 = core.resolve_phase_model(cfg_m, None, "author", round_num=1)
+m_a2 = core.resolve_phase_model(cfg_m, None, "author", round_num=2)
+m_r = core.resolve_phase_model(cfg_m, None, "reviewer")
+tr = core.TraceRecorder("eval-trace")
+sp = tr.start_span("Phase 3 — Review")
+tr.record_llm_usage(sp, m_r, 4000, 1000)
+tr.end_span(sp, "OK")
+u = tr.token_usage_summary()
+routing_ok = (m_g is None and m_a1 is None and m_a2 == "flash" and m_r == "pro" and u["total_tokens"] == 5000 and u["estimated_cost_usd"] > 0)
+checks.append(("EVAL-PY-08", "resolve_phase_model routes tiers per phase/round and TraceRecorder tracks GenAI token/cost telemetry", routing_ok, f"tokens={u['total_tokens']} cost=\${u['estimated_cost_usd']}"))
+
+# Isolated worker workspace sync (valid claim merge + out-of-claim rejection)
+tmp_base = Path(${JSON.stringify(tmpRoot)})
+repo_base = tmp_base / "base-repo"
+worker_repo = tmp_base / "worker-repo"
+repo_base.mkdir(parents=True, exist_ok=True)
+subprocess.run(["git", "init", "-q"], cwd=repo_base, check=True)
+subprocess.run(["git", "config", "user.email", "eval@local"], cwd=repo_base, check=True)
+subprocess.run(["git", "config", "user.name", "eval"], cwd=repo_base, check=True)
+(repo_base / "README.md").write_text("# eval\\n", encoding="utf-8")
+subprocess.run(["git", "add", "."], cwd=repo_base, check=True)
+subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo_base, check=True)
+head_sha = core.get_head_sha(repo_base)
+subprocess.run(["git", "clone", "-q", str(repo_base), str(worker_repo)], check=True)
+(worker_repo / "tests" / "api").mkdir(parents=True, exist_ok=True)
+(worker_repo / "tests" / "api" / "orders.spec.ts").write_text("export const ok = true;\\n", encoding="utf-8")
+bad_sync = core.sync_worker_workspace(worker_repo, repo_base, claimed_paths=["tests/web"], base_head=head_sha)
+good_sync = core.sync_worker_workspace(worker_repo, repo_base, claimed_paths=["tests/api"], base_head=head_sha)
+sync_ok = (not bad_sync["ok"] and len(bad_sync["violations"]) == 1 and good_sync["ok"] and (repo_base / "tests" / "api" / "orders.spec.ts").exists())
+checks.append(("EVAL-PY-09", "sync_worker_workspace rejects out-of-claim edits and merges valid claimed files", sync_ok, "blocked out-of-claim + merged valid claim"))
 
 print(json.dumps(checks))
 `;
