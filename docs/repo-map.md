@@ -41,6 +41,7 @@
 - **`shared/helpers/deviceState.ts`** — fn `sendToBackgroundAndResume(seconds)` | fn `verifyRelaunch(bundleId)` | fn `getDeviceOrientation()`
 - **`shared/helpers/e2eTelemetry.ts`** — type `TelemetryStep` | type `TelemetryAnomaly` | type `E2eTelemetryReport` | class `E2eTelemetry`: logStep(stepNo, message), setEntity(key, value), measure(step, fn, extractMeta?), recordAnomaly(severity, code, message, evidence?), auditFinalShift(detail, expectedHoldSeconds), buildReport()
 - **`shared/helpers/iosPushHelper.ts`** — type `IosPushNotification` | type `WaitForIosPushOptions` | fn `activateSpringBoard()` | fn `returnToApp(bundleId)` | fn `openIosNotificationCenter(useSpringBoard)` | fn `closeIosNotificationCenter(returnBundleId?)` | fn `readVisibleIosPushNotifications(inNotificationCenter)` | fn `waitForIosPushNotification(options)` | type `CollectedIosPush` | class `IosPushCollector`: capture(step, options), getAll(), attachReport()
+- **`shared/helpers/iosScreenRecorder.ts`** — fn `startIosScreenRecording(outputMp4Path, mjpegPort)` | fn `stopIosScreenRecording()`
 - **`shared/helpers/milestonePushDiagnostics.ts`** — const `FIFTH_SHIFT_MILESTONE_KEYWORDS` | type `ControlPushCheckResult` | type `DeviceTokenCheckResult` | type `PushSyslogCaptureResult` | type `MilestonePushVerdictStatus` | type `MilestonePushEvidence` | fn `matchMilestoneKeywords(text)` | fn `matchNewJobControlKeywords(text)` | fn `verifyControlPushAfterModeration(params)` | fn `verifyDevicePushTokenRegistered(notificationsApi, contractorToken, telemetry, timeoutMs)` | fn `snapshotExistingIosPushes(returnBundleId?)` | fn `captureIosPushSyslog(testId)` | fn `collectMilestonePushEvidence(params)` | type `BeatAlignedSchedule` | fn `computeNextBeatAlignedSchedule(options?)` | type `WaitForAppPushResult` | fn `waitForAppPush(params)`
 - **`shared/helpers/orderTracker.ts`** — type `TrackedTestOrder` | fn `getOrderTrackerPath()` | fn `loadTrackedOrders(filePath)` | fn `saveTrackedOrders(orders, filePath)` | fn `recordTrackedOrder(entry, filePath)` | fn `removeTrackedOrders(orderIds, filePath)`
 - **`shared/helpers/pdfReader.ts`** — type `ParsedPdfContent` | fn `extractPdfText(pdfBuffer)` | fn `formatUahRegex(value)`
@@ -79,4 +80,4 @@
 
 ---
 
-_Indexed 57 files._
+_Indexed 58 files._

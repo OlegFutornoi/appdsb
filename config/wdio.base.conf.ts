@@ -1,5 +1,6 @@
 import allure from '@wdio/allure-reporter';
 import { driver } from '@wdio/globals';
+import { stopIosScreenRecording } from '../shared/helpers/iosScreenRecorder.js';
 import { requireMobileEnv } from './env.js';
 
 export interface AppConfigOptions {
@@ -103,21 +104,36 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
             await allure.addLabel('device', env.IOS_DEVICE_NAME);
             await allure.addLabel('osVersion', env.IOS_PLATFORM_VERSION);
 
-            if (env.RECORD_VIDEO) {
+            if (env.RECORD_VIDEO && !process.env.SAVE_VIDEO_PATH) {
                 try {
                     await driver.startRecordingScreen({ forceRestart: true });
-                } catch {
-                    // Screen recording is best-effort on real devices
+                } catch (err) {
+                    console.warn(
+                        '[video] startRecordingScreen skipped:',
+                        err instanceof Error ? err.message : String(err)
+                    );
                 }
             }
         },
         afterTest: async function (_test, _context, { passed }) {
             let videoBase64: string | null = null;
-            if (env.RECORD_VIDEO) {
+            if (process.env.SAVE_VIDEO_PATH) {
+                try {
+                    await stopIosScreenRecording();
+                } catch (err) {
+                    console.warn(
+                        `[video] Failed to finalize recording for ${process.env.SAVE_VIDEO_PATH}:`,
+                        err instanceof Error ? err.message : String(err)
+                    );
+                }
+            } else if (env.RECORD_VIDEO) {
                 try {
                     videoBase64 = await driver.stopRecordingScreen();
-                } catch {
-                    // Ignore if recording was not active
+                } catch (err) {
+                    console.warn(
+                        '[video] stopRecordingScreen skipped:',
+                        err instanceof Error ? err.message : String(err)
+                    );
                 }
             }
 
@@ -125,22 +141,31 @@ export function createWdioConfig(options: AppConfigOptions): WebdriverIO.Config 
                 try {
                     const screenshot = await driver.takeScreenshot();
                     await allure.addAttachment('Failure Screenshot', Buffer.from(screenshot, 'base64'), 'image/png');
-                } catch {
-                    // Ignore screenshot failure
+                } catch (err) {
+                    console.warn(
+                        '[allure] Failure screenshot skipped:',
+                        err instanceof Error ? err.message : String(err)
+                    );
                 }
 
                 try {
                     const pageSource = await driver.getPageSource();
                     await allure.addAttachment('Page Source (XML)', pageSource, 'application/xml');
-                } catch {
-                    // Ignore page source failure
+                } catch (err) {
+                    console.warn(
+                        '[allure] Page source capture skipped:',
+                        err instanceof Error ? err.message : String(err)
+                    );
                 }
 
                 if (videoBase64) {
                     try {
                         await allure.addAttachment('Failure Video', Buffer.from(videoBase64, 'base64'), 'video/mp4');
-                    } catch {
-                        // Ignore video attachment failure
+                    } catch (err) {
+                        console.warn(
+                            '[allure] Failure video attachment skipped:',
+                            err instanceof Error ? err.message : String(err)
+                        );
                     }
                 }
             }

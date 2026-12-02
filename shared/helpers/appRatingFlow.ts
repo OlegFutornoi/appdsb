@@ -16,6 +16,7 @@ import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { startIosScreenRecording } from '@shared/helpers/iosScreenRecorder.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
@@ -272,6 +273,16 @@ export async function executeShiftCycleViaApi(
  * Logs the test contractor into the DS iOS app UI cleanly (logging out any previous session first).
  */
 export async function loginContractorInUi(ctx: AppRatingTestContext): Promise<void> {
+    if (process.env.SAVE_VIDEO_PATH) {
+        try {
+            await startIosScreenRecording(process.env.SAVE_VIDEO_PATH);
+        } catch (err) {
+            console.warn(
+                '[video] Failed to start iOS screen recording:',
+                err instanceof Error ? err.message : String(err)
+            );
+        }
+    }
     await ctx.telemetry.measure('ios_login_contractor', async () => {
         await relaunchApp(ctx.bundleId);
         await ctx.homeScreen.dismissOnboardingIfPresent();
