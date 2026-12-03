@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 160,
+        "totalTests": 161,
         "byDomain": {
             "DS API": 73,
             "Infra": 14,
             "DS CRM Web": 8,
             "DS": 8,
-            "DSB API": 28,
+            "DSB API": 29,
             "DSB": 6,
             "DSB CRM Web": 10,
             "DS E2E": 13
@@ -15,10 +15,10 @@
         "byTag": {
             "@ds_api": 71,
             "@smoke": 47,
-            "@regression": 144,
-            "@positive": 97,
-            "@mutating": 99,
-            "@orders": 83,
+            "@regression": 145,
+            "@positive": 98,
+            "@mutating": 100,
+            "@orders": 84,
             "@negative": 63,
             "@boundary": 37,
             "@security": 39,
@@ -32,7 +32,7 @@
             "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
-            "@dsb_api": 10,
+            "@dsb_api": 11,
             "@dsb": 6,
             "@dsb_crm": 10,
             "@e2e": 13
@@ -2631,6 +2631,24 @@
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts",
             "line": 22
+        },
+        {
+            "id": "DSB-SHIFT-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should allow HR to rate an agreed contractor shift that was confirmed without prior rating",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
+            "line": 14
         },
         {
             "id": "DSB-SMOKE-001",
