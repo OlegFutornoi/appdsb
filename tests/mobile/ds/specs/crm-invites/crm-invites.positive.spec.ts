@@ -133,13 +133,17 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
     });
 
     after(async () => {
-        const savedMp4 = await stopIosScreenRecording();
-        if (savedMp4 && fs.existsSync(savedMp4)) {
-            await allure.addAttachment('DS CRM Invites Suite Video (MP4)', fs.readFileSync(savedMp4), 'video/mp4');
-        }
-        if (bundleId && !(await homeScreen.isGuest().catch(() => true))) {
-            await homeScreen.openProfileTab().catch(() => undefined);
-            await profileScreen.logout().catch(() => undefined);
+        try {
+            const savedMp4 = await stopIosScreenRecording();
+            if (savedMp4 && fs.existsSync(savedMp4)) {
+                await allure.addAttachment('DS CRM Invites Suite Video (MP4)', fs.readFileSync(savedMp4), 'video/mp4');
+            }
+            if (bundleId && !(await homeScreen.isGuest().catch(() => true))) {
+                await homeScreen.openProfileTab().catch(() => undefined);
+                await profileScreen.logout().catch(() => undefined);
+            }
+        } finally {
+            delete process.env.SAVE_SUITE_VIDEO_PATH;
         }
     });
 

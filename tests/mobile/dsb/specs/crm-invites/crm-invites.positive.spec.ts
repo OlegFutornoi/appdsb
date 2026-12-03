@@ -193,9 +193,13 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
     });
 
     after(async () => {
-        const savedMp4 = await stopIosScreenRecording();
-        if (savedMp4 && fs.existsSync(savedMp4)) {
-            await allure.addAttachment('DSB CRM Invites Suite Video (MP4)', fs.readFileSync(savedMp4), 'video/mp4');
+        try {
+            const savedMp4 = await stopIosScreenRecording();
+            if (savedMp4 && fs.existsSync(savedMp4)) {
+                await allure.addAttachment('DSB CRM Invites Suite Video (MP4)', fs.readFileSync(savedMp4), 'video/mp4');
+            }
+        } finally {
+            delete process.env.SAVE_SUITE_VIDEO_PATH;
         }
     });
 
@@ -270,7 +274,7 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
         log.logStep('OK', `1-day Accept passed (order=${order.id} cleaned in afterEach)`);
     });
 
-    it('[DSB-INVUI-002] 1-day invite: Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @dsb @regression @negative @mutating @orders', async () => {
+    it('[DSB-INVUI-002] 1-day invite: Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @dsb @regression @positive @mutating @orders', async () => {
         await allure.addFeature('DSB CRM Invites');
         await allure.addSeverity('critical');
         const log = new E2eTelemetry('DSB-INVUI-002', envName);
@@ -403,6 +407,9 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
         expect(confirmedDetail.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
         expect(orderShiftIds).toContain(confirmedDetail.confirmed_shifts[0]?.id);
 
+        const crmInvitesAfter = await invitesApi.listOrderInvitesAsCrm(order.id);
+        expect(crmInvitesAfter.find((inv) => inv.id === created.invite_id)?.status).toBe('confirmed');
+
         log.logStep(
             5,
             `API + UI: status=${confirmedDetail.status} confirmedShift=${confirmedDetail.confirmed_shifts[0]?.id}`
@@ -411,7 +418,7 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
         log.logStep('OK', `Multi-day Accept passed (order=${order.id} cleaned in afterEach)`);
     });
 
-    it('[DSB-INVUI-004] Multi-day invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @dsb @regression @negative @mutating @orders', async () => {
+    it('[DSB-INVUI-004] Multi-day invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @dsb @regression @positive @mutating @orders', async () => {
         await allure.addFeature('DSB CRM Invites');
         await allure.addSeverity('critical');
         const log = new E2eTelemetry('DSB-INVUI-004', envName);
@@ -471,6 +478,11 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
         expect(rejectedDetail.reject_reason).toBe(reason);
         expect(rejectedDetail.confirmed_shifts).toEqual([]);
 
+        const crmInvitesAfter = await invitesApi.listOrderInvitesAsCrm(order.id);
+        const crmRejected = crmInvitesAfter.find((inv) => inv.id === created.invite_id);
+        expect(crmRejected?.status).toBe('rejected');
+        expect(crmRejected?.reject_reason).toBe(reason);
+
         log.logStep(
             5,
             `API + UI: status=${rejectedDetail.status} reason="${rejectedDetail.reject_reason}" confirmedShifts=0`
@@ -526,6 +538,7 @@ describe('DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n
                 description: `badge-check invite ${created.invite_id} to transition to rejected`,
             }
         );
+        expect(rejectedDetail.status).toBe('rejected');
 
         log.logStep(4, `API + UI: status=${rejectedDetail.status} -> verify pulsing badges disappeared everywhere`);
         await assertAllBadgesCleared(log, 4, 'skip-reason decline');

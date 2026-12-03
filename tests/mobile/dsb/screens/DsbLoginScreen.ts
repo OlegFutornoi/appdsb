@@ -175,7 +175,11 @@ export class DsbLoginScreen extends BaseScreen {
             }
 
             if (!(await this.isDisplayed(this.continueButtonSelector, 2000))) {
-                await driver.execute('mobile: tap', { x: 180, y: 120 });
+                const win = await driver.getWindowSize();
+                await driver.execute('mobile: tap', {
+                    x: Math.round(win.width / 2),
+                    y: Math.round(win.height * 0.15),
+                });
             }
             if (!(await this.isDisplayed(this.continueButtonSelector, 5000))) {
                 throw new Error('DSB "Далі" button was not displayed after entering phone number');

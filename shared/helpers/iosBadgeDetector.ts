@@ -237,7 +237,7 @@ export async function detectOrangeBadgeInRect(
     let consecutiveAbsent = 0;
     let detected = false;
 
-    const timeout = Math.max(2000, sampleCount * sampleIntervalMs + 1500);
+    const timeout = Math.max(3000, sampleCount * (sampleIntervalMs + 700) + 2000);
 
     try {
         await driver.waitUntil(

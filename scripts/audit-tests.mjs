@@ -313,10 +313,24 @@ function auditFile(filePath, violations) {
             node.expression.getText(sf) === 'beforeEach'
         ) {
             hasBeforeEach = true;
-            const hookText = node.getText(sf);
-            if (/\b(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)\b/.test(hookText)) {
-                hasBeforeEachAuthGuard = true;
-            }
+            const checkCall = (inner) => {
+                if (
+                    ts.isCallExpression(inner) &&
+                    ((ts.isIdentifier(inner.expression) &&
+                        /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)$/.test(
+                            inner.expression.text
+                        )) ||
+                        (ts.isPropertyAccessExpression(inner.expression) &&
+                            /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)$/.test(
+                                inner.expression.name.text
+                            )))
+                ) {
+                    hasBeforeEachAuthGuard = true;
+                    return;
+                }
+                ts.forEachChild(inner, checkCall);
+            };
+            ts.forEachChild(node, checkCall);
         }
 
         ts.forEachChild(node, visit);

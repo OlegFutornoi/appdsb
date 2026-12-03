@@ -16,10 +16,10 @@
             "@ds_api": 71,
             "@smoke": 47,
             "@regression": 144,
-            "@positive": 95,
+            "@positive": 97,
             "@mutating": 99,
             "@orders": 83,
-            "@negative": 65,
+            "@negative": 63,
             "@boundary": 37,
             "@security": 39,
             "@auth": 20,
@@ -1921,7 +1921,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 146
+            "line": 150
         },
         {
             "id": "DS-INVUI-002",
@@ -1940,7 +1940,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 191
+            "line": 195
         },
         {
             "id": "DS-INVUI-003",
@@ -1959,7 +1959,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 245
+            "line": 249
         },
         {
             "id": "DS-REG-001",
@@ -2522,7 +2522,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 202
+            "line": 206
         },
         {
             "id": "DSB-INVUI-002",
@@ -2534,13 +2534,13 @@
             "tags": [
                 "@dsb",
                 "@regression",
-                "@negative",
+                "@positive",
                 "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 273
+            "line": 277
         },
         {
             "id": "DSB-INVUI-003",
@@ -2558,7 +2558,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 343
+            "line": 347
         },
         {
             "id": "DSB-INVUI-004",
@@ -2570,13 +2570,13 @@
             "tags": [
                 "@dsb",
                 "@regression",
-                "@negative",
+                "@positive",
                 "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 414
+            "line": 421
         },
         {
             "id": "DSB-INVUI-005",
@@ -2594,7 +2594,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 482
+            "line": 494
         },
         {
             "id": "DSB-SHIFT-001",
