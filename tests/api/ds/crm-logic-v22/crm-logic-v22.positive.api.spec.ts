@@ -138,7 +138,7 @@ test.describe(
                     categoryId: category!.id,
                     categoryName: category!.name,
                     testId: `API-CRMLOGIC-003-${Date.now()}`,
-                    timingOverrides: { startOffsetMinutes: 1, durationHours: 4 },
+                    timingOverrides: { startOffsetMinutes: 30, durationHours: 4 },
                 });
                 cleanup.register(`hard-delete order ${order.id}`, async () => {
                     await ordersApi.cleanupOrderAsCrm(order.id);
