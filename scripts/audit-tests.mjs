@@ -333,12 +333,70 @@ function auditFile(filePath, violations) {
             ts.forEachChild(node, checkCall);
         }
 
+        // Rule 13: Setting process.env.SAVE_SUITE_VIDEO_PATH in a spec requires deleting it in after(...)
+        if (
+            isSpec &&
+            ts.isBinaryExpression(node) &&
+            node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            node.left.getText(sf) === 'process.env.SAVE_SUITE_VIDEO_PATH'
+        ) {
+            setsSuiteVideoEnv = true;
+        }
+        if (isSpec && ts.isCallExpression(node) && node.expression.getText(sf) === 'after') {
+            const checkDelete = (inner) => {
+                if (
+                    ts.isDeleteExpression(inner) &&
+                    inner.expression.getText(sf) === 'process.env.SAVE_SUITE_VIDEO_PATH'
+                ) {
+                    deletesSuiteVideoEnvInAfter = true;
+                    return;
+                }
+                ts.forEachChild(inner, checkDelete);
+            };
+            ts.forEachChild(node, checkDelete);
+        }
+
+        // Rule 14: Positive specs must not carry @negative tags and negative specs must not carry @positive tags
+        if (
+            isSpec &&
+            ts.isCallExpression(node) &&
+            (node.expression.getText(sf) === 'it' || node.expression.getText(sf) === 'test') &&
+            node.arguments.length >= 1 &&
+            ts.isStringLiteralLike(node.arguments[0])
+        ) {
+            const title = node.arguments[0].text;
+            if (/\.positive\./.test(rel) && /(?:^|\s)@negative\b/.test(title)) {
+                report(
+                    'SPEC_POLARITY_TAG_MATCH',
+                    node.arguments[0],
+                    'Test inside `*.positive.*.spec.ts` must not be tagged `@negative` — move to `*.negative.*.spec.ts` or use `@positive`.'
+                );
+            }
+            if (/\.negative\./.test(rel) && /(?:^|\s)@positive\b/.test(title)) {
+                report(
+                    'SPEC_POLARITY_TAG_MATCH',
+                    node.arguments[0],
+                    'Test inside `*.negative.*.spec.ts` must not be tagged `@positive` — move to `*.positive.*.spec.ts` or use `@negative`.'
+                );
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
     let hasBeforeEach = false;
     let hasBeforeEachAuthGuard = false;
+    let setsSuiteVideoEnv = false;
+    let deletesSuiteVideoEnvInAfter = false;
     visit(sf);
+
+    if (setsSuiteVideoEnv && !deletesSuiteVideoEnvInAfter) {
+        report(
+            'NO_LEAKED_SAVE_SUITE_VIDEO_PATH',
+            sf,
+            'Spec assigns `process.env.SAVE_SUITE_VIDEO_PATH` without `delete process.env.SAVE_SUITE_VIDEO_PATH` inside `after(...)`.'
+        );
+    }
 
     if (rel.startsWith('tests/mobile/') && isSpec && !rel.includes('/smoke/')) {
         if (!hasBeforeEach || !hasBeforeEachAuthGuard) {
@@ -372,4 +430,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 12 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 14 AST guardrail rules, zero violations.`);
