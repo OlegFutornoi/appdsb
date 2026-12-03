@@ -1,9 +1,9 @@
 import { getEnv } from '@config/env.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
-import { HttpClient, maskSensitive, type HttpLogHook } from '@shared/api/httpClient.js';
+import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
-import { openOrdersResponseSchema } from '@shared/api/common/schemas/order.schema.js';
+import { openOrdersResponseSchema, type OpenOrderItem } from '@shared/api/common/schemas/order.schema.js';
 import {
     applyShiftResponseSchema,
     contractorShiftDetailSchema,
@@ -34,16 +34,31 @@ export class ShiftsApi {
         this.crmAuth = authApi.createRoleAuthManager('agent', authOverrides?.agent);
     }
 
-    async isOrderVisibleInOpenFeed(contractorToken: string, orderId: string): Promise<boolean> {
+    async listOpenFeed(
+        contractorToken: string,
+        query?: Record<string, string | number | boolean>
+    ): Promise<OpenOrderItem[]> {
         const res = await this.client.get<unknown>('/v2/orders/order/open/', {
             headers: { Authorization: `Bearer ${contractorToken}` },
-            query: { limit: 100 },
+            query: { limit: 100, ...query },
         });
         if (!res.ok) {
             throw new Error(`GET /v2/orders/order/open/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         const parsed = assertSchema(openOrdersResponseSchema, res.data, 'GET /v2/orders/order/open/');
-        const items = Array.isArray(parsed) ? parsed : parsed.results;
+        return Array.isArray(parsed) ? parsed : parsed.results;
+    }
+
+    async probeOpenFeedRaw(
+        contractorToken: string | null,
+        query?: Record<string, string | number | boolean>
+    ): Promise<HttpResponse<unknown>> {
+        const headers = contractorToken ? { Authorization: `Bearer ${contractorToken}` } : undefined;
+        return this.client.get<unknown>('/v2/orders/order/open/', { headers, query });
+    }
+
+    async isOrderVisibleInOpenFeed(contractorToken: string, orderId: string): Promise<boolean> {
+        const items = await this.listOpenFeed(contractorToken, { limit: 100 });
         return items.some((o) => o.id === orderId);
     }
 
@@ -259,16 +274,7 @@ export class ShiftsApi {
         status: 'agreed' | 'compliance' = 'agreed',
         newTime?: string
     ): Promise<HrShiftStatusResponse> {
-        const headers = await this.hrAuth.getAuthHeader();
-        const body: Record<string, unknown> = { status };
-        if (newTime) {
-            body.new_time = newTime;
-        }
-        const res = await this.client.post<unknown>(
-            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`,
-            body,
-            { headers }
-        );
+        const res = await this.confirmShiftAsHrRaw(contractorShiftId, status, newTime);
         if (!res.ok) {
             throw new Error(
                 `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/ failed (${res.status}): ${safeErrorBody(res.data)}`
@@ -279,6 +285,81 @@ export class ShiftsApi {
             res.data,
             `POST /v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`
         );
+    }
+
+    async confirmShiftAsHrRaw(
+        contractorShiftId: string,
+        status: 'agreed' | 'compliance' = 'agreed',
+        newTime?: string
+    ): Promise<HttpResponse<unknown>> {
+        const headers = await this.hrAuth.getAuthHeader();
+        const body: Record<string, unknown> = { status };
+        if (newTime) {
+            body.new_time = newTime;
+        }
+        return this.client.post<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/status/`,
+            body,
+            { headers }
+        );
+    }
+
+    async withdrawShiftRaw(
+        contractorToken: string,
+        contractorShiftId: string,
+        body: Record<string, unknown>
+    ): Promise<HttpResponse<unknown>> {
+        return this.client.post<unknown>(`/v1/orders/contractor/shifts/${contractorShiftId}/withdraw/`, body, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+    }
+
+    async withdrawShiftAsContractor(
+        contractorToken: string,
+        contractorShiftId: string,
+        reasonId: string
+    ): Promise<ContractorShiftDetail> {
+        const res = await this.withdrawShiftRaw(contractorToken, contractorShiftId, { reason_id: reasonId });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor/shifts/${contractorShiftId}/withdraw/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            contractorShiftDetailSchema,
+            res.data,
+            `POST /v1/orders/contractor/shifts/${contractorShiftId}/withdraw/`
+        );
+    }
+
+    async withdrawApplyRequestRaw(
+        contractorToken: string,
+        body: Record<string, unknown>
+    ): Promise<HttpResponse<unknown>> {
+        return this.client.post<unknown>('/v1/orders/contractor/shifts/withdraw/', body, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+    }
+
+    async listApplyRequestsAsCrm(query?: Record<string, string | number | boolean>): Promise<unknown[]> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/orders/apply-requests/', {
+            headers,
+            query: { limit: 100, ...query },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/apply-requests/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        if (Array.isArray(res.data)) return res.data;
+        if (
+            res.data &&
+            typeof res.data === 'object' &&
+            'results' in res.data &&
+            Array.isArray((res.data as { results?: unknown }).results)
+        ) {
+            return (res.data as { results: unknown[] }).results;
+        }
+        return [];
     }
 
     async getHrShiftDetail(contractorShiftId: string): Promise<HrShiftStatusResponse> {

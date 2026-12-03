@@ -45,7 +45,7 @@ async function hasTasksTabBadge(expectPresent: boolean): Promise<boolean> {
     return res.detected;
 }
 
-describe('DS CRM Invites ("Запрошені") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535', () => {
+describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535', () => {
     const homeScreen = new HomeScreen();
     const loginModal = new LoginModalScreen();
     const profileScreen = new ProfileScreen();

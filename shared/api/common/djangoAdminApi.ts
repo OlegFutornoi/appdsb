@@ -19,20 +19,31 @@ export interface ListProductEventsOptions {
 
 /**
  * Lightweight HTTP client for Django Admin (CSRF cookie + form POST, zero browser overhead).
- * Strictly blocked on `TEST_ENV=prod`. Used by `cleanup:data` to physically hard-delete
- * soft-deleted / archived test orders of the dedicated `AQATEST` company.
+ * On `TEST_ENV=prod`, strictly requires explicit `ALLOW_PROD_HARD_DELETE=true` (or `allowProdHardDelete: true`)
+ * AND verified `expectedClientId === actualClientId` ownership match before hard-deleting any order.
  */
 export class DjangoAdminApi {
     private readonly baseUrl: string;
     private readonly username: string;
     private readonly password: string;
+    private readonly isProd: boolean;
     private readonly cookies = new Map<string, string>();
     private loggedIn = false;
 
-    constructor(options?: { baseUrl?: string; username?: string; password?: string; product?: 'ds' | 'dsb' }) {
+    constructor(options?: {
+        baseUrl?: string;
+        username?: string;
+        password?: string;
+        product?: 'ds' | 'dsb';
+        allowProdHardDelete?: boolean;
+    }) {
         const env = getEnv();
-        if (env.TEST_ENV === 'prod') {
-            throw new Error('DjangoAdminApi is strictly blocked on TEST_ENV=prod.');
+        this.isProd = process.env.TEST_ENV === 'prod' || env.TEST_ENV === 'prod';
+        const prodAllowed = options?.allowProdHardDelete === true || process.env.ALLOW_PROD_HARD_DELETE === 'true';
+        if (this.isProd && !prodAllowed) {
+            throw new Error(
+                'DjangoAdminApi is blocked on TEST_ENV=prod unless ALLOW_PROD_HARD_DELETE=true (company-scoped cleanup only).'
+            );
         }
 
         const isDsb = options?.product === 'dsb';
@@ -53,9 +64,12 @@ export class DjangoAdminApi {
         this.password = password;
     }
 
-    static isConfigured(product: 'ds' | 'dsb' = 'ds'): boolean {
+    static isConfigured(product: 'ds' | 'dsb' = 'ds', options?: { allowProdHardDelete?: boolean }): boolean {
         const env = getEnv();
-        if (env.TEST_ENV === 'prod') return false;
+        const isProd = process.env.TEST_ENV === 'prod' || env.TEST_ENV === 'prod';
+        if (isProd && options?.allowProdHardDelete !== true && process.env.ALLOW_PROD_HARD_DELETE !== 'true') {
+            return false;
+        }
         if (product === 'dsb') {
             return Boolean(env.DSB_DJANGO_ADMIN_URL && env.DSB_DJANGO_ADMIN_USER && env.DSB_DJANGO_ADMIN_PASSWORD);
         }
@@ -364,8 +378,24 @@ export class DjangoAdminApi {
     /**
      * Physically deletes an Order (and its cascaded shifts/logs) from the database via Django Admin's
      * `/order/order/<uuid>/delete/` confirmation POST.
+     * On `TEST_ENV=prod`, strictly requires `ownership.expectedClientId` === `ownership.actualClientId`
+     * so only orders belonging to the dedicated QA test company can ever be deleted.
      */
-    async hardDeleteOrder(orderId: string, allowRelogin = true): Promise<'hard_deleted' | 'not_found'> {
+    async hardDeleteOrder(
+        orderId: string,
+        allowRelogin = true,
+        ownership?: { expectedClientId?: string; actualClientId?: string }
+    ): Promise<'hard_deleted' | 'not_found'> {
+        if (this.isProd) {
+            const expected = ownership?.expectedClientId?.trim();
+            const actual = ownership?.actualClientId?.trim();
+            if (!expected || !actual || expected !== actual) {
+                throw new Error(
+                    `Refusing PROD hard-delete of order ${orderId}: client ownership check failed ` +
+                        `(expected=${expected || 'MISSING'}, actual=${actual || 'MISSING'})`
+                );
+            }
+        }
         await this.login();
         const deleteUrl = `${this.baseUrl}/order/order/${orderId}/delete/`;
 
@@ -383,7 +413,7 @@ export class DjangoAdminApi {
                     throw new Error(`Django Admin session expired during GET delete confirmation for ${orderId}`);
                 }
                 this.loggedIn = false;
-                return this.hardDeleteOrder(orderId, false);
+                return this.hardDeleteOrder(orderId, false, ownership);
             }
             return 'not_found';
         }

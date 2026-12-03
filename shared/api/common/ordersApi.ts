@@ -103,6 +103,7 @@ export class OrdersApi {
     private readonly crmAuth: AuthManager;
     private readonly product: 'ds' | 'dsb';
     private djangoAdmin: DjangoAdminApi | null = null;
+    private cachedTestCompanyId: string | null = null;
 
     constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
         const env = getEnv();
@@ -223,21 +224,34 @@ export class OrdersApi {
 
     async changeOrderStatusAsCrm(
         orderId: string,
-        status: 'active' | 'archived' | 'deactivated' | 'declined' | 'paused' | 'deleted',
+        status: 'active' | 'archived' | 'cancelled' | 'deactivated' | 'declined' | 'paused' | 'deleted',
         confirm?: boolean
     ): Promise<OrderEntity> {
-        const headers = await this.crmAuth.getAuthHeader();
-        const body: Record<string, unknown> = { status };
-        if (confirm !== undefined) {
-            body.confirm = confirm;
-        }
-        const res = await this.client.post<unknown>(`/v1/orders/external/${orderId}/change-status/`, body, { headers });
+        const res = await this.changeOrderStatusAsCrmRaw(orderId, status, confirm);
         if (!res.ok) {
             throw new Error(
                 `POST /v1/orders/external/${orderId}/change-status/ (${status}) failed (${res.status}): ${safeErrorBody(res.data)}`
             );
         }
         return assertSchema(orderEntitySchema, res.data, `POST /v1/orders/external/${orderId}/change-status/`);
+    }
+
+    async changeOrderStatusAsCrmRaw(
+        orderId: string,
+        status: string,
+        confirm?: boolean
+    ): Promise<HttpResponse<unknown>> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const body: Record<string, unknown> = { status };
+        if (confirm !== undefined) {
+            body.confirm = confirm;
+        }
+        return this.client.post<unknown>(`/v1/orders/external/${orderId}/change-status/`, body, { headers });
+    }
+
+    async deleteShiftAsCrm(orderId: string, shiftId: string): Promise<HttpResponse<unknown>> {
+        const headers = await this.crmAuth.getAuthHeader();
+        return this.client.delete<unknown>(`/v1/orders/external/${orderId}/shifts/${shiftId}/`, { headers });
     }
 
     async updateShiftTimesAsCrm(
@@ -448,12 +462,26 @@ export class OrdersApi {
         orderId: string,
         options?: { softOnly?: boolean }
     ): Promise<'hard_deleted' | 'deleted' | 'archived'> {
+        const isProd = getEnv().TEST_ENV === 'prod';
         if (!options?.softOnly && DjangoAdminApi.isConfigured(this.product)) {
             try {
                 if (!this.djangoAdmin) {
                     this.djangoAdmin = new DjangoAdminApi({ product: this.product });
                 }
-                await this.djangoAdmin.hardDeleteOrder(orderId);
+                let ownership: { expectedClientId?: string; actualClientId?: string } | undefined;
+                if (isProd) {
+                    if (!this.cachedTestCompanyId) {
+                        const hrProfile = await this.getHrProfile();
+                        this.cachedTestCompanyId = hrProfile.company.id;
+                    }
+                    const detail = await this.getCrmOrderDetail(orderId);
+                    const actualClientId = typeof detail.client === 'string' ? detail.client : detail.client?.id;
+                    ownership = {
+                        expectedClientId: this.cachedTestCompanyId,
+                        actualClientId,
+                    };
+                }
+                await this.djangoAdmin.hardDeleteOrder(orderId, true, ownership);
                 removeTrackedOrders([orderId]);
                 return 'hard_deleted';
             } catch (err) {

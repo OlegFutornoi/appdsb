@@ -32,18 +32,54 @@ export const hrProfileSchema = z.looseObject({
     }),
 });
 
+const openOrderClientSchema = z.looseObject({
+    id: z.string().min(1).optional(),
+    name: z.string(),
+    logo: z.string().nullable().optional(),
+    image: z.string().nullable().optional(),
+});
+
+export const openOrderItemSchema = z.looseObject({
+    id: z.string().min(1),
+    name: z.string().optional(),
+    client: openOrderClientSchema.nullable().optional(),
+    order_display_company_name: z.string().nullable().optional(),
+    order_display_company_logo: z.string().nullable().optional(),
+});
+
+export type OpenOrderItem = z.infer<typeof openOrderItemSchema>;
+
 export const openOrdersResponseSchema = z.union([
-    z.array(z.looseObject({ id: z.string().min(1), name: z.string().optional() })),
+    z.array(openOrderItemSchema),
     z.looseObject({
-        results: z.array(z.looseObject({ id: z.string().min(1), name: z.string().optional() })),
+        count: z.number().int().nonnegative().optional(),
+        results: z.array(openOrderItemSchema),
     }),
 ]);
+
+const crmOrderAddressSchema = z.looseObject({
+    id: z.string().min(1),
+    city: z.string().nullable().optional(),
+    street: z.string().nullable().optional(),
+    house_number: z.string().nullable().optional(),
+});
 
 export const crmOrderDetailSchema = z.looseObject({
     id: z.string().min(1),
     name: z.string().min(1),
     status: z.string().min(1),
     form_number: z.string(),
+    client: z
+        .union([
+            z.string().min(1),
+            z.looseObject({
+                id: z.string().min(1),
+                name: z.string().optional(),
+            }),
+        ])
+        .nullable()
+        .optional(),
+    addresses: z.array(crmOrderAddressSchema).optional(),
     category: z
         .union([z.string().min(1), z.looseObject({ id: z.string().min(1) })])
         .nullable()

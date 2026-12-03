@@ -13,25 +13,39 @@ function getRequiredApiUrl(): string {
     return apiUrl;
 }
 
-test.describe('Towork CRM Auth API (Positive) @ds_crm_api @smoke @regression @positive @prod_safe @auth', () => {
-    test('[API-AUTH-001] CRM Agent can authenticate and fetch orders matching Zod contract', async () => {
-        const apiUrl = getRequiredApiUrl();
-        const authApi = new ToworkAuthApi(apiUrl);
-        const authManager = authApi.createRoleAuthManager('agent');
+test.describe(
+    'Towork CRM Auth API (Positive)',
+    {
+        tag: [
+            '@ds_crm_api', // product
+            '@prod', // env
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@regression', // level
+            '@positive', // type
+            '@auth', // feature
+        ],
+    },
+    () => {
+        test('[API-AUTH-001] CRM Agent can authenticate and fetch orders matching Zod contract', async () => {
+            const apiUrl = getRequiredApiUrl();
+            const authApi = new ToworkAuthApi(apiUrl);
+            const authManager = authApi.createRoleAuthManager('agent');
 
-        const headers = await test.step('Authenticate as CRM Agent', async () => {
-            const authHeaders = await authManager.getAuthHeader();
-            expect(authHeaders.Authorization).toMatch(/^Bearer .+/);
-            return authHeaders;
-        });
+            const headers = await test.step('Authenticate as CRM Agent', async () => {
+                const authHeaders = await authManager.getAuthHeader();
+                expect(authHeaders.Authorization).toMatch(/^Bearer .+/);
+                return authHeaders;
+            });
 
-        await test.step('Fetch agent orders and validate strict Zod contract', async () => {
-            const client = new HttpClient(apiUrl);
-            const res = await client.get<unknown>('/v1/users/agent/orders/', { headers });
-            expect(res.status).toBe(200);
-            assertNoServerInfoLeak(res.data);
-            const orders = assertSchema(paginatedOrdersSchema, res.data, 'GET /v1/users/agent/orders/');
-            expect(orders.count).toBeGreaterThanOrEqual(orders.results.length);
+            await test.step('Fetch agent orders and validate strict Zod contract', async () => {
+                const client = new HttpClient(apiUrl);
+                const res = await client.get<unknown>('/v1/users/agent/orders/', { headers });
+                expect(res.status).toBe(200);
+                assertNoServerInfoLeak(res.data);
+                const orders = assertSchema(paginatedOrdersSchema, res.data, 'GET /v1/users/agent/orders/');
+                expect(orders.count).toBeGreaterThanOrEqual(orders.results.length);
+            });
         });
-    });
-});
+    }
+);

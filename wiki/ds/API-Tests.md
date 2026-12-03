@@ -9,9 +9,13 @@
 - [`analytics`](#analytics)
 - [`auth`](#auth)
 - [`contractors`](#contractors)
+- [`crm-logic-v22`](#crm-logic-v22)
+- [`feed-ranking`](#feed-ranking)
 - [`order-deeplink`](#order-deeplink)
+- [`order-search`](#order-search)
 - [`security`](#security)
 - [`shift-lifecycle`](#shift-lifecycle)
+- [`shift-withdraw`](#shift-withdraw)
 
 ---
 
@@ -102,6 +106,56 @@
 
 ---
 
+<a id="crm-logic-v22"></a>
+
+## DS CRM Logic V22 API Tests (`#23352`, `#23538`)
+
+> **Source of Truth:** Redmine [#23352](https://redmine.eco-n-tech.co.uk/issues/23352) & [#23538](https://redmine.eco-n-tech.co.uk/issues/23538) (Release V22). All created test orders are hard-deleted in `finally` via `CleanupRegistry`.
+
+### Run Commands
+
+| Scenario / Suite                                    | Command                                                                                        |
+| :-------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| All CRM Logic V22 tests on PROD (auto hard-delete)  | `npm run run:tests -- api --env=prod --spec=tests/api/ds/crm-logic-v22`                        |
+| Read-only migration check only (`API-CRMLOGIC-001`) | `npm run run:tests -- api --env=prod --tag=@prod,@prod_safe --spec=tests/api/ds/crm-logic-v22` |
+| All CRM Logic V22 tests on Staging (with cleanup)   | `npm run run:tests -- api --env=staging --cleanup --spec=tests/api/ds/crm-logic-v22`           |
+
+### Coverage Summary
+
+- **`crm-logic-v22.positive.api.spec.ts`**:
+    - `[API-CRMLOGIC-001]` (`@prod_safe @smoke`) Verifies `status=cancelled` succeeds and legacy `status=deactivated` returns `0` orders after migration.
+    - `[API-CRMLOGIC-002]` (`@mutating`) Verifies empty and occupied (`confirm: true`) order cancellation transitions to `cancelled` and double-cancel does not return `5xx`.
+    - `[API-CRMLOGIC-003]` (`@mutating`) Verifies HR can approve a reported 4h shift with `new_time="06:00:00"` (+50% tolerance).
+    - `[API-CRMLOGIC-004]` (`@mutating`) Verifies contractor can start an assigned shift 115 minutes after planned start (within the new 2-hour late-start window).
+- **`crm-logic-v22.negative.api.spec.ts`**:
+    - `[API-CRMLOGIC-005]` (`@mutating @boundary`) Rejects `new_time="07:00:00"` (+75%) on a 4h shift with `400` citing `50%` (not legacy `20%`), and verifies CRM `DELETE /v1/orders/external/{id}/shifts/{shift_id}/` succeeds on an occupied shift.
+
+---
+
+<a id="feed-ranking"></a>
+
+## DS Open Feed Ranking & Jooble Display API Tests (`#23514`, `#23440`, `#23538`)
+
+> **Source of Truth:** Redmine [#23514](https://redmine.eco-n-tech.co.uk/issues/23514), [#23440](https://redmine.eco-n-tech.co.uk/issues/23440), & [#23538](https://redmine.eco-n-tech.co.uk/issues/23538) (Release V22).
+
+### Run Commands
+
+| Scenario / Suite                           | Command                                                                                   |
+| :----------------------------------------- | :---------------------------------------------------------------------------------------- |
+| All Feed Ranking tests on PROD (read-only) | `npm run run:tests -- api --env=prod --spec=tests/api/ds/feed-ranking`                    |
+| All Feed Ranking tests on Staging          | `npm run run:tests -- api --env=staging --spec=tests/api/ds/feed-ranking`                 |
+| Positive smoke only (`API-FEED-001`)       | `npm run run:tests -- api --env=prod --tag=@prod,@smoke --spec=tests/api/ds/feed-ranking` |
+
+### Coverage Summary
+
+- **`feed-ranking.positive.api.spec.ts`** (`@ds_api @prod @regression @positive @prod_safe @orders`):
+    - `[API-FEED-001]` (`@smoke`) Validates `GET /v2/orders/order/open/` schema and asserts on PROD that all orders belonging to `FEED_DEPRIORITIZED_CLIENT_ID` (`eca648bf-92d0-429c-b430-6564d45b716c`) appear strictly after all non-ДоСправи orders.
+    - `[API-FEED-002]` Verifies mapped Jooble/ДоСправи orders on PROD display real company names (`order_display_company_name`) and valid HTTPS logos or fallback placeholders.
+- **`feed-ranking.negative.api.spec.ts`** (`@ds_api @prod @regression @negative @boundary @prod_safe @orders`):
+    - `[API-FEED-003]` Data-driven query BVA (`limit=0/-1`, `offset=-1`, invalid `ordering`, empty & 256-char `search`) returns clean `200`/`400` without `500` or server info leaks.
+
+---
+
 <a id="order-deeplink"></a>
 
 ## DS Order Deeplink API Tests (`#23513`)
@@ -129,6 +183,30 @@
     - `[API-DEEPLINK-006]` (`@mutating`) Verifies unauthenticated list (`401`), invalid Bearer token (`401`), and Contractor JWT (`403`/`404`) auth & RBAC boundaries.
     - `[API-DEEPLINK-007]` (`@mutating`) Path `{id}` BVA & SQLi/path-traversal matrix (non-UUID, `0`, `-1`, non-existent UUID, 256-char ID, SQLi, path traversal) returns clean `400`/`404` without `500` or server info leaks.
     - `[API-DEEPLINK-008]` (`@prod_safe`) Query parameter BVA (`limit=0/-1/10000`, `offset=-1`, invalid `status`/`is_open`) returns clean `200`/`400` without `500`.
+
+---
+
+<a id="order-search"></a>
+
+## DS CRM Order Search API Tests (`#23536`, `#23538`)
+
+> **Source of Truth:** Redmine [#23536](https://redmine.eco-n-tech.co.uk/issues/23536) & [#23538](https://redmine.eco-n-tech.co.uk/issues/23538) (Release V22).
+
+### Run Commands
+
+| Scenario / Suite                               | Command                                                                                   |
+| :--------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| All CRM Order Search tests on PROD (read-only) | `npm run run:tests -- api --env=prod --spec=tests/api/ds/order-search`                    |
+| All CRM Order Search tests on Staging          | `npm run run:tests -- api --env=staging --spec=tests/api/ds/order-search`                 |
+| Positive smoke only (`API-ORDERSEARCH-001`)    | `npm run run:tests -- api --env=prod --tag=@prod,@smoke --spec=tests/api/ds/order-search` |
+
+### Coverage Summary
+
+- **`order-search.positive.api.spec.ts`** (`@ds_crm_api @prod @regression @positive @prod_safe @orders`):
+    - `[API-ORDERSEARCH-001]` (`@smoke`) CRM Agent searches `GET /v1/orders/order/?search=...` by order title, address (street/city), and real client company name.
+    - `[API-ORDERSEARCH-002]` Verifies non-matching search returns `0` items and verifies Sales role search when `CRM_SALES_EMAIL`/`CRM_SALES_PASSWORD` are configured.
+- **`order-search.negative.api.spec.ts`** (`@ds_crm_api @prod @regression @negative @boundary @security @prod_safe @orders`):
+    - `[API-ORDERSEARCH-003]` Data-driven search BVA (empty, whitespace, 256-char, special chars, non-matching UUID) returns clean `200`/`400` without leaks; Contractor JWT is rejected (`401`/`403`).
 
 ---
 
@@ -182,5 +260,30 @@
 - **`assignment.negative.api.spec.ts`** (`[API-SHIFT-009]`): `withdraw` після `assigned`, `refuse` під час `working`.
 - **`shift-transit.negative.api.spec.ts`** (`[API-SHIFT-010]`, `[API-SHIFT-011]`): невалідні переходи `transit` (`pause` з `assigned`, подвійний `start`/`stop`/`report`, `resume` з `working`) та BVA на `add-time`.
 - **`confirmation-security.negative.api.spec.ts`** (`[API-SHIFT-012]`, `[API-SHIFT-013]`): імутабельність після `agreed` (подвійний `agreed`, перехід `agreed → compliance`, невалідний рейтинг `-1`/`6`) та BOLA/IDOR між контракторами.
+
+---
+
+<a id="shift-withdraw"></a>
+
+## DS Shift Withdraw Before Confirmation API Tests (`#23335`, `#23538`)
+
+> **Source of Truth:** Redmine [#23335](https://redmine.eco-n-tech.co.uk/issues/23335) & [#23538](https://redmine.eco-n-tech.co.uk/issues/23538) (Release V22). All created test orders are hard-deleted in `finally` via `CleanupRegistry`.
+
+### Run Commands
+
+| Scenario / Suite                                    | Command                                                                                                                   |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| All Shift Withdraw tests on PROD (auto hard-delete) | `npm run run:tests -- api --env=prod --spec=tests/api/ds/shift-withdraw`                                                  |
+| All Shift Withdraw tests on Staging (with cleanup)  | `npm run run:tests -- api --env=staging --cleanup --spec=tests/api/ds/shift-withdraw`                                     |
+| Positive only (`API-WITHDRAW-001..002`)             | `npm run run:tests -- api --env=staging --cleanup --spec=tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts` |
+| Negative & BOLA only (`API-WITHDRAW-003`)           | `npm run run:tests -- api --env=staging --cleanup --spec=tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts` |
+
+### Coverage Summary
+
+- **`shift-withdraw.positive.api.spec.ts`** (`@ds_api @prod @regression @positive @mutating @orders`):
+    - `[API-WITHDRAW-001]` Contractor withdraws unconfirmed shift (`applied` → `withdrawn`), verifies removal from `GET /v1/orders/apply-requests/`, and confirms re-apply succeeds.
+    - `[API-WITHDRAW-002]` Batch withdraw on 2-shift apply request withdraws unconfirmed shift while keeping already-`assigned` shift untouched.
+- **`shift-withdraw.negative.api.spec.ts`** (`@ds_api @prod @regression @negative @boundary @mutating @orders`):
+    - `[API-WITHDRAW-003]` Rejects empty `reason_id` (`400`), cross-contractor BOLA (`403`/`404`), and withdraw on already-`assigned` shift (`400`).
 
 ---

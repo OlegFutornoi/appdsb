@@ -13,7 +13,15 @@ import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 test.describe(
     'DS CRM Order Deeplink Web UI (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm', '@smoke', '@regression', '@prod_safe', '@positive', '@orders'],
+        tag: [
+            '@ds_crm', // product
+            '@prod', // env
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[CRM-DEEPLINK-001] Active order with deeplink renders read-only URL block matching live API with zero runtime errors', async ({
@@ -106,7 +114,13 @@ test.describe(
 test.describe(
     'DS CRM Order Deeplink Web UI (Positive, Fresh Active Order Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm', '@regression', '@mutating', '@positive', '@orders'],
+        tag: [
+            '@ds_crm', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[CRM-DEEPLINK-003] Freshly activated order without Netpeak export hides deeplink block and shows only order number', async ({

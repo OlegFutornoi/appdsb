@@ -24,8 +24,16 @@ const PRODUCT_TAGS = new Set([
 const LEVEL_TAGS = new Set(['@smoke', '@regression']);
 const TYPE_TAGS = new Set(['@positive', '@negative', '@boundary', '@security']);
 const SAFETY_TAGS = new Set(['@prod_safe', '@mutating']);
+const ENV_TAGS = new Set(['@prod']);
 const FEATURE_TAGS = new Set(['@auth', '@registration', '@orders', '@profile', '@launch']);
-const ALLOWED_TAGS = new Set([...PRODUCT_TAGS, ...LEVEL_TAGS, ...TYPE_TAGS, ...SAFETY_TAGS, ...FEATURE_TAGS]);
+const ALLOWED_TAGS = new Set([
+    ...PRODUCT_TAGS,
+    ...LEVEL_TAGS,
+    ...TYPE_TAGS,
+    ...SAFETY_TAGS,
+    ...ENV_TAGS,
+    ...FEATURE_TAGS,
+]);
 
 const SPEC_ROOTS = [
     { dir: 'tests/mobile/ds/specs', domain: 'DS', runner: 'wdio-ios' },
@@ -102,6 +110,12 @@ function parseSpecFile(absPath, specRoot) {
                 if (nextMatch) {
                     currentSuite = nextMatch[2].trim();
                     suiteLineIdx = i + 1;
+                } else if (lines[i + 1].trim() === '[' && i + 2 < lines.length) {
+                    const arrTitleMatch = lines[i + 2].match(stringLineRe);
+                    if (arrTitleMatch) {
+                        currentSuite = arrTitleMatch[2].trim();
+                        suiteLineIdx = i + 2;
+                    }
                 }
             }
             const suiteTagBlock = lines

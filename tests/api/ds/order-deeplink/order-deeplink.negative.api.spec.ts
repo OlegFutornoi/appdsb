@@ -15,7 +15,15 @@ import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 test.describe(
     'DS Order Deeplink API (Negative, Read-Only Query BVA) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm_api', '@regression', '@prod_safe', '@negative', '@boundary', '@orders'],
+        tag: [
+            '@ds_crm_api', // product
+            '@prod', // env
+            '@prod_safe', // safety
+            '@regression', // level
+            '@negative', // type
+            '@boundary', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[API-DEEPLINK-008] Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type', async () => {
@@ -39,7 +47,14 @@ test.describe(
 test.describe(
     'DS Order Deeplink API (Negative, Mutating Security, Fuzz & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm_api', '@regression', '@mutating', '@negative', '@security', '@orders'],
+        tag: [
+            '@ds_crm_api', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@negative', // type
+            '@security', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[API-DEEPLINK-005] Client-injected deeplink via POST/PATCH /v1/orders/external/ (HR & Agent) is ignored or rejected and never persisted', async () => {

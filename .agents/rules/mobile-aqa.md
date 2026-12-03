@@ -25,8 +25,10 @@ All tests live under a single unified root **`tests/`**:
 - **Mandatory Test Case IDs, Strict Tag Taxonomy & Registry**: Every `it(...)` / `test(...)` title MUST start with a unique ID `[PREFIX-FEATURE-NNN]` (e.g. `[DS-AUTH-001]`, `[DSB-SMOKE-001]`, `[API-AUTH-001]`, `[CRM-ORDER-001]`, `[HR-SHIFT-001]`) and carry valid tags from the 3 mandatory axes (enforced by `npm run registry:check` in Husky):
   - **Product / Layer (required):** `@ds`, `@dsb`, `@ds_crm`, `@ds_hr`, `@dsb_crm`, `@dsb_hr`, `@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api`
   - **Suite Level (required):** `@smoke`, `@regression`
-  - **Env Safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes; auto-blocked on `TEST_ENV=prod`)
+  - **Env Safety (required):** `@prod_safe` (read-only / safe on prod) or `@mutating` (creates/modifies/deletes data or fuzzes)
+  - **Env Eligibility (optional):** `@prod` (explicitly approved for `--env=prod`; tests without `@prod` NEVER run on PROD, and `--env=prod` auto-enables company-scoped hard-delete cleanup)
   - **Type & Feature (optional):** `@positive`, `@negative`, `@boundary`, `@security`, `@auth`, `@registration`, `@orders`, `@profile`, `@launch`
+  - **Canonical Tag Order & Multiline Format:** Always list suite tags one per line with axis comments in strict priority order: **Product/Layer → Env (`@prod`) → Safety (`@prod_safe`/`@mutating`) → Level (`@smoke`/`@regression`) → Type (`@positive`/`@negative`/`@boundary`/`@security`) → Feature (`@auth`/`@orders`/…)**.
   - After adding/editing specs, run `npm run registry:sync` to keep `docs/test-registry.md` and `docs/test-registry.json` synced.
 - **Mandatory Issue Traceability (Plans & Tests):** Whenever work originates from a Redmine issue (or ticket URL), ALWAYS include the full issue URL (and linked BE/FE issue URLs if paired) in:
   1. The plan header in `plans/active/*.md` (`> **Source of Truth:** Redmine [#<id>](https://redmine.eco-n-tech.co.uk/issues/<id>)`).

@@ -134,6 +134,7 @@ Suite / Type / Safety Tags:
   Level:   @smoke, @regression
   Type:    @positive, @negative, @boundary, @security
   Safety:  @prod_safe, @mutating
+  Env:     @prod (required for --env=prod; tests without @prod never run on PROD)
 
 Examples:
   npm run run:tests -- --env=dev --tag=@ds_crm_api,@smoke
@@ -172,21 +173,19 @@ if (fs.existsSync(envFilePath)) {
     process.exit(1);
 }
 
-// PROD Safety Guard: block @mutating tests on prod unless explicitly opted in
+// PROD Safety Guard: on PROD, ONLY tests explicitly tagged @prod may run, and cleanup is enabled automatically
 const tags = opts.tags.map((t) => (t.startsWith('@') ? t : `@${t}`));
 const excludes = opts.excludes.map((t) => (t.startsWith('@') ? t : `@${t}`));
 
-if (envName === 'prod' && !opts.allowProdMutations) {
-    if (tags.includes('@mutating')) {
-        console.error('[run:tests] BLOCKED: Refusing to run @mutating tests on PROD without --allow-prod-mutations.');
+if (envName === 'prod') {
+    if (excludes.includes('@prod')) {
+        console.error('[run:tests] BLOCKED: Cannot exclude @prod when running against PROD.');
         process.exit(1);
     }
-    if (!excludes.includes('@mutating')) {
-        excludes.push('@mutating');
+    if (!tags.includes('@prod')) {
+        tags.push('@prod');
     }
-    if (!tags.includes('@prod_safe')) {
-        tags.push('@prod_safe');
-    }
+    opts.cleanup = true;
 }
 
 if (opts.repeatEach !== null) {
@@ -209,6 +208,7 @@ const childEnv = {
     TEST_ENV: envName,
     ...(opts.cleanup ? { CLEANUP_AFTER_TEST: 'true' } : {}),
     ...(opts.allowProdMutations ? { ALLOW_PROD_MUTATIONS: 'true' } : {}),
+    ...(envName === 'prod' && opts.cleanup ? { ALLOW_PROD_HARD_DELETE: 'true' } : {}),
 };
 
 console.log(

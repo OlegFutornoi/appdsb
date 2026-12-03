@@ -12,7 +12,15 @@ import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 test.describe(
     'DS Order Deeplink API (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm_api', '@smoke', '@regression', '@prod_safe', '@positive', '@orders'],
+        tag: [
+            '@ds_crm_api', // product
+            '@prod', // env
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[API-DEEPLINK-001] GET /v1/orders/order/?status=active returns valid OneLink deeplinks matching order ID and category', async () => {
@@ -73,7 +81,13 @@ test.describe(
 test.describe(
     'DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm_api', '@regression', '@mutating', '@positive', '@orders'],
+        tag: [
+            '@ds_crm_api', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
     },
     () => {
         test('[API-DEEPLINK-003] Full E2E lifecycle: new & activated order has empty deeplink before Netpeak export, then generates valid OneLink matching CSV', async () => {

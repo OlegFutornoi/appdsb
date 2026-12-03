@@ -5,6 +5,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
+import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { maskSensitive, sanitizeUrlForLog } from '@shared/api/httpClient.js';
 import {
     analyticsRejectedItemSchema,
@@ -33,6 +34,11 @@ import { contractorShiftDetailSchema } from '@shared/api/common/schemas/shift.sc
 import { formatUahRegex } from '@shared/helpers/pdfReader.js';
 
 const REPO_ROOT = process.cwd();
+
+function restoreEnvVar(key: string, previous: string | undefined): void {
+    if (previous === undefined) delete process.env[key];
+    else process.env[key] = previous;
+}
 
 test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smoke @positive @prod_safe', () => {
     test('[API-INFRA-004] All critical Zod response schemas reject empty object {} and malformed numeric/currency values', () => {
@@ -82,9 +88,9 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
     test('[API-INFRA-006] CLI safety guards fail fast on prod mutations, missing --env, and unknown typo flags', () => {
         const cases: Array<{ label: string; cmd: string; args: string[] }> = [
             {
-                label: 'run-tests blocks @mutating on prod',
+                label: 'run-tests blocks excluding @prod on prod',
                 cmd: 'node',
-                args: ['scripts/run-tests.mjs', 'api', '--env=prod', '--tag=@mutating'],
+                args: ['scripts/run-tests.mjs', 'api', '--env=prod', '--exclude=@prod'],
             },
             {
                 label: 'run-tests rejects unknown CLI flag',
@@ -200,6 +206,38 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             }
         } finally {
             fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+
+    test('[API-INFRA-014] DjangoAdminApi fails closed on prod without ALLOW_PROD_HARD_DELETE or client ownership match', async () => {
+        const prevEnv = process.env.TEST_ENV;
+        const prevAllow = process.env.ALLOW_PROD_HARD_DELETE;
+        try {
+            process.env.TEST_ENV = 'prod';
+            delete process.env.ALLOW_PROD_HARD_DELETE;
+
+            expect(DjangoAdminApi.isConfigured('ds')).toBe(false);
+            expect(() => new DjangoAdminApi({ product: 'ds' })).toThrow(/ALLOW_PROD_HARD_DELETE/);
+
+            const guarded = new DjangoAdminApi({
+                product: 'ds',
+                baseUrl: 'https://api.example.invalid/admin',
+                username: 'qa',
+                password: 'secret',
+                allowProdHardDelete: true,
+            });
+            await expect(guarded.hardDeleteOrder('00000000-0000-0000-0000-000000000001')).rejects.toThrow(
+                /client ownership check failed/
+            );
+            await expect(
+                guarded.hardDeleteOrder('00000000-0000-0000-0000-000000000001', true, {
+                    expectedClientId: 'company-qa',
+                    actualClientId: 'company-real-client',
+                })
+            ).rejects.toThrow(/client ownership check failed/);
+        } finally {
+            restoreEnvVar('TEST_ENV', prevEnv);
+            restoreEnvVar('ALLOW_PROD_HARD_DELETE', prevAllow);
         }
     });
 });

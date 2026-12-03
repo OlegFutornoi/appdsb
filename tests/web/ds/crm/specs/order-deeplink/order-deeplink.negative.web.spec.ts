@@ -8,7 +8,17 @@ import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 test.describe(
     'DS CRM Order Deeplink Web UI (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23513',
     {
-        tag: ['@ds_crm', '@regression', '@prod_safe', '@negative', '@boundary', '@security', '@auth', '@orders'],
+        tag: [
+            '@ds_crm', // product
+            '@prod', // env
+            '@prod_safe', // safety
+            '@regression', // level
+            '@negative', // type
+            '@boundary', // type
+            '@security', // type
+            '@auth', // feature
+            '@orders', // feature
+        ],
     },
     () => {
         test('[CRM-DEEPLINK-006] Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow', async ({

@@ -26,13 +26,16 @@ function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'ar
 async function main(): Promise<void> {
     const opts = parseArgs(process.argv.slice(2));
     const targetEnv = (opts.env ?? '').toLowerCase();
-    if (!targetEnv || !['dev', 'staging'].includes(targetEnv)) {
+    if (!targetEnv || !['dev', 'staging', 'prod'].includes(targetEnv)) {
         console.error(
-            `[cleanup:orders] ERROR: Explicit --env=<dev|staging> is required (received: "${targetEnv}"). Production ("prod") is strictly blocked.`
+            `[cleanup:orders] ERROR: Explicit --env=<dev|staging|prod> is required (received: "${targetEnv}").`
         );
         process.exit(1);
     }
     process.env.TEST_ENV = targetEnv;
+    if (targetEnv === 'prod') {
+        process.env.ALLOW_PROD_HARD_DELETE = 'true';
+    }
     const env = getEnv();
     if (!env.ADMIN_API_URL) {
         throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
@@ -59,6 +62,7 @@ async function main(): Promise<void> {
     const ordersApi = new OrdersApi(env.ADMIN_API_URL);
     const dsDjango = DjangoAdminApi.isConfigured('ds') ? new DjangoAdminApi({ product: 'ds' }) : null;
     const dsbDjango = DjangoAdminApi.isConfigured('dsb') ? new DjangoAdminApi({ product: 'dsb' }) : null;
+    const expectedProdCompanyId = targetEnv === 'prod' ? (await ordersApi.getHrProfile()).company.id : undefined;
     const cleanedIds: string[] = [];
 
     for (const o of targetOrders) {
@@ -66,7 +70,13 @@ async function main(): Promise<void> {
         const django = isDsb ? dsbDjango : dsDjango;
         try {
             if (django) {
-                const outcome = await django.hardDeleteOrder(o.orderId);
+                let ownership: { expectedClientId?: string; actualClientId?: string } | undefined;
+                if (targetEnv === 'prod') {
+                    const detail = await ordersApi.getCrmOrderDetail(o.orderId);
+                    const actualClientId = typeof detail.client === 'string' ? detail.client : detail.client?.id;
+                    ownership = { expectedClientId: expectedProdCompanyId, actualClientId };
+                }
+                const outcome = await django.hardDeleteOrder(o.orderId, true, ownership);
                 cleanedIds.push(o.orderId);
                 console.log(
                     `  [OK ${isDsb ? 'DSB' : 'DS'}] ${o.orderId} -> ${outcome === 'hard_deleted' ? 'hard_deleted (Django Admin)' : 'pruned 404'}`

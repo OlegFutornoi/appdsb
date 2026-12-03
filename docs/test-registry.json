@@ -1,10 +1,10 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 139,
+        "totalTests": 152,
         "byDomain": {
-            "DS API": 56,
-            "Infra": 13,
+            "DS API": 68,
+            "Infra": 14,
             "DS CRM Web": 8,
             "DS": 8,
             "DSB API": 27,
@@ -13,18 +13,19 @@
             "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 56,
-            "@smoke": 45,
-            "@regression": 124,
-            "@positive": 85,
-            "@mutating": 87,
-            "@orders": 63,
-            "@negative": 54,
-            "@boundary": 33,
-            "@security": 34,
+            "@ds_api": 66,
+            "@smoke": 46,
+            "@regression": 137,
+            "@positive": 93,
+            "@mutating": 94,
+            "@orders": 75,
+            "@negative": 59,
+            "@boundary": 37,
+            "@security": 35,
             "@auth": 20,
-            "@ds_crm_api": 25,
-            "@prod_safe": 52,
+            "@ds_crm_api": 28,
+            "@prod": 45,
+            "@prod_safe": 58,
             "@registration": 13,
             "@ds_crm": 8,
             "@ds": 21,
@@ -385,15 +386,16 @@
             "title": "CRM Agent can authenticate and fetch orders matching Zod contract",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
                 "@positive",
-                "@prod_safe",
                 "@auth"
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.positive.api.spec.ts",
-            "line": 17
+            "line": 30
         },
         {
             "id": "API-AUTH-002",
@@ -404,15 +406,16 @@
             "title": "Rejects invalid CRM credentials with 400/401",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@regression",
                 "@negative",
-                "@prod_safe",
                 "@auth",
                 "@smoke"
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
-            "line": 15
+            "line": 27
         },
         {
             "id": "API-AUTH-003",
@@ -423,15 +426,113 @@
             "title": "Rejects empty and malformed login payloads",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@regression",
                 "@negative",
-                "@prod_safe",
                 "@auth",
                 "@boundary"
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
-            "line": 27
+            "line": 39
+        },
+        {
+            "id": "API-CRMLOGIC-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-logic-v22",
+            "suite": "DS CRM Logic V22 — Migration Check (Positive, Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Status migration check: cancelled orders query succeeds and legacy deactivated status returns 0 orders",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts",
+            "line": 23
+        },
+        {
+            "id": "API-CRMLOGIC-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-logic-v22",
+            "suite": "DS CRM Logic V22 — Cancel, 50% Tolerance & 2h Late Start (Positive, Mutating) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Order cancellation transitions to cancelled (empty & occupied with confirm:true) and double-cancel does not 500",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "API-CRMLOGIC-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-logic-v22",
+            "suite": "DS CRM Logic V22 — Cancel, 50% Tolerance & 2h Late Start (Positive, Mutating) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "HR approves reported 4h shift within new 50% adjustment tolerance (05:00:00 and 06:00:00)",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts",
+            "line": 115
+        },
+        {
+            "id": "API-CRMLOGIC-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-logic-v22",
+            "suite": "DS CRM Logic V22 — Cancel, 50% Tolerance & 2h Late Start (Positive, Mutating) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Contractor can start assigned shift up to 2 hours late (65 min and 115 min after planned start)",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts",
+            "line": 167
+        },
+        {
+            "id": "API-CRMLOGIC-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-logic-v22",
+            "suite": "DS CRM Logic V22 — 50% Tolerance Violation & Occupied Shift Removal (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Rejects >50% time adjustment (07:00:00 on 4h shift) with 400 citing 50% (not 20%) and allows removing an occupied shift",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.negative.api.spec.ts",
+            "line": 28
         },
         {
             "id": "API-DEEPLINK-001",
@@ -442,15 +543,16 @@
             "title": "GET /v1/orders/order/?status=active returns valid OneLink deeplinks matching order ID and category",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
-            "line": 18
+            "line": 26
         },
         {
             "id": "API-DEEPLINK-002",
@@ -461,15 +563,16 @@
             "title": "GET /v1/orders/order/{id}/ matches list deeplink 1:1 for both exported and unexported orders",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
-            "line": 37
+            "line": 45
         },
         {
             "id": "API-DEEPLINK-003",
@@ -480,14 +583,14 @@
             "title": "Full E2E lifecycle: new & activated order has empty deeplink before Netpeak export, then generates valid OneLink matching CSV",
             "tags": [
                 "@ds_crm_api",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
-            "line": 79
+            "line": 93
         },
         {
             "id": "API-DEEPLINK-004",
@@ -498,15 +601,16 @@
             "title": "Non-active orders always return string deeplink (never null or undefined)",
             "tags": [
                 "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts",
-            "line": 60
+            "line": 68
         },
         {
             "id": "API-DEEPLINK-005",
@@ -517,15 +621,15 @@
             "title": "Client-injected deeplink via POST/PATCH /v1/orders/external/ (HR & Agent) is ignored or rejected and never persisted",
             "tags": [
                 "@ds_crm_api",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@negative",
                 "@security",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 45
+            "line": 60
         },
         {
             "id": "API-DEEPLINK-006",
@@ -536,15 +640,15 @@
             "title": "Unauthenticated list, invalid Bearer token, and Contractor JWT enforce auth & RBAC boundaries",
             "tags": [
                 "@ds_crm_api",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@negative",
                 "@security",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 97
+            "line": 112
         },
         {
             "id": "API-DEEPLINK-007",
@@ -555,15 +659,15 @@
             "title": "Path {id} BVA & SQLi/path-traversal payloads return clean 400/404 without 500 or stack trace leaks",
             "tags": [
                 "@ds_crm_api",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@negative",
                 "@security",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 149
+            "line": 164
         },
         {
             "id": "API-DEEPLINK-008",
@@ -574,15 +678,55 @@
             "title": "Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type",
             "tags": [
                 "@ds_crm_api",
-                "@regression",
+                "@prod",
                 "@prod_safe",
+                "@regression",
                 "@negative",
                 "@boundary",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
-            "line": 21
+            "line": 29
+        },
+        {
+            "id": "API-FEED-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-ranking",
+            "suite": "DS Open Feed Ranking & Jooble Display (Positive) — https://redmine.eco-n-tech.co.uk/issues/23514 https://redmine.eco-n-tech.co.uk/issues/23440 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Jooble / ДоСправи orders in PROD open feed display real company name and valid HTTPS logo or fallback",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts",
+            "line": 86
+        },
+        {
+            "id": "API-FEED-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-ranking",
+            "suite": "DS Open Feed Ranking & Jooble Display (Negative & BVA) — https://redmine.eco-n-tech.co.uk/issues/23514 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Open feed query BVA returns clean 200/400 without 500 or server info leaks",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts",
+            "line": 31
         },
         {
             "id": "API-INFRA-001",
@@ -650,7 +794,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 38
+            "line": 44
         },
         {
             "id": "API-INFRA-005",
@@ -667,7 +811,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 70
+            "line": 76
         },
         {
             "id": "API-INFRA-006",
@@ -684,7 +828,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 82
+            "line": 88
         },
         {
             "id": "API-INFRA-007",
@@ -701,7 +845,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 122
+            "line": 128
         },
         {
             "id": "API-INFRA-008",
@@ -804,6 +948,63 @@
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
             "line": 272
+        },
+        {
+            "id": "API-INFRA-014",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Bad",
+            "title": "DjangoAdminApi fails closed on prod without ALLOW_PROD_HARD_DELETE or client ownership match",
+            "tags": [
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/guardrails.positive.api.spec.ts",
+            "line": 212
+        },
+        {
+            "id": "API-ORDERSEARCH-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Non-matching search returns empty list and Sales role can search when configured",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 87
+        },
+        {
+            "id": "API-ORDERSEARCH-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Search BVA returns clean 200/400 without leaks and Contractor JWT is denied",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
+            "line": 31
         },
         {
             "id": "API-REG-001",
@@ -1092,14 +1293,15 @@
             "title": "should complete full HR -> CRM -> Contractor -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
-            "line": 28
+            "line": 40
         },
         {
             "id": "API-SHIFT-002",
@@ -1110,15 +1312,16 @@
             "title": "should block contractor apply on unmoderated order, duplicate apply, out-of-order FSM transitions, and unauthorized RBAC calls",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
-            "line": 26
+            "line": 39
         },
         {
             "id": "API-SHIFT-003",
@@ -1129,16 +1332,17 @@
             "title": "should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category)",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 90
+            "line": 104
         },
         {
             "id": "API-SHIFT-004",
@@ -1149,16 +1353,17 @@
             "title": "should block cross-company IDOR when HR attempts to create an order for another company UUID",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 220
+            "line": 236
         },
         {
             "id": "API-SHIFT-005",
@@ -1169,15 +1374,16 @@
             "title": "should block HR self-activation, invalid order status enum, and contractor apply on paused/declined orders",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/moderation.negative.api.spec.ts",
-            "line": 14
+            "line": 27
         },
         {
             "id": "API-SHIFT-006",
@@ -1188,15 +1394,16 @@
             "title": "should handle concurrent duplicate apply race (Promise.all) without creating duplicate shifts or 500",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 15
+            "line": 28
         },
         {
             "id": "API-SHIFT-007",
@@ -1207,15 +1414,16 @@
             "title": "should block capacity overflow when HR assigns 2nd contractor to a 1-slot shift",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 101
+            "line": 114
         },
         {
             "id": "API-SHIFT-008",
@@ -1226,15 +1434,16 @@
             "title": "should reject contractor apply on a shift whose start time is in the past",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts",
-            "line": 202
+            "line": 221
         },
         {
             "id": "API-SHIFT-009",
@@ -1245,14 +1454,15 @@
             "title": "should block withdraw after HR assign and block HR refuse after shift started working",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/assignment.negative.api.spec.ts",
-            "line": 14
+            "line": 26
         },
         {
             "id": "API-SHIFT-010",
@@ -1263,15 +1473,16 @@
             "title": "should block illegal shift transit jumps (pause from assigned, double start, resume from working, double stop, double report)",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 14
+            "line": 27
         },
         {
             "id": "API-SHIFT-011",
@@ -1282,15 +1493,16 @@
             "title": "should reject invalid extra time values (negative, zero, huge, non-numeric) on add-time",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 106
+            "line": 123
         },
         {
             "id": "API-SHIFT-012",
@@ -1301,16 +1513,17 @@
             "title": "should enforce post-confirmation immutability (double agreed, agreed -> compliance, invalid rating BVA)",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 14
+            "line": 28
         },
         {
             "id": "API-SHIFT-013",
@@ -1321,16 +1534,75 @@
             "title": "should block cross-contractor BOLA/IDOR (Contractor 3 cannot read, start, or withdraw Contractor 2 shift)",
             "tags": [
                 "@ds_api",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts",
-            "line": 126
+            "line": 140
+        },
+        {
+            "id": "API-WITHDRAW-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS Shift Withdraw Before Confirmation API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23335 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Contractor withdraws unconfirmed shift (applied -> withdrawn), disappears from CRM apply-requests, and can re-apply",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts",
+            "line": 53
+        },
+        {
+            "id": "API-WITHDRAW-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS Shift Withdraw Before Confirmation API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23335 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Batch withdraw by apply_request withdraws unconfirmed shifts and skips already assigned shift",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts",
+            "line": 110
+        },
+        {
+            "id": "API-WITHDRAW-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS Shift Withdraw Before Confirmation API (Negative & BOLA) — https://redmine.eco-n-tech.co.uk/issues/23335 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Rejects empty reason_id (400), withdraw on assigned shift (400), and cross-contractor BOLA (403/404)",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts",
+            "line": 44
         },
         {
             "id": "CRM-DEEPLINK-001",
@@ -1341,15 +1613,16 @@
             "title": "Active order with deeplink renders read-only URL block matching live API with zero runtime errors",
             "tags": [
                 "@ds_crm",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 19
+            "line": 27
         },
         {
             "id": "CRM-DEEPLINK-002",
@@ -1360,15 +1633,16 @@
             "title": "Clicking Копіювати copies full untruncated deeplink to clipboard and shows Скопійовано! toast",
             "tags": [
                 "@ds_crm",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 50
+            "line": 58
         },
         {
             "id": "CRM-DEEPLINK-003",
@@ -1379,14 +1653,14 @@
             "title": "Freshly activated order without Netpeak export hides deeplink block and shows only order number",
             "tags": [
                 "@ds_crm",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 112
+            "line": 126
         },
         {
             "id": "CRM-DEEPLINK-004",
@@ -1397,14 +1671,14 @@
             "title": "Switching between orders with and without deeplink updates header cleanly with zero stale URL carry-over",
             "tags": [
                 "@ds_crm",
-                "@regression",
                 "@mutating",
+                "@regression",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 156
+            "line": 170
         },
         {
             "id": "CRM-DEEPLINK-005",
@@ -1415,15 +1689,16 @@
             "title": "Deeplink block stays non-overflowing across 1440px, 1280px, and 1024px viewports and input rejects keyboard edits",
             "tags": [
                 "@ds_crm",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
-                "@prod_safe",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts",
-            "line": 72
+            "line": 80
         },
         {
             "id": "CRM-DEEPLINK-006",
@@ -1434,8 +1709,9 @@
             "title": "Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow",
             "tags": [
                 "@ds_crm",
-                "@regression",
+                "@prod",
                 "@prod_safe",
+                "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
@@ -1444,7 +1720,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
-            "line": 14
+            "line": 24
         },
         {
             "id": "CRM-DEEPLINK-007",
@@ -1455,8 +1731,9 @@
             "title": "XSS deeplink payload never executes script and clipboard write failure causes zero uncaught page errors",
             "tags": [
                 "@ds_crm",
-                "@regression",
+                "@prod",
                 "@prod_safe",
+                "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
@@ -1465,7 +1742,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
-            "line": 69
+            "line": 79
         },
         {
             "id": "CRM-DEEPLINK-008",
@@ -1476,8 +1753,9 @@
             "title": "Unauthenticated visitor on /activeOrders is redirected to /login without exposing order deeplinks",
             "tags": [
                 "@ds_crm",
-                "@regression",
+                "@prod",
                 "@prod_safe",
+                "@regression",
                 "@negative",
                 "@boundary",
                 "@security",
@@ -1486,7 +1764,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
-            "line": 117
+            "line": 127
         },
         {
             "id": "DS-AUTH-001",
@@ -1497,15 +1775,16 @@
             "title": "should log in with phone + OTP, match backend profile, and preserve session across background/relaunch",
             "tags": [
                 "@ds",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@regression",
                 "@positive",
-                "@prod_safe",
                 "@auth"
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
-            "line": 48
+            "line": 62
         },
         {
             "id": "DS-AUTH-002",
@@ -1516,24 +1795,26 @@
             "title": "should block progression to OTP when phone number is incomplete (8 digits)",
             "tags": [
                 "@ds",
+                "@prod",
+                "@prod_safe",
                 "@regression",
                 "@negative",
                 "@boundary",
-                "@prod_safe",
                 "@auth"
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
-            "line": 37
+            "line": 48
         },
         {
             "id": "DS-INVUI-001",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
             "title": "1-shift CRM invite (tomorrow): pulsing badges, \"Запрошені\" tab, direct accept",
             "tags": [
+                "@prod",
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1549,9 +1830,10 @@
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
             "title": "4-shift CRM invite (tomorrow, same day): pulsing badges, \"Запрошені\" tab, accept opens shift list",
             "tags": [
+                "@prod",
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1567,9 +1849,10 @@
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
             "title": "Interact with CRM invite clears pulsing badges on both Tasks tab and \"Запрошені\" tab",
             "tags": [
+                "@prod",
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1627,14 +1910,15 @@
             "title": "should launch the TestFlight app and render UI hierarchy",
             "tags": [
                 "@ds",
+                "@prod",
+                "@prod_safe",
                 "@smoke",
                 "@positive",
-                "@prod_safe",
                 "@launch"
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/smoke/app-launch.spec.ts",
-            "line": 7
+            "line": 17
         },
         {
             "id": "DSB-BILLING-001",
@@ -2643,14 +2927,15 @@
             "tags": [
                 "@e2e",
                 "@ds",
+                "@prod",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "blocker",
             "file": "tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
-            "line": 61
+            "line": 72
         }
     ]
 }
