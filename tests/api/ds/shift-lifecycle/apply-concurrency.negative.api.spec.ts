@@ -37,7 +37,6 @@ test.describe(
 
             const telemetry = new E2eTelemetry('API-SHIFT-006', env.TEST_ENV);
             const client = new HttpClient(apiUrl);
-            const authApi = new ToworkAuthApi(apiUrl);
             const contractorsApi = new ContractorsApi(apiUrl);
             const ordersApi = new OrdersApi(apiUrl);
             const shiftsApi = new ShiftsApi(apiUrl);
@@ -57,7 +56,7 @@ test.describe(
             cleanup.register(`Delete Contractor 3 (${phone})`, async () => {
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
-            const { token: cToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: cToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const cHeaders = { Authorization: `Bearer ${cToken}` };
 
             const { order, shiftId } = await ordersApi.createVacancyAsHr({
@@ -121,10 +120,10 @@ test.describe(
             const apiUrl = env.ADMIN_API_URL;
             const telemetry = new E2eTelemetry('API-SHIFT-007', env.TEST_ENV);
             const client = new HttpClient(apiUrl);
-            const authApi = new ToworkAuthApi(apiUrl);
             const contractorsApi = new ContractorsApi(apiUrl);
             const ordersApi = new OrdersApi(apiUrl);
             const shiftsApi = new ShiftsApi(apiUrl);
+            const authApi = new ToworkAuthApi(apiUrl);
             const hrHeaders = await authApi.createHrAuthManager().getAuthHeader();
 
             const picked = await contractorsApi.getRandomLeafCategories(3);
@@ -230,7 +229,6 @@ test.describe(
 
             const telemetry = new E2eTelemetry('API-SHIFT-008', env.TEST_ENV);
             const client = new HttpClient(apiUrl);
-            const authApi = new ToworkAuthApi(apiUrl);
             const contractorsApi = new ContractorsApi(apiUrl);
             const ordersApi = new OrdersApi(apiUrl);
 
@@ -247,7 +245,7 @@ test.describe(
             cleanup.register(`Delete Contractor 3 (${phone})`, async () => {
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
-            const { token: cToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: cToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const cHeaders = { Authorization: `Bearer ${cToken}` };
 
             // Create shift starting right now (offset 0 min -> already in the past by the time moderation finishes)

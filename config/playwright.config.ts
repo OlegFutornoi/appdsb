@@ -2,15 +2,14 @@ import { defineConfig, devices } from '@playwright/test';
 import { getEnv } from './env.js';
 
 const env = getEnv();
-const isProdBlocked = env.TEST_ENV === 'prod' && process.env.ALLOW_PROD_MUTATIONS !== 'true';
+const isProdRun = env.TEST_ENV === 'prod';
 
 export default defineConfig({
     testDir: '../tests',
-    // Hard runner-level PROD guard: even direct `playwright test` or `npm run test:*` cannot run @mutating on prod.
-    ...(isProdBlocked
+    // Hard runner-level PROD guard: even direct `playwright test` or `npm run test:*` only runs @prod-tagged tests on PROD.
+    ...(isProdRun
         ? {
-              grep: /@prod_safe(?![a-zA-Z0-9_])/,
-              grepInvert: /@mutating(?![a-zA-Z0-9_])/,
+              grep: /@prod(?![a-zA-Z0-9_])/,
           }
         : {}),
     // Mutating API specs share fixed OTP phone slots (DS_CONTRACTOR_1_PHONE / DS_CONTRACTOR_2_PHONE),

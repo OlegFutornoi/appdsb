@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { requireDefined, type OpenOrderItem } from '@shared/api/common/schemas/order.schema.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
+import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 
 const DOSPRAVY_DEPRIORITIZED_CLIENT_ID = 'eca648bf-92d0-429c-b430-6564d45b716c';
 
@@ -19,7 +20,10 @@ function assertProdFeedDeprioritization(feed: OpenOrderItem[], isProd: boolean):
         }
     });
 
-    if (deprioritizedIndexes.length === 0 || regularIndexes.length === 0) return;
+    if (deprioritizedIndexes.length === 0) {
+        throw new Error('Expected at least 1 ДоСправи order in PROD open feed (limit=200) to verify deprioritization');
+    }
+    if (regularIndexes.length === 0) return;
 
     const firstDeprioritized = deprioritizedIndexes[0];
     const lastRegular = regularIndexes[regularIndexes.length - 1];
@@ -32,7 +36,12 @@ function assertProdFeedDeprioritization(feed: OpenOrderItem[], isProd: boolean):
 
 function assertProdJoobleCompanyDisplay(feed: OpenOrderItem[], isProd: boolean): void {
     const dospravyOrders = feed.filter((o) => o.client?.id?.toLowerCase() === DOSPRAVY_DEPRIORITIZED_CLIENT_ID);
-    if (!isProd || dospravyOrders.length === 0) return;
+    if (!isProd) return;
+    if (dospravyOrders.length === 0) {
+        throw new Error(
+            'Expected at least 1 ДоСправи/Jooble order in PROD open feed (limit=200) to verify display name'
+        );
+    }
 
     const withRealName = dospravyOrders.filter((o) => {
         const displayName = (o.order_display_company_name || o.client?.name || '').trim();
@@ -70,31 +79,43 @@ test.describe(
             { tag: ['@smoke'] },
             async () => {
                 const env = getEnv();
-                const authApi = new ToworkAuthApi();
+                const cleanup = new CleanupRegistry();
+                const contractorsApi = new ContractorsApi();
                 const shiftsApi = new ShiftsApi();
-                const { token } = await authApi.loginContractorWithOtp(
-                    requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP')
-                );
+                try {
+                    const { token } = await contractorsApi.ensureContractorSession(
+                        requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
+                        requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
+                        cleanup
+                    );
 
-                const feed = await shiftsApi.listOpenFeed(token, { limit: 200 });
-                expect(feed.length, 'Open feed must return at least 1 active order').toBeGreaterThan(0);
-                assertProdFeedDeprioritization(feed, env.TEST_ENV === 'prod');
+                    const feed = await shiftsApi.listOpenFeed(token, { limit: 200 });
+                    expect(feed.length, 'Open feed must return at least 1 active order').toBeGreaterThan(0);
+                    assertProdFeedDeprioritization(feed, env.TEST_ENV === 'prod');
+                } finally {
+                    await cleanup.runAll();
+                }
             }
         );
 
         test('[API-FEED-002] Jooble / ДоСправи orders in PROD open feed display real company name and valid HTTPS logo or fallback', async () => {
             const env = getEnv();
-            const authApi = new ToworkAuthApi();
+            const cleanup = new CleanupRegistry();
+            const contractorsApi = new ContractorsApi();
             const shiftsApi = new ShiftsApi();
-            const { token } = await authApi.loginContractorWithOtp(
-                requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-                requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP')
-            );
+            try {
+                const { token } = await contractorsApi.ensureContractorSession(
+                    requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
+                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
+                    cleanup
+                );
 
-            const feed = await shiftsApi.listOpenFeed(token, { limit: 200 });
-            expect(feed.length, 'Open feed must return at least 1 order').toBeGreaterThan(0);
-            assertProdJoobleCompanyDisplay(feed, env.TEST_ENV === 'prod');
+                const feed = await shiftsApi.listOpenFeed(token, { limit: 200 });
+                expect(feed.length, 'Open feed must return at least 1 order').toBeGreaterThan(0);
+                assertProdJoobleCompanyDisplay(feed, env.TEST_ENV === 'prod');
+            } finally {
+                await cleanup.runAll();
+            }
         });
     }
 );

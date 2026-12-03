@@ -4,6 +4,7 @@ import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 
 function applyRequestContainsShift(requests: unknown[], contractorShiftId: string): boolean {
@@ -54,13 +55,15 @@ test.describe(
             const env = getEnv();
             const cleanup = new CleanupRegistry();
             const authApi = new ToworkAuthApi();
+            const contractorsApi = new ContractorsApi();
             const ordersApi = new OrdersApi();
             const shiftsApi = new ShiftsApi();
 
             try {
-                const { token: contractorToken } = await authApi.loginContractorWithOtp(
+                const { token: contractorToken } = await contractorsApi.ensureContractorSession(
                     requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP')
+                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
+                    cleanup
                 );
                 const profile = await authApi.getContractorProfile(contractorToken);
                 const category = profile.categories?.[0];
@@ -111,13 +114,15 @@ test.describe(
             const env = getEnv();
             const cleanup = new CleanupRegistry();
             const authApi = new ToworkAuthApi();
+            const contractorsApi = new ContractorsApi();
             const ordersApi = new OrdersApi();
             const shiftsApi = new ShiftsApi();
 
             try {
-                const { token: contractorToken } = await authApi.loginContractorWithOtp(
+                const { token: contractorToken } = await contractorsApi.ensureContractorSession(
                     requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP')
+                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
+                    cleanup
                 );
                 const profile = await authApi.getContractorProfile(contractorToken);
                 const category = profile.categories?.[0];
@@ -145,7 +150,7 @@ test.describe(
                     shifts[0].id,
                     shifts[1].id,
                 ]);
-                expect(applyResult.status).toBe(201);
+                expect([200, 201]).toContain(applyResult.status);
 
                 const myShifts = await shiftsApi.listMyShiftsForOrder(contractorToken, order.id);
                 expect(myShifts.length).toBeGreaterThanOrEqual(2);

@@ -83,7 +83,7 @@ test.describe(
             });
 
             const contractorAuth = await telemetry.measure('0.contractor_otp_login', () =>
-                authApi.loginContractorWithOtp(phone, otp)
+                new ContractorsApi().ensureContractorSession(phone, otp, cleanup)
             );
             const contractorToken = contractorAuth.token;
             const profileBefore = await authApi.getContractorProfile(contractorToken);

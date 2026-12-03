@@ -54,7 +54,7 @@ test.describe(
             cleanup.register(`Delete Contractor 3 (${phone})`, async () => {
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
-            const { token: cToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: cToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const cHeaders = { Authorization: `Bearer ${cToken}` };
 
             const { order, shiftId } = await ordersApi.createVacancyAsHr({

@@ -1,6 +1,5 @@
 import { expect, test } from '@shared/fixtures/apiTest.js';
 import { requireShiftApiEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
@@ -36,7 +35,6 @@ test.describe(
 
             const telemetry = new E2eTelemetry('API-SHIFT-010', env.TEST_ENV);
             const client = new HttpClient(apiUrl);
-            const authApi = new ToworkAuthApi(apiUrl);
             const contractorsApi = new ContractorsApi(apiUrl);
             const ordersApi = new OrdersApi(apiUrl);
             const shiftsApi = new ShiftsApi(apiUrl);
@@ -54,7 +52,7 @@ test.describe(
             cleanup.register(`Delete Contractor 3 (${phone})`, async () => {
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
-            const { token: cToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: cToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const cHeaders = { Authorization: `Bearer ${cToken}` };
 
             const { order, shiftId } = await ordersApi.createVacancyAsHr({
@@ -132,7 +130,6 @@ test.describe(
 
             const telemetry = new E2eTelemetry('API-SHIFT-011', env.TEST_ENV);
             const client = new HttpClient(apiUrl);
-            const authApi = new ToworkAuthApi(apiUrl);
             const contractorsApi = new ContractorsApi(apiUrl);
             const ordersApi = new OrdersApi(apiUrl);
             const shiftsApi = new ShiftsApi(apiUrl);
@@ -150,7 +147,7 @@ test.describe(
             cleanup.register(`Delete Contractor 3 (${phone})`, async () => {
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
-            const { token: cToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: cToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const cHeaders = { Authorization: `Bearer ${cToken}` };
 
             const { order, shiftId } = await ordersApi.createVacancyAsHr({

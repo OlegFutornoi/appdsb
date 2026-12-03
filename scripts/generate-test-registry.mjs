@@ -294,10 +294,57 @@ for (const domain of domainsOrder) {
     mdLines.push('');
 }
 
+const prodCases = allCases.filter((c) => c.tags.includes('@prod'));
+const prodSafeCases = prodCases.filter((c) => c.tags.includes('@prod_safe'));
+const prodMutatingCases = prodCases.filter((c) => c.tags.includes('@mutating'));
+
+const prodMdLines = [
+    '# APPDS — PROD Test Registry (`@prod`)',
+    '',
+    '> Auto-generated from `tests/{mobile,web,api,e2e}` (all tests tagged `@prod`). Do not edit manually — run `npm run registry:sync`.',
+    '',
+    '## Summary',
+    '',
+    `- **Total \`@prod\` tests:** ${prodCases.length} / ${allCases.length}`,
+    `- **Read-only (\`@prod_safe\`):** ${prodSafeCases.length}`,
+    `- **Mutating with company-scoped hard-delete (\`@mutating\`):** ${prodMutatingCases.length}`,
+    '',
+    '### Run Commands',
+    '',
+    '| Mode | Command |',
+    '| :--- | :--- |',
+    '| All `@prod` API regression (auto hard-delete) | `npm run run:tests -- api --env=prod --tag=@prod,@regression` |',
+    '| Read-only `@prod_safe` API only (0 DB writes) | `npm run run:tests -- api --env=prod --tag=@prod,@prod_safe` |',
+    '| Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |',
+    '| CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |',
+    '',
+];
+
+for (const [sectionTitle, group] of [
+    [`Read-Only (\`@prod_safe\`) — ${prodSafeCases.length}`, prodSafeCases],
+    [`Mutating with Hard-Delete (\`@mutating\`) — ${prodMutatingCases.length}`, prodMutatingCases],
+]) {
+    if (group.length === 0) continue;
+    prodMdLines.push(
+        `## ${sectionTitle}`,
+        '',
+        '| ID | Domain | Feature | What It Tests | Tags | Spec |',
+        '| --- | --- | --- | --- | --- | --- |'
+    );
+    for (const tc of group) {
+        const tagStr = tc.tags.map((t) => `\`${t}\``).join(' ');
+        const specLink = `[\`${tc.file}:${tc.line}\`](../${tc.file}#L${tc.line})`;
+        prodMdLines.push(`| \`${tc.id}\` | ${tc.domain} | \`${tc.feature}\` | ${tc.title} | ${tagStr} | ${specLink} |`);
+    }
+    prodMdLines.push('');
+}
+
 const jsonPath = path.join(root, 'docs', 'test-registry.json');
 const mdPath = path.join(root, 'docs', 'test-registry.md');
+const prodMdPath = path.join(root, 'docs', 'prod-test-registry.md');
 const nextJson = `${JSON.stringify(registryJson, null, 4)}\n`;
 const nextMd = `${mdLines.join('\n')}\n`;
+const nextProdMd = `${prodMdLines.join('\n')}\n`;
 
 if (allViolations.length > 0) {
     console.error('Test Registry validation failed:');
@@ -310,17 +357,23 @@ if (allViolations.length > 0) {
 if (checkMode) {
     const curJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, 'utf8') : '';
     const curMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : '';
-    if (curJson !== nextJson || curMd !== nextMd) {
+    const curProdMd = fs.existsSync(prodMdPath) ? fs.readFileSync(prodMdPath, 'utf8') : '';
+    if (curJson !== nextJson || curMd !== nextMd || curProdMd !== nextProdMd) {
         console.error(
-            'Test Registry is out of date. Run `npm run registry:sync` to update docs/test-registry.{json,md}.'
+            'Test Registry is out of date. Run `npm run registry:sync` to update docs/test-registry.{json,md} and docs/prod-test-registry.md.'
         );
         process.exit(1);
     }
-    console.log(`[registry:check] OK — ${allCases.length} tests verified, zero violations.`);
+    console.log(
+        `[registry:check] OK — ${allCases.length} tests (${prodCases.length} @prod) verified, zero violations.`
+    );
     process.exit(0);
 }
 
 fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
 fs.writeFileSync(jsonPath, nextJson, 'utf8');
 fs.writeFileSync(mdPath, nextMd, 'utf8');
-console.log(`[registry:sync] Generated docs/test-registry.json and docs/test-registry.md (${allCases.length} tests).`);
+fs.writeFileSync(prodMdPath, nextProdMd, 'utf8');
+console.log(
+    `[registry:sync] Generated docs/test-registry.json, docs/test-registry.md (${allCases.length} tests), and docs/prod-test-registry.md (${prodCases.length} @prod tests).`
+);

@@ -8,6 +8,7 @@ dumps
 .husky
 .agents
 docs/test-registry.md
+docs/prod-test-registry.md
 docs/test-registry.json
 wiki
 package-lock.json

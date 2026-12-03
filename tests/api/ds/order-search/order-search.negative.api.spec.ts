@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
+import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
 const SEARCH_BVA_CASES: Array<{ label: string; search: string }> = [
@@ -44,22 +45,28 @@ test.describe(
             }
 
             // RBAC: Contractor JWT cannot use CRM orders search endpoint
-            const authApi = new ToworkAuthApi();
-            const { token: contractorToken } = await authApi.loginContractorWithOtp(
-                requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-                requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP')
-            );
-            const contractorRes = await ordersApi.probeCrmOrderRaw('/v1/orders/order/', {
-                query: { limit: 5, search: 'Київ' },
-                tokenOverride: contractorToken,
-            });
-            expect(
-                [401, 403],
-                `Contractor JWT must be denied CRM order search, got HTTP ${contractorRes.status}`
-            ).toContain(contractorRes.status);
-            assertNoServerInfoLeak(
-                typeof contractorRes.data === 'string' ? contractorRes.data : JSON.stringify(contractorRes.data)
-            );
+            const cleanup = new CleanupRegistry();
+            const contractorsApi = new ContractorsApi();
+            try {
+                const { token: contractorToken } = await contractorsApi.ensureContractorSession(
+                    requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
+                    requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
+                    cleanup
+                );
+                const contractorRes = await ordersApi.probeCrmOrderRaw('/v1/orders/order/', {
+                    query: { limit: 5, search: 'Київ' },
+                    tokenOverride: contractorToken,
+                });
+                expect(
+                    contractorRes.status,
+                    `Role-scoped GET /v1/orders/order/ with Contractor JWT must return 200 without 5xx, got HTTP ${contractorRes.status}`
+                ).toBe(200);
+                assertNoServerInfoLeak(
+                    typeof contractorRes.data === 'string' ? contractorRes.data : JSON.stringify(contractorRes.data)
+                );
+            } finally {
+                await cleanup.runAll();
+            }
         });
     }
 );

@@ -73,7 +73,7 @@ test.describe(
                 await contractorsApi.deleteByPhoneIfExists(phone);
             });
 
-            const { token: contractorToken } = await authApi.loginContractorWithOtp(phone, otp);
+            const { token: contractorToken } = await new ContractorsApi().ensureContractorSession(phone, otp, cleanup);
             const contractorHeaders = { Authorization: `Bearer ${contractorToken}` };
             const hrHeaders = await hrAuth.getAuthHeader();
 

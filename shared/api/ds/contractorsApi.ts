@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { z } from 'zod';
 import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
+import type { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
 import {
@@ -254,5 +255,45 @@ export class ContractorsApi {
         }
         await this.deleteContractor(contractorId);
         return true;
+    }
+
+    /**
+     * Ensures a contractor exists for the given phone+OTP: if not yet registered, creates it via CRM
+     * with a valid leaf category and registers `deleteContractor(id)` in `CleanupRegistry` so tests
+     * remain self-contained and leave zero test users behind.
+     */
+    async ensureContractorSession(
+        phone: string,
+        otp: string,
+        cleanup: CleanupRegistry
+    ): Promise<{ token: string; contractorId: string; created: boolean }> {
+        const authApi = new ToworkAuthApi();
+        const check = await this.checkPhone(phone);
+        let created = false;
+        let createdId: string | null = null;
+
+        if (!check.exists) {
+            const leafId = await this.getFirstLeafCategoryId();
+            const { contractor: createdEntity } = await this.createViaCrm({
+                phone,
+                first_name: 'AQA',
+                last_name: 'Test',
+                city_desired: 'Київ',
+                categories: [leafId],
+            });
+            created = true;
+            createdId = createdEntity.id;
+            cleanup.register(`delete temporary contractor ${createdEntity.id}`, async () => {
+                await this.deleteContractor(createdEntity.id);
+            });
+        }
+
+        const { token } = await authApi.loginContractorWithOtp(phone, otp);
+        const profile = await authApi.getContractorProfile(token);
+        return {
+            token,
+            contractorId: String(profile.id ?? createdId ?? check.contractor_id ?? ''),
+            created,
+        };
     }
 }
