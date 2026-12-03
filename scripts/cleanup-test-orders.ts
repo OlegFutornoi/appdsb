@@ -1,6 +1,7 @@
 import { getEnv } from '@config/env.js';
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { buildDsbAuthOverrides, findProtectedNdOrderIds, hasNoDeleteMarker } from '@shared/helpers/ndProtection.js';
 import { loadTrackedOrders, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
 function parseArgs(argv: string[]): { env?: string; dryRun: boolean; status: 'archived' | 'deleted' } {
@@ -60,12 +61,54 @@ async function main(): Promise<void> {
     }
 
     const ordersApi = new OrdersApi(env.ADMIN_API_URL);
+    const dsbAuth = buildDsbAuthOverrides();
+    const dsbOrdersApi = env.DSB_ADMIN_API_URL ? new OrdersApi(env.DSB_ADMIN_API_URL, undefined, dsbAuth) : ordersApi;
+    const candidateNames = new Map(targetOrders.map((o) => [o.orderId, `${o.testId} ${o.name}`]));
+    const dsTargetIds = targetOrders.filter((o) => !/^DSB-/i.test(o.testId)).map((o) => o.orderId);
+    const dsbTargetIds = targetOrders.filter((o) => /^DSB-/i.test(o.testId)).map((o) => o.orderId);
+
+    const [dsNd, dsbNd] = await Promise.all([
+        dsTargetIds.length > 0
+            ? findProtectedNdOrderIds({
+                  apiUrl: env.ADMIN_API_URL,
+                  ordersApi,
+                  candidateOrderIds: dsTargetIds,
+                  candidateNames,
+              })
+            : Promise.resolve({ protectedIds: new Set<string>() }),
+        dsbTargetIds.length > 0
+            ? findProtectedNdOrderIds({
+                  apiUrl: env.DSB_ADMIN_API_URL ?? env.ADMIN_API_URL,
+                  ordersApi: dsbOrdersApi,
+                  candidateOrderIds: dsbTargetIds,
+                  candidateNames,
+                  authOverrides: dsbAuth,
+              })
+            : Promise.resolve({ protectedIds: new Set<string>() }),
+    ]);
+
+    const protectedNdIds = new Set([...dsNd.protectedIds, ...dsbNd.protectedIds]);
+    const filteredOrders = targetOrders.filter((o) => {
+        if (hasNoDeleteMarker(o.name) || hasNoDeleteMarker(o.testId) || protectedNdIds.has(o.orderId)) {
+            console.log(
+                `  [PROTECTED ND] Skipping order ${o.orderId} (${o.testId} | ${o.name}) — linked to DSB_CONTRACTOR_ND_PHONE or [ND] marker.`
+            );
+            return false;
+        }
+        return true;
+    });
+
+    if (filteredOrders.length === 0) {
+        console.log(`[cleanup:orders] All ${targetOrders.length} tracked order(s) are ND-protected. Nothing deleted.`);
+        return;
+    }
+
     const dsDjango = DjangoAdminApi.isConfigured('ds') ? new DjangoAdminApi({ product: 'ds' }) : null;
     const dsbDjango = DjangoAdminApi.isConfigured('dsb') ? new DjangoAdminApi({ product: 'dsb' }) : null;
     const expectedProdCompanyId = targetEnv === 'prod' ? (await ordersApi.getHrProfile()).company.id : undefined;
     const cleanedIds: string[] = [];
 
-    for (const o of targetOrders) {
+    for (const o of filteredOrders) {
         const isDsb = /^DSB-/i.test(o.testId);
         const django = isDsb ? dsbDjango : dsDjango;
         try {

@@ -4,6 +4,7 @@ import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { buildDsbAuthOverrides, findProtectedNdOrderIds } from '@shared/helpers/ndProtection.js';
 import { loadTrackedOrders, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
 
 interface CleanupCliOptions {
@@ -146,8 +147,14 @@ async function main(): Promise<void> {
 
     const normalizePhone = (phone: string): string => phone.replace(/\D/g, '');
     const reservedPhoneDigits = env.DS_CONTRACTOR_PHONE ? normalizePhone(env.DS_CONTRACTOR_PHONE) : '';
-    const isReservedPhone = (phone: string): boolean =>
-        Boolean(reservedPhoneDigits && normalizePhone(phone) === reservedPhoneDigits);
+    const ndPhoneDigits = env.DSB_CONTRACTOR_ND_PHONE ? normalizePhone(env.DSB_CONTRACTOR_ND_PHONE) : '';
+    const isReservedPhone = (phone: string): boolean => {
+        const normalized = normalizePhone(phone);
+        return Boolean(
+            (reservedPhoneDigits && normalized === reservedPhoneDigits) ||
+            (ndPhoneDigits && normalized === ndPhoneDigits)
+        );
+    };
 
     // 1. Resolve target contractor phones (slot 2, slot 3, and any explicit --phone)
     const targets: Array<{ label: string; phone: string; otp?: string }> = [];
@@ -277,8 +284,47 @@ async function main(): Promise<void> {
             }
         }
     }
-    const allOrderIds = [...orderIdSet];
-    const allDsbOrderIds = [...dsbOrderIdSet];
+    const rawDsOrderIds = [...orderIdSet];
+    const rawDsbOrderIds = [...dsbOrderIdSet];
+
+    const dsbAuth = buildDsbAuthOverrides();
+    const dsbOrdersApi = env.DSB_ADMIN_API_URL ? new OrdersApi(env.DSB_ADMIN_API_URL, undefined, dsbAuth) : ordersApi;
+    const [dsNd, dsbNd] = await Promise.all([
+        rawDsOrderIds.length > 0
+            ? findProtectedNdOrderIds({
+                  apiUrl: env.ADMIN_API_URL,
+                  ordersApi,
+                  candidateOrderIds: rawDsOrderIds,
+              })
+            : Promise.resolve({ protectedIds: new Set<string>() }),
+        rawDsbOrderIds.length > 0
+            ? findProtectedNdOrderIds({
+                  apiUrl: env.DSB_ADMIN_API_URL ?? env.ADMIN_API_URL,
+                  ordersApi: dsbOrdersApi,
+                  candidateOrderIds: rawDsbOrderIds,
+                  authOverrides: dsbAuth,
+              })
+            : Promise.resolve({ protectedIds: new Set<string>() }),
+    ]);
+
+    const allOrderIds = rawDsOrderIds.filter((oid) => {
+        if (dsNd.protectedIds.has(oid)) {
+            console.log(
+                `  [PROTECTED ND] Skipping DS order ${oid} (linked to DSB_CONTRACTOR_ND_PHONE or [ND] marker).`
+            );
+            return false;
+        }
+        return true;
+    });
+    const allDsbOrderIds = rawDsbOrderIds.filter((oid) => {
+        if (dsbNd.protectedIds.has(oid)) {
+            console.log(
+                `  [PROTECTED ND] Skipping DSB order ${oid} (linked to DSB_CONTRACTOR_ND_PHONE or [ND] marker).`
+            );
+            return false;
+        }
+        return true;
+    });
 
     console.log(
         `[cleanup:data] Summary: ${existingTargets.length} contractor(s), ${allOrderIds.length} DS order(s) & ${allDsbOrderIds.length} DSB order(s) queued for cleanup on ${env.TEST_ENV} (mode=${djangoAdmin ? 'django-hard-delete' : 'crm-soft-delete'}).`

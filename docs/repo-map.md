@@ -46,6 +46,7 @@
 - **`shared/helpers/iosPushHelper.ts`** — type `IosPushNotification` | type `WaitForIosPushOptions` | fn `activateSpringBoard()` | fn `returnToApp(bundleId)` | fn `openIosNotificationCenter(useSpringBoard)` | fn `closeIosNotificationCenter(returnBundleId?)` | fn `readVisibleIosPushNotifications(inNotificationCenter)` | fn `waitForIosPushNotification(options)` | type `CollectedIosPush` | class `IosPushCollector`: capture(step, options), getAll(), attachReport()
 - **`shared/helpers/iosScreenRecorder.ts`** — fn `resolveTaskVideoPath(issueId, filenamePrefix)` | fn `startIosScreenRecording(outputMp4Path, mjpegPort)` | fn `stopIosScreenRecording()`
 - **`shared/helpers/milestonePushDiagnostics.ts`** — const `FIFTH_SHIFT_MILESTONE_KEYWORDS` | type `ControlPushCheckResult` | type `DeviceTokenCheckResult` | type `PushSyslogCaptureResult` | type `MilestonePushVerdictStatus` | type `MilestonePushEvidence` | fn `matchMilestoneKeywords(text)` | fn `matchNewJobControlKeywords(text)` | fn `verifyControlPushAfterModeration(params)` | fn `verifyDevicePushTokenRegistered(notificationsApi, contractorToken, telemetry, timeoutMs)` | fn `snapshotExistingIosPushes(returnBundleId?)` | fn `captureIosPushSyslog(testId)` | fn `collectMilestonePushEvidence(params)` | type `BeatAlignedSchedule` | fn `computeNextBeatAlignedSchedule(options?)` | type `WaitForAppPushResult` | fn `waitForAppPush(params)`
+- **`shared/helpers/ndProtection.ts`** — fn `hasNoDeleteMarker(text?)` | type `NdProtectionResult` | fn `buildDsbAuthOverrides()` | fn `findProtectedNdOrderIds(options)`
 - **`shared/helpers/orderTracker.ts`** — type `TrackedTestOrder` | fn `getOrderTrackerPath()` | fn `loadTrackedOrders(filePath)` | fn `saveTrackedOrders(orders, filePath)` | fn `recordTrackedOrder(entry, filePath)` | fn `removeTrackedOrders(orderIds, filePath)`
 - **`shared/helpers/pdfReader.ts`** — type `ParsedPdfContent` | fn `extractPdfText(pdfBuffer)` | fn `formatUahRegex(value)`
 - **`shared/helpers/polling.ts`** — type `PollOptions` | fn `pollUntil(fn, options)`
@@ -89,4 +90,4 @@
 
 ---
 
-_Indexed 64 files._
+_Indexed 65 files._

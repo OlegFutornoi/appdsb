@@ -84,6 +84,8 @@ const envSchema = z.object({
     DSB_CONTRACTOR_3_OTP: z.string().optional(),
     DSB_CONTRACTOR_4_PHONE: z.string().optional(),
     DSB_CONTRACTOR_4_OTP: z.string().optional(),
+    DSB_CONTRACTOR_ND_PHONE: z.string().optional(),
+    DSB_CONTRACTOR_ND_OTP: z.string().optional(),
 
     // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
     SHIFT_START_OFFSET_MINUTES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(1440).default(5)),
@@ -202,7 +204,7 @@ export function requireDualContractorApiEnv(): AppEnv & {
 export interface DsbShiftApiEnv {
     apiUrl: string;
     envName: AppEnv['TEST_ENV'];
-    slot: 1 | 2;
+    slot: 1 | 2 | 'nd';
     hrPhone: string;
     hrOtp: string;
     agentEmail: string;
@@ -213,16 +215,19 @@ export interface DsbShiftApiEnv {
     contractorOtp: string;
 }
 
-export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
+export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2 | 'nd'): DsbShiftApiEnv {
     const env = getEnv();
-    let slot: 1 | 2;
-    if (requestedSlot !== undefined) {
+    const envSlotRaw = process.env.DSB_CONTRACTOR_SLOT?.trim().toLowerCase();
+    let slot: 1 | 2 | 'nd';
+    if (envSlotRaw === 'nd') {
+        slot = 'nd';
+    } else if (requestedSlot !== undefined) {
         slot = requestedSlot;
-    } else if (process.env.DSB_CONTRACTOR_SLOT) {
-        const parsedSlot = Number(process.env.DSB_CONTRACTOR_SLOT);
+    } else if (envSlotRaw) {
+        const parsedSlot = Number(envSlotRaw);
         if (parsedSlot !== 1 && parsedSlot !== 2) {
             throw new Error(
-                `Invalid DSB_CONTRACTOR_SLOT="${process.env.DSB_CONTRACTOR_SLOT}" for DSB shift flow. Expected 1 or 2.`
+                `Invalid DSB_CONTRACTOR_SLOT="${process.env.DSB_CONTRACTOR_SLOT}" for DSB shift flow. Expected 1, 2, or nd.`
             );
         }
         slot = parsedSlot;
@@ -230,8 +235,14 @@ export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
         slot = 1;
     }
 
-    const contractorPhone = slot === 2 ? env.DSB_CONTRACTOR_2_PHONE : env.DSB_CONTRACTOR_1_PHONE;
-    const contractorOtp = slot === 2 ? env.DSB_CONTRACTOR_2_OTP : env.DSB_CONTRACTOR_1_OTP;
+    const contractorPhone =
+        slot === 'nd'
+            ? env.DSB_CONTRACTOR_ND_PHONE
+            : slot === 2
+              ? env.DSB_CONTRACTOR_2_PHONE
+              : env.DSB_CONTRACTOR_1_PHONE;
+    const contractorOtp =
+        slot === 'nd' ? env.DSB_CONTRACTOR_ND_OTP : slot === 2 ? env.DSB_CONTRACTOR_2_OTP : env.DSB_CONTRACTOR_1_OTP;
 
     if (
         !env.DSB_ADMIN_API_URL ||
@@ -242,8 +253,9 @@ export function requireDsbShiftApiEnv(requestedSlot?: 1 | 2): DsbShiftApiEnv {
         !contractorPhone ||
         !contractorOtp
     ) {
+        const slotLabel = slot === 'nd' ? 'ND' : String(slot);
         throw new Error(
-            `Missing DSB_ADMIN_API_URL, DSB_FORA_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_${slot}_PHONE/OTP for ${env.TEST_ENV}`
+            `Missing DSB_ADMIN_API_URL, DSB_FORA_HR_PHONE/OTP, DSB_FORA_AGENT_EMAIL/PASSWORD, or DSB_CONTRACTOR_${slotLabel}_PHONE/OTP for ${env.TEST_ENV}`
         );
     }
     return {
