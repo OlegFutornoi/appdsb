@@ -15,9 +15,11 @@ import {
     crmOrderDetailSchema,
     crmOrdersListResponseSchema,
     hrProfileSchema,
+    orderCloneResponseSchema,
     orderEntitySchema,
     type CrmOrderDetail,
     type HrProfile,
+    type OrderCloneResponse,
     type OrderEntity,
 } from '@shared/api/common/schemas/order.schema.js';
 import { recordTrackedOrder, removeTrackedOrders } from '@shared/helpers/orderTracker.js';
@@ -299,6 +301,33 @@ export class OrdersApi {
             throw new Error(`GET /v1/orders/order/${orderId}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(crmOrderDetailSchema, res.data, `GET /v1/orders/order/${orderId}/`);
+    }
+
+    async cloneOrderAsCrm(orderId: string): Promise<OrderCloneResponse> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(`/v1/orders/order/${orderId}/clone/`, {}, { headers });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/order/${orderId}/clone/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(orderCloneResponseSchema, res.data, `POST /v1/orders/order/${orderId}/clone/`);
+    }
+
+    async cloneOrderRaw(
+        orderId: string,
+        actor: 'crm' | 'hr' | 'none' | { token: string } = 'crm',
+        body: Record<string, unknown> = {}
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> | undefined;
+        if (actor === 'crm') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (typeof actor === 'object') {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        }
+        return this.client.post<unknown>(`/v1/orders/order/${orderId}/clone/`, body, { headers });
     }
 
     async patchExternalOrderRaw(

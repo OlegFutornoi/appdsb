@@ -176,7 +176,12 @@ export function assertRawOrderListDeeplinksAreStrings(status: number, rawData: u
     }
 }
 
+export const orderCloneResponseSchema = z.looseObject({
+    id: z.string().uuid(),
+});
+
 export type OrderEntity = z.infer<typeof orderEntitySchema>;
 export type OrderShiftEntity = z.infer<typeof orderShiftSchema>;
 export type HrProfile = z.infer<typeof hrProfileSchema>;
 export type CrmOrderDetail = z.infer<typeof crmOrderDetailSchema>;
+export type OrderCloneResponse = z.infer<typeof orderCloneResponseSchema>;

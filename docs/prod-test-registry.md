@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 45 / 152
-- **Read-only (`@prod_safe`):** 21
-- **Mutating with company-scoped hard-delete (`@mutating`):** 24
+- **Total `@prod` tests:** 50 / 157
+- **Read-only (`@prod_safe`):** 24
+- **Mutating with company-scoped hard-delete (`@mutating`):** 26
 
 ### Run Commands
 
@@ -17,13 +17,16 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 21
+## Read-Only (`@prod_safe`) — 24
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
 | `API-AUTH-001` | DS API | `auth` | CRM Agent can authenticate and fetch orders matching Zod contract | `@ds_crm_api` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/api/ds/auth/crm-auth.positive.api.spec.ts:30`](../tests/api/ds/auth/crm-auth.positive.api.spec.ts#L30) |
 | `API-AUTH-002` | DS API | `auth` | Rejects invalid CRM credentials with 400/401 | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@auth` `@smoke` | [`tests/api/ds/auth/crm-auth.negative.api.spec.ts:27`](../tests/api/ds/auth/crm-auth.negative.api.spec.ts#L27) |
 | `API-AUTH-003` | DS API | `auth` | Rejects empty and malformed login payloads | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@auth` `@boundary` | [`tests/api/ds/auth/crm-auth.negative.api.spec.ts:39`](../tests/api/ds/auth/crm-auth.negative.api.spec.ts#L39) |
+| `API-CLONE-003` | DS API | `order-clone` | Unauthenticated POST /v1/orders/order/{id}/clone/ returns 401 without server info leak | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@security` `@orders` | [`tests/api/ds/order-clone/order-clone.negative.api.spec.ts:25`](../tests/api/ds/order-clone/order-clone.negative.api.spec.ts#L25) |
+| `API-CLONE-004` | DS API | `order-clone` | BFLA: Contractor and HR tokens are forbidden (403) from cloning orders via CRM endpoint | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@security` `@orders` | [`tests/api/ds/order-clone/order-clone.negative.api.spec.ts:33`](../tests/api/ds/order-clone/order-clone.negative.api.spec.ts#L33) |
+| `API-CLONE-005` | DS API | `order-clone` | Boundary: non-existent and malformed order UUIDs on clone return 400/404 without 500 | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@security` `@orders` | [`tests/api/ds/order-clone/order-clone.negative.api.spec.ts:61`](../tests/api/ds/order-clone/order-clone.negative.api.spec.ts#L61) |
 | `API-CRMLOGIC-001` | DS API | `crm-logic-v22` | Status migration check: cancelled orders query succeeds and legacy deactivated status returns 0 orders | `@ds_crm_api` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts:24`](../tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts#L24) |
 | `API-DEEPLINK-001` | DS API | `order-deeplink` | GET /v1/orders/order/?status=active returns valid OneLink deeplinks matching order ID and category | `@ds_crm_api` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts:26`](../tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts#L26) |
 | `API-DEEPLINK-002` | DS API | `order-deeplink` | GET /v1/orders/order/{id}/ matches list deeplink 1:1 for both exported and unexported orders | `@ds_crm_api` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts:45`](../tests/api/ds/order-deeplink/order-deeplink.positive.api.spec.ts#L45) |
@@ -43,10 +46,12 @@
 | `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:48`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L48) |
 | `DS-SMOKE-001` | DS | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## Mutating with Hard-Delete (`@mutating`) — 24
+## Mutating with Hard-Delete (`@mutating`) — 26
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
+| `API-CLONE-001` | DS API | `order-clone` | Cloning open order (is_open: true) preserves is_open: true and keeps clone visible in CRM and contractor open feed | `@ds_api` `@prod` `@mutating` `@smoke` `@positive` `@orders` | [`tests/api/ds/order-clone/order-clone.positive.api.spec.ts:37`](../tests/api/ds/order-clone/order-clone.positive.api.spec.ts#L37) |
+| `API-CLONE-002` | DS API | `order-clone` | Cloning closed order (is_open: false) keeps it out of open feed and delivers it via CRM invite in contractor offers | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/order-clone/order-clone.positive.api.spec.ts:117`](../tests/api/ds/order-clone/order-clone.positive.api.spec.ts#L117) |
 | `API-CRMLOGIC-002` | DS API | `crm-logic-v22` | Order cancellation transitions to cancelled (empty & occupied with confirm:true) and double-cancel does not 500 | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts:55`](../tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts#L55) |
 | `API-CRMLOGIC-003` | DS API | `crm-logic-v22` | HR approves reported 4h shift within new 50% adjustment tolerance (05:00:00 and 06:00:00) | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts:118`](../tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts#L118) |
 | `API-CRMLOGIC-004` | DS API | `crm-logic-v22` | Contractor can start assigned shift up to 2 hours late (65 min and 115 min after planned start) | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts:172`](../tests/api/ds/crm-logic-v22/crm-logic-v22.positive.api.spec.ts#L172) |

@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 152,
+        "totalTests": 157,
         "byDomain": {
-            "DS API": 68,
+            "DS API": 73,
             "Infra": 14,
             "DS CRM Web": 8,
             "DS": 8,
@@ -13,19 +13,19 @@
             "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 66,
-            "@smoke": 46,
-            "@regression": 137,
-            "@positive": 93,
-            "@mutating": 94,
-            "@orders": 75,
-            "@negative": 59,
+            "@ds_api": 71,
+            "@smoke": 47,
+            "@regression": 141,
+            "@positive": 95,
+            "@mutating": 96,
+            "@orders": 80,
+            "@negative": 62,
             "@boundary": 37,
-            "@security": 35,
+            "@security": 38,
             "@auth": 20,
             "@ds_crm_api": 28,
-            "@prod": 45,
-            "@prod_safe": 58,
+            "@prod": 50,
+            "@prod_safe": 61,
             "@registration": 13,
             "@ds_crm": 8,
             "@ds": 21,
@@ -436,6 +436,104 @@
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
             "line": 39
+        },
+        {
+            "id": "API-CLONE-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone API (Positive)",
+            "title": "Cloning open order (is_open: true) preserves is_open: true and keeps clone visible in CRM and contractor open feed",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
+            "line": 37
+        },
+        {
+            "id": "API-CLONE-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone Private Invite API (Positive)",
+            "title": "Cloning closed order (is_open: false) keeps it out of open feed and delivers it via CRM invite in contractor offers",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
+            "line": 117
+        },
+        {
+            "id": "API-CLONE-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone API (Negative & Security)",
+            "title": "Unauthenticated POST /v1/orders/order/{id}/clone/ returns 401 without server info leak",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
+            "line": 25
+        },
+        {
+            "id": "API-CLONE-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone API (Negative & Security)",
+            "title": "BFLA: Contractor and HR tokens are forbidden (403) from cloning orders via CRM endpoint",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
+            "line": 33
+        },
+        {
+            "id": "API-CLONE-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone API (Negative & Security)",
+            "title": "Boundary: non-existent and malformed order UUIDs on clone return 400/404 without 500",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
+            "line": 61
         },
         {
             "id": "API-CRMLOGIC-001",
