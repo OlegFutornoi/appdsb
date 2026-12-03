@@ -74,7 +74,7 @@ export async function ensureDsLoggedOutInUi(bundleId: string): Promise<void> {
 
 /**
  * Registers a brand-new contractor via CRM API (fast setup, 0 completed shifts).
- * Uses Contractor 2 (`DS_CONTRACTOR_2_PHONE`) for positive branch and Contractor 3 (`DS_CONTRACTOR_3_PHONE`)
+ * Uses Contractor 2 (`DS_CONTRACTOR_2_PHONE`) for positive branch and Contractor 3 (`DS_CONTRACTOR_1_PHONE`)
  * for negative branch so both accounts retain their test data side-by-side.
  */
 export async function createFreshContractorViaApi(
@@ -83,8 +83,8 @@ export async function createFreshContractorViaApi(
     cleanup: CleanupRegistry
 ): Promise<AppRatingTestContext> {
     const env = requireMobileEnv();
-    const phone = contractorSlot === 2 ? env.DS_CONTRACTOR_2_PHONE : env.DS_CONTRACTOR_3_PHONE;
-    const otp = contractorSlot === 2 ? env.DS_CONTRACTOR_2_OTP : env.DS_CONTRACTOR_3_OTP;
+    const phone = contractorSlot === 2 ? env.DS_CONTRACTOR_2_PHONE : env.DS_CONTRACTOR_1_PHONE;
+    const otp = contractorSlot === 2 ? env.DS_CONTRACTOR_2_OTP : env.DS_CONTRACTOR_1_OTP;
     const slotLabel = `Contractor ${contractorSlot}`;
 
     if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !phone || !otp) {

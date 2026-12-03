@@ -11,13 +11,13 @@ import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 function requireEnvVars(): { apiUrl: string; phone: string; otp: string; envName: string } {
     const env = getEnv();
     // Dedicated Contractor 3 phone avoids parallel worker collision with [API-SHIFT-001] (Contractor 2)
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_3_PHONE || !env.DS_CONTRACTOR_3_OTP) {
-        throw new Error(`Missing ADMIN_API_URL, DS_CONTRACTOR_3_PHONE, or DS_CONTRACTOR_3_OTP for ${env.TEST_ENV}`);
+    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_1_PHONE || !env.DS_CONTRACTOR_1_OTP) {
+        throw new Error(`Missing ADMIN_API_URL, DS_CONTRACTOR_1_PHONE, or DS_CONTRACTOR_1_OTP for ${env.TEST_ENV}`);
     }
     return {
         apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_3_PHONE,
-        otp: env.DS_CONTRACTOR_3_OTP,
+        phone: env.DS_CONTRACTOR_1_PHONE,
+        otp: env.DS_CONTRACTOR_1_OTP,
         envName: env.TEST_ENV,
     };
 }

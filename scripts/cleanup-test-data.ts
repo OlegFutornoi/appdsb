@@ -152,8 +152,8 @@ async function main(): Promise<void> {
     // 1. Resolve target contractor phones (slot 2, slot 3, and any explicit --phone)
     const targets: Array<{ label: string; phone: string; otp?: string }> = [];
     for (const slot of opts.contractorSlots) {
-        const phone = slot === 2 ? env.DS_CONTRACTOR_2_PHONE : env.DS_CONTRACTOR_3_PHONE;
-        const otp = slot === 2 ? env.DS_CONTRACTOR_2_OTP : env.DS_CONTRACTOR_3_OTP;
+        const phone = slot === 2 ? env.DS_CONTRACTOR_2_PHONE : env.DS_CONTRACTOR_1_PHONE;
+        const otp = slot === 2 ? env.DS_CONTRACTOR_2_OTP : env.DS_CONTRACTOR_1_OTP;
         if (!phone) continue;
         if (isReservedPhone(phone)) {
             console.warn(

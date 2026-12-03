@@ -19,8 +19,8 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
-        const phone = env.DS_CONTRACTOR_3_PHONE;
-        const otp = env.DS_CONTRACTOR_3_OTP;
+        const phone = env.DS_CONTRACTOR_2_PHONE;
+        const otp = env.DS_CONTRACTOR_2_OTP;
 
         const telemetry = new E2eTelemetry('API-SHIFT-006', env.TEST_ENV);
         const client = new HttpClient(apiUrl);
@@ -119,7 +119,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
 
         // Create Contractor 2 and Contractor 3
         await contractorsApi.deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);
-        await contractorsApi.deleteByPhoneIfExists(env.DS_CONTRACTOR_3_PHONE);
+        await contractorsApi.deleteByPhoneIfExists(env.DS_CONTRACTOR_1_PHONE);
 
         const c2 = await contractorsApi.createViaCrm({
             phone: env.DS_CONTRACTOR_2_PHONE,
@@ -134,7 +134,7 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         });
 
         const c3 = await contractorsApi.createViaCrm({
-            phone: env.DS_CONTRACTOR_3_PHONE,
+            phone: env.DS_CONTRACTOR_1_PHONE,
             first_name: 'Другий',
             last_name: 'Кандидат',
             city_desired: 'Київ',
@@ -142,11 +142,11 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
             gender: 'any',
         });
         cleanup.register('Delete Contractor 3', async () => {
-            await contractorsApi.deleteByPhoneIfExists(env.DS_CONTRACTOR_3_PHONE!);
+            await contractorsApi.deleteByPhoneIfExists(env.DS_CONTRACTOR_1_PHONE!);
         });
 
         const { token: t2 } = await authApi.loginContractorWithOtp(env.DS_CONTRACTOR_2_PHONE, env.DS_CONTRACTOR_2_OTP);
-        const { token: t3 } = await authApi.loginContractorWithOtp(env.DS_CONTRACTOR_3_PHONE, env.DS_CONTRACTOR_3_OTP);
+        const { token: t3 } = await authApi.loginContractorWithOtp(env.DS_CONTRACTOR_1_PHONE, env.DS_CONTRACTOR_1_OTP);
 
         // Create 1-employee shift (amount: 1) and activate
         const { order, shiftId } = await ordersApi.createVacancyAsHr({
@@ -206,8 +206,8 @@ test.describe('Shift Lifecycle — Concurrency Race, Capacity Overflow & Past Sh
         await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
-        const phone = env.DS_CONTRACTOR_3_PHONE;
-        const otp = env.DS_CONTRACTOR_3_OTP;
+        const phone = env.DS_CONTRACTOR_2_PHONE;
+        const otp = env.DS_CONTRACTOR_2_OTP;
 
         const telemetry = new E2eTelemetry('API-SHIFT-008', env.TEST_ENV);
         const client = new HttpClient(apiUrl);

@@ -5,10 +5,10 @@ import { generateContractorData } from '@shared/helpers/contractorDataFactory.js
 
 function getContractor3Phone(): string {
     const env = getEnv();
-    if (!env.DS_CONTRACTOR_3_PHONE) {
-        throw new Error(`Missing DS_CONTRACTOR_3_PHONE in .env.${env.TEST_ENV}`);
+    if (!env.DS_CONTRACTOR_1_PHONE) {
+        throw new Error(`Missing DS_CONTRACTOR_1_PHONE in .env.${env.TEST_ENV}`);
     }
-    return env.DS_CONTRACTOR_3_PHONE;
+    return env.DS_CONTRACTOR_1_PHONE;
 }
 
 function assertPersistedCategories(

@@ -18,8 +18,8 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
         await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
-        const phone = env.DS_CONTRACTOR_3_PHONE;
-        const otp = env.DS_CONTRACTOR_3_OTP;
+        const phone = env.DS_CONTRACTOR_2_PHONE;
+        const otp = env.DS_CONTRACTOR_2_OTP;
 
         const telemetry = new E2eTelemetry('API-SHIFT-010', env.TEST_ENV);
         const client = new HttpClient(apiUrl);
@@ -110,8 +110,8 @@ test.describe('Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse @ds_
         await leaseSlot('ds-contractor-3');
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
-        const phone = env.DS_CONTRACTOR_3_PHONE;
-        const otp = env.DS_CONTRACTOR_3_OTP;
+        const phone = env.DS_CONTRACTOR_2_PHONE;
+        const otp = env.DS_CONTRACTOR_2_OTP;
 
         const telemetry = new E2eTelemetry('API-SHIFT-011', env.TEST_ENV);
         const client = new HttpClient(apiUrl);

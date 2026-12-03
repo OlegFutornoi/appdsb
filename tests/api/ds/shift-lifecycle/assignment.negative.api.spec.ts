@@ -17,8 +17,8 @@ test.describe('Shift Lifecycle — Assignment, Withdraw & Refuse FSM Negatives @
     }, testInfo) => {
         const env = requireShiftApiEnv();
         const apiUrl = env.ADMIN_API_URL;
-        const phone = env.DS_CONTRACTOR_3_PHONE;
-        const otp = env.DS_CONTRACTOR_3_OTP;
+        const phone = env.DS_CONTRACTOR_2_PHONE;
+        const otp = env.DS_CONTRACTOR_2_OTP;
         await leaseSlot('ds-contractor-3');
 
         const telemetry = new E2eTelemetry('API-SHIFT-009', env.TEST_ENV);

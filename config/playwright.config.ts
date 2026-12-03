@@ -13,7 +13,7 @@ export default defineConfig({
               grepInvert: /@mutating(?![a-zA-Z0-9_])/,
           }
         : {}),
-    // Mutating API specs share fixed OTP phone slots (DS_CONTRACTOR_2_PHONE / DS_CONTRACTOR_3_PHONE),
+    // Mutating API specs share fixed OTP phone slots (DS_CONTRACTOR_1_PHONE / DS_CONTRACTOR_2_PHONE),
     // so run serially across specs to prevent cross-worker contractor deletion collisions.
     fullyParallel: false,
     forbidOnly: !!process.env.CI,
