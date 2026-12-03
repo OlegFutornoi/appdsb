@@ -1,27 +1,27 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 157,
+        "totalTests": 160,
         "byDomain": {
             "DS API": 73,
             "Infra": 14,
             "DS CRM Web": 8,
             "DS": 8,
-            "DSB API": 27,
-            "DSB": 4,
+            "DSB API": 28,
+            "DSB": 6,
             "DSB CRM Web": 10,
             "DS E2E": 13
         },
         "byTag": {
             "@ds_api": 71,
             "@smoke": 47,
-            "@regression": 141,
+            "@regression": 144,
             "@positive": 95,
-            "@mutating": 96,
-            "@orders": 80,
-            "@negative": 62,
+            "@mutating": 99,
+            "@orders": 83,
+            "@negative": 65,
             "@boundary": 37,
-            "@security": 38,
+            "@security": 39,
             "@auth": 20,
             "@ds_crm_api": 28,
             "@prod": 50,
@@ -32,8 +32,8 @@
             "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
-            "@dsb_api": 9,
-            "@dsb": 4,
+            "@dsb_api": 10,
+            "@dsb": 6,
             "@dsb_crm": 10,
             "@e2e": 13
         }
@@ -1921,7 +1921,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 128
+            "line": 146
         },
         {
             "id": "DS-INVUI-002",
@@ -1940,7 +1940,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 170
+            "line": 191
         },
         {
             "id": "DS-INVUI-003",
@@ -1959,7 +1959,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 221
+            "line": 245
         },
         {
             "id": "DS-REG-001",
@@ -2488,12 +2488,31 @@
             "line": 252
         },
         {
+            "id": "DSB-INVITE-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Cross-order shift_ids injection, missing shift_ids on multi-shift confirm, and long reject_reason validation",
+            "tags": [
+                "@dsb_api",
+                "@regression",
+                "@mutating",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 316
+        },
+        {
             "id": "DSB-INVUI-001",
             "domain": "DSB",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
-            "title": "1-shift CRM invite (tomorrow): pulsing badges, Offers tab, Calendar slot, direct accept",
+            "suite": "DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "1-day invite: Accept directly without calendar picker, backend confirmed, badges cleared",
             "tags": [
                 "@dsb",
                 "@regression",
@@ -2503,15 +2522,33 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 106
+            "line": 202
         },
         {
             "id": "DSB-INVUI-002",
             "domain": "DSB",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
-            "title": "4-shift CRM invite (tomorrow, same day): pulsing badges, Offers tab, Calendar accept opens shift list",
+            "suite": "DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "1-day invite: Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
+            "tags": [
+                "@dsb",
+                "@regression",
+                "@negative",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 273
+        },
+        {
+            "id": "DSB-INVUI-003",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Multi-day invite (5 days, n+1..n+5): Accept opens calendar picker, select day & shift -> confirm, badges cleared",
             "tags": [
                 "@dsb",
                 "@regression",
@@ -2521,15 +2558,33 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 161
+            "line": 343
         },
         {
-            "id": "DSB-INVUI-003",
+            "id": "DSB-INVUI-004",
             "domain": "DSB",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DSB CRM Invites Calendar Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23537",
-            "title": "Interact (decline) with CRM invite clears pulsing badges on both Tasks tab and Offers segment",
+            "suite": "DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Multi-day invite (5 days, n+1..n+5): Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
+            "tags": [
+                "@dsb",
+                "@regression",
+                "@negative",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 414
+        },
+        {
+            "id": "DSB-INVUI-005",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DSB CRM Invites Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23537",
+            "title": "Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed",
             "tags": [
                 "@dsb",
                 "@regression",
@@ -2539,7 +2594,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 236
+            "line": 482
         },
         {
             "id": "DSB-SHIFT-001",

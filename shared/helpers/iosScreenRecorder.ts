@@ -3,6 +3,38 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { driver } from '@wdio/globals';
+import { getEnv } from '@config/env.js';
+
+/**
+ * Resolves a single-source-of-truth video output path inside `<VIDEO_DIR>/<issueId>/`
+ * with sequential versioning (`<prefix>-V1.mp4`, `<prefix>-V2.mp4`, ...),
+ * overridable via `VIDEO_DIR` or `SAVE_SUITE_VIDEO_PATH`.
+ */
+export function resolveTaskVideoPath(issueId: string, filenamePrefix: string): string {
+    if (process.env.SAVE_SUITE_VIDEO_PATH) {
+        return process.env.SAVE_SUITE_VIDEO_PATH;
+    }
+    const videoDir = getEnv().VIDEO_DIR;
+    const cleanIssue = issueId.replace(/[^a-zA-Z0-9_-]/g, '');
+    const issueDir = path.join(videoDir, cleanIssue);
+
+    let maxVersion = 0;
+    if (fs.existsSync(issueDir)) {
+        const escapedPrefix = filenamePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const versionPattern = new RegExp(`^${escapedPrefix}-V(\\d+)\\.mp4$`);
+        for (const entry of fs.readdirSync(issueDir)) {
+            const match = versionPattern.exec(entry);
+            if (match) {
+                const ver = Number.parseInt(match[1], 10);
+                if (Number.isFinite(ver) && ver > maxVersion) {
+                    maxVersion = ver;
+                }
+            }
+        }
+    }
+
+    return path.join(issueDir, `${filenamePrefix}-V${maxVersion + 1}.mp4`);
+}
 
 interface CapturedFrame {
     filePath: string;

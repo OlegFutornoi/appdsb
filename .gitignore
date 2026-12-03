@@ -52,3 +52,4 @@ DerivedData/
 
 # Cross-worker slot leases
 .locks/
+TaskVideo/

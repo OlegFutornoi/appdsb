@@ -52,6 +52,7 @@
         "test:infra": "TEST_ENV=dev playwright test --config=./config/playwright.config.ts --project=api tests/api/infra",
         "report:generate": "allure generate allure-results --clean -o allure-report",
         "report:open": "allure open allure-report",
+        "results:clean": "node scripts/clean-results.mjs",
         "lint": "eslint . --max-warnings=0",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",

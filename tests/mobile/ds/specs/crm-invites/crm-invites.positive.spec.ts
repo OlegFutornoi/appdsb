@@ -11,9 +11,14 @@ import { InvitesApi } from '@shared/api/common/invitesApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { detectOrangeBadgeInRect } from '@shared/helpers/iosBadgeDetector.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
-import { startIosScreenRecording, stopIosScreenRecording } from '@shared/helpers/iosScreenRecorder.js';
+import {
+    resolveTaskVideoPath,
+    startIosScreenRecording,
+    stopIosScreenRecording,
+} from '@shared/helpers/iosScreenRecorder.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 
 function getTomorrowKyivDateStr(): string {
@@ -56,10 +61,13 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
     let invitesApi!: InvitesApi;
     let contractorToken = '';
     let contractorId = '';
+    let contractorPhone = '';
+    let contractorOtp = '';
     let categoryId = '';
     let categoryName = '';
     let secondCategoryId = '';
     let secondCategoryName = '';
+    let cleanup = new CleanupRegistry();
 
     before(async () => {
         const env = requireMobileEnv();
@@ -99,19 +107,29 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
 
         const contractorAuth = await authApi.loginContractorWithOtp(env.DS_CONTRACTOR_2_PHONE, env.DS_CONTRACTOR_2_OTP);
         contractorToken = contractorAuth.token;
+        contractorPhone = env.DS_CONTRACTOR_2_PHONE;
+        contractorOtp = env.DS_CONTRACTOR_2_OTP;
 
-        const suiteVideoPath = process.env.SAVE_SUITE_VIDEO_PATH || `logs/videos/ds-crm-invites-${Date.now()}.mp4`;
+        const suiteVideoPath = resolveTaskVideoPath('23535', 'ds-crm-invites');
         process.env.SAVE_SUITE_VIDEO_PATH = suiteVideoPath;
         await startIosScreenRecording(suiteVideoPath);
 
         await relaunchApp(bundleId);
+    });
+
+    beforeEach(async () => {
+        cleanup = new CleanupRegistry();
         await homeScreen.dismissOnboardingIfPresent();
         await homeScreen.waitForLoaded();
         if (await homeScreen.isGuest()) {
             await homeScreen.openLoginModal();
-            await loginModal.enterPhoneAndContinue(env.DS_CONTRACTOR_2_PHONE);
-            await loginModal.enterOtpAndComplete(env.DS_CONTRACTOR_2_OTP, bundleId);
+            await loginModal.enterPhoneAndContinue(contractorPhone);
+            await loginModal.enterOtpAndComplete(contractorOtp, bundleId);
         }
+    });
+
+    afterEach(async () => {
+        await cleanup.runAll();
     });
 
     after(async () => {
@@ -136,6 +154,9 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
             testId: 'DS-INVUI-001',
             explicitSchedule: { dateStr: tomorrowStr, startTime: '10:00', endTime: '14:00' },
             extraPayloadFields: { is_open: false },
+        });
+        cleanup.register(`cleanup order ${order.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
         const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
@@ -184,6 +205,9 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
             ],
             extraPayloadFields: { is_open: false },
         });
+        cleanup.register(`cleanup order ${order.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order.id);
+        });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
         const orderShiftIds = (order.shifts ?? []).map((s) => s.id);
         expect(orderShiftIds).toHaveLength(4);
@@ -229,6 +253,9 @@ describe('DS CRM Invites ( @prod"Запрошені") Visibility & Acceptance �
             testId: 'DS-INVUI-003',
             explicitSchedule: { dateStr: tomorrowStr, startTime: '12:00', endTime: '16:00' },
             extraPayloadFields: { is_open: false },
+        });
+        cleanup.register(`cleanup order ${order.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
         const created = await invitesApi.createInviteAsCrm(order.id, contractorId);

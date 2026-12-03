@@ -34,7 +34,8 @@ npm run registry:sync && npm run format && npm run lint && npm run typecheck && 
    - Allowed types: `feat`, `fix`, `refactor`, `test`, `chore`, `docs`
    - Suggested scopes: `ds`, `dsb`, `admin-api`, `admin-web`, `e2e`, `shared`, `config`, `agents`, `api-kb`
 
-## Step 5 — Commit & Report
-1. Run `git commit -m "<message>"` (Husky `pre-commit` will run `lint-staged` + `tsc --noEmit`).
-2. Push (`git push origin <branch>`) if requested by the user (or ask if they only asked for a local commit).
-3. Verify `git status --short` is clean and report the commit hash, message, and verification results.
+## Step 5 — Commit, Clean Results & Report
+1. Run `npm run results:clean` to record flake history from `allure-results/` into `.aqa/flakes.json` and remove temporary Allure artifacts (`allure-results/`, `allure-report/`).
+2. Run `git commit -m "<message>"` (Husky `pre-commit` will run `lint-staged` + `tsc --noEmit`).
+3. Push (`git push origin <branch>`) if requested by the user (or ask if they only asked for a local commit).
+4. Verify `git status --short` is clean and report the commit hash, message, and verification results.

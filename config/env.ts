@@ -98,6 +98,7 @@ const envSchema = z.object({
     RECORD_VIDEO: z
         .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true'))
         .transform((v) => v === 'true'),
+    VIDEO_DIR: z.preprocess(emptyToUndefined, z.string().min(1).default('TaskVideo')),
     SHOW_XCODE_LOG: z
         .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('false'))
         .transform((v) => v === 'true'),

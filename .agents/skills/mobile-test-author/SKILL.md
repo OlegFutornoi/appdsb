@@ -38,6 +38,7 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
    - **CleanupRegistry everywhere**: attach `CleanupRegistry` in `afterEach` for BOTH positive and negative mobile specs that touch test accounts, plus pre-cleanup in `beforeEach`.
    - **Mobile Lifecycle & Interruptions**: verify state survives `sendToBackgroundAndResume()` (`@shared/helpers/deviceState.js`) and cold `relaunchApp()` (`@shared/helpers/appLifecycle.js`).
    - **Zero `driver.pause()`** and zero raw selectors in specs.
+   - **Test Independence (`beforeEach` Auth Guard + `afterEach` Cleanup)**: Never rely solely on `before()` for login state under `appium:noReset: true`. Every non-smoke mobile spec MUST reconcile auth state idempotently in `beforeEach` (`ensureLoggedIn(...)` for authenticated suites; `isGuest()` -> `logout()` for auth/registration suites) so any single `it(...)` passes via `--mochaOpts.grep`, and MUST clean up backend entities in `afterEach` via `CleanupRegistry`.
 
 ## Phase 4 — Verify on Real iPhone & Sync Registry
 1. Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check`.

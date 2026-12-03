@@ -57,6 +57,17 @@ export class E2eTelemetry {
         process.stdout.write(`${line}\n`);
     }
 
+    /**
+     * Logs a concise, factual failure reason for the exact failing step and throws an Error.
+     */
+    logFail(stepNo: number | string, reason: string): never {
+        const elapsedSec = ((Date.now() - this.startedAtMs) / 1000).toFixed(1);
+        const line = `[${this.testId}][+${elapsedSec}s][FAIL][${stepNo}] ${reason}`;
+        this.stepLogs.push(line);
+        process.stdout.write(`${line}\n`);
+        throw new Error(line);
+    }
+
     setEntity(key: string, value: unknown): void {
         this.entities[key] = value;
     }

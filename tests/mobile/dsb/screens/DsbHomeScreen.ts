@@ -36,9 +36,7 @@ export class DsbHomeScreen extends BaseScreen {
 
     async openTasksTab(): Promise<void> {
         await allure.step('DSB Home: Open "Завдання" bottom tab', async () => {
-            if (!(await this.isDisplayed(this.tasksTabSelector, 10000))) {
-                throw new Error('DSB bottom tab "Завдання" was not displayed');
-            }
+            await this.waitForDisplayed(this.tasksTabSelector, 15000);
             await this.tap(this.tasksTabSelector);
         });
     }

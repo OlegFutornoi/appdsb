@@ -312,4 +312,74 @@ test.describe('DSB CRM Invites API (Negative & Security) — https://redmine.eco
         const detailAfter = await ctx.invitesApi.getMobileInviteDetail(ctx.contractor1Token, inviteId);
         expect(detailAfter.status).toBe('invited');
     });
+
+    test('[DSB-INVITE-008] Cross-order shift_ids injection, missing shift_ids on multi-shift confirm, and long reject_reason validation @dsb_api @regression @mutating @negative @security @orders', async ({
+        cleanup,
+        leaseSlot,
+    }) => {
+        const ctx = await initDualContractorInviteContext();
+        await leaseSlot('dsb-contractor-1');
+
+        const { order: orderA, shiftId: foreignShiftId } = await ctx.ordersApi.createVacancyAsHr({
+            categoryId: ctx.pickedCategory.id,
+            categoryName: ctx.pickedCategory.name,
+            testId: 'DSB-INVITE-008A',
+            hourlyRate: ctx.pickedCategory.hourlyRate,
+            omitAddresses: true,
+            explicitSchedule: {
+                dateStr: computeFutureKyivDate(8),
+                startTime: '09:00',
+                endTime: '12:00',
+            },
+        });
+        cleanup.register(`cleanup orderA ${orderA.id}`, async () => {
+            await ctx.ordersApi.cleanupOrderAsCrm(orderA.id);
+        });
+
+        const { order: orderB } = await ctx.ordersApi.createVacancyAsHr({
+            categoryId: ctx.pickedCategory.id,
+            categoryName: ctx.pickedCategory.name,
+            testId: 'DSB-INVITE-008B',
+            hourlyRate: ctx.pickedCategory.hourlyRate,
+            omitAddresses: true,
+            explicitSchedule: {
+                dateStr: computeFutureKyivDate(9),
+                startTime: '09:00',
+                endTime: '12:00',
+            },
+            extraShifts: [{ start: '14:00', end: '17:00', amount: 1 }],
+        });
+        cleanup.register(`cleanup orderB ${orderB.id}`, async () => {
+            await ctx.ordersApi.cleanupOrderAsCrm(orderB.id);
+        });
+
+        const inviteB = await ctx.invitesApi.createInviteAsCrm(orderB.id, ctx.contractor1Id);
+
+        // 1. Cross-order shift injection: shiftId from orderA must be rejected for inviteB
+        const crossShiftRes = await ctx.invitesApi.probeRaw(`/v1/mobile/invites/${inviteB.invite_id}/`, {
+            method: 'PATCH',
+            token: ctx.contractor1Token,
+            body: { action: 'confirm', shift_ids: [foreignShiftId] },
+        });
+        expect([400, 422]).toContain(crossShiftRes.status);
+        assertNoServerInfoLeak(crossShiftRes.data);
+
+        // 2. Confirm multi-shift invite without shift_ids must fail validation (no silent confirm-all)
+        const noShiftsRes = await ctx.invitesApi.probeRaw(`/v1/mobile/invites/${inviteB.invite_id}/`, {
+            method: 'PATCH',
+            token: ctx.contractor1Token,
+            body: { action: 'confirm' },
+        });
+        expect([400, 422]).toContain(noShiftsRes.status);
+        assertNoServerInfoLeak(noShiftsRes.data);
+
+        // 3. Oversized reject_reason (5000 chars) must not cause 5xx
+        const longReasonRes = await ctx.invitesApi.probeRaw(`/v1/mobile/invites/${inviteB.invite_id}/`, {
+            method: 'PATCH',
+            token: ctx.contractor1Token,
+            body: { action: 'reject', reject_reason: 'A'.repeat(5000) },
+        });
+        expect([200, 400, 422]).toContain(longReasonRes.status);
+        assertNoServerInfoLeak(longReasonRes.data);
+    });
 });

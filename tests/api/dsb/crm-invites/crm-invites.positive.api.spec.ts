@@ -72,7 +72,7 @@ test.describe('DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.
             hourlyRate: ctx.pickedCategory.hourlyRate,
             omitAddresses: true,
             explicitSchedule: {
-                dateStr: computeFutureKyivDate(1),
+                dateStr: computeFutureKyivDate(10),
                 startTime: '10:00',
                 endTime: '14:00',
             },
@@ -144,7 +144,7 @@ test.describe('DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.
             hourlyRate: ctx.pickedCategory.hourlyRate,
             omitAddresses: true,
             explicitSchedule: {
-                dateStr: computeFutureKyivDate(2),
+                dateStr: computeFutureKyivDate(11),
                 startTime: '09:00',
                 endTime: '13:00',
             },
@@ -191,7 +191,7 @@ test.describe('DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.
             hourlyRate: ctx.pickedCategory.hourlyRate,
             omitAddresses: true,
             explicitSchedule: {
-                dateStr: computeFutureKyivDate(3),
+                dateStr: computeFutureKyivDate(12),
                 startTime: '10:00',
                 endTime: '14:00',
             },
@@ -237,7 +237,7 @@ test.describe('DSB CRM Invites API (Positive) — https://redmine.eco-n-tech.co.
             hourlyRate: ctx.pickedCategory.hourlyRate,
             omitAddresses: true,
             explicitSchedule: {
-                dateStr: computeFutureKyivDate(4),
+                dateStr: computeFutureKyivDate(13),
                 startTime: '10:00',
                 endTime: '14:00',
             },

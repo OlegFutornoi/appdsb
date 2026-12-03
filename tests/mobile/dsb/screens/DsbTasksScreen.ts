@@ -11,7 +11,8 @@ import {
 /**
  * DSB (`ua.com.dospravy.business.app`) "Завдання" screen:
  * `Заплановані` calendar view, `Пропозиції вам` segment control,
- * highlighted CRM invite slot cards (`Обране для тебе`), and multi-shift selection screen.
+ * invite cards with `Відмовитися` & `Прийняти`, multi-shift selection screen (`Оберіть дату і час змін/и`),
+ * and decline reason screen (`Шкода, що ви відмовились`).
  */
 export class DsbTasksScreen extends BaseScreen {
     private get plannedSegmentSelector(): string {
@@ -38,24 +39,68 @@ export class DsbTasksScreen extends BaseScreen {
         );
     }
 
-    private get confirmModalButtonSelector(): string {
+    private get freeDayTextSelector(): string {
+        return this.byPredicate('name CONTAINS "Вільний день" OR label CONTAINS "Вільний день"');
+    }
+
+    private get multiShiftPickerHeaderSelector(): string {
         return this.byPredicate(
-            'type == "XCUIElementTypeButton" AND (name == "Підтвердити" OR label == "Підтвердити" OR name == "Так" OR label == "Так")'
+            'name CONTAINS "Оберіть дату і час" OR label CONTAINS "Оберіть дату і час" OR name CONTAINS "Доступні зміни на вибір" OR label CONTAINS "Доступні зміни на вибір"'
         );
     }
 
-    private get freeDayTextSelector(): string {
-        return this.byPredicate('name CONTAINS "Вільний день" OR label CONTAINS "Вільний день"');
+    private get respondButtonSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name == "Відгукнутись" OR label == "Відгукнутись")'
+        );
+    }
+
+    private get shiftTimeButtonSelector(): string {
+        return this.byPredicate(
+            '(label CONTAINS ":" OR name CONTAINS ":") AND (label CONTAINS "-" OR name CONTAINS "-" OR label CONTAINS "–" OR name CONTAINS "–")'
+        );
+    }
+
+    private get successConfirmHeaderSelector(): string {
+        return this.byPredicate('label CONTAINS "успішно" OR label CONTAINS "Заявку" OR label CONTAINS "Підтверджено"');
+    }
+
+    private get viewMyTasksButtonSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (label CONTAINS "Переглянути" OR label == "Зрозуміло" OR label == "Готово")'
+        );
+    }
+
+    private get backButtonSelector(): string {
+        return this.byAccessibilityId('Назад');
+    }
+
+    private get declineScreenHeaderSelector(): string {
+        return this.byPredicate(
+            'name CONTAINS "Шкода, що ви відмовились" OR label CONTAINS "Шкода, що ви відмовились"'
+        );
+    }
+
+    private get declineReasonInputSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeTextField"');
+    }
+
+    private get declineReasonChipSelector(): string {
+        return this.byAccessibilityId('не актуально, вже працюю');
+    }
+
+    private get declineSendButtonSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND (name == "Надіслати" OR label == "Надіслати")');
+    }
+
+    private get declineSkipButtonSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND (name == "Пропустити" OR label == "Пропустити")');
     }
 
     private get shiftTimeElementsSelector(): string {
         return this.byPredicate(
             '(name CONTAINS ":" OR label CONTAINS ":") AND (name CONTAINS "-" OR label CONTAINS "-" OR name CONTAINS "–" OR label CONTAINS "–")'
         );
-    }
-
-    private get shiftCheckboxSelector(): string {
-        return this.byPredicate('type == "XCUIElementTypeSwitch"');
     }
 
     private byCategoryTitle(categoryTitle: string): string {
@@ -90,11 +135,18 @@ export class DsbTasksScreen extends BaseScreen {
 
     async assertOfferCardVisible(categoryTitle: string, timeout = 10000): Promise<void> {
         await allure.step(
-            `DSB Tasks: Assert invited offer card "${categoryTitle}" is visible in "Пропозиції вам"`,
+            `DSB Tasks: Assert invited offer card "${categoryTitle}" with "Відмовитися" & "Прийняти" is visible in "Пропозиції вам"`,
             async () => {
-                const hasCard = await this.isDisplayed(this.byCategoryTitle(categoryTitle), timeout);
-                if (!hasCard) {
+                if (!(await this.isDisplayed(this.byCategoryTitle(categoryTitle), timeout))) {
                     throw new Error(`Invited offer card "${categoryTitle}" was not displayed in "Пропозиції вам" tab`);
+                }
+                if (!(await this.isDisplayed(this.acceptButtonsSelector, 5000))) {
+                    throw new Error(`Missing "Прийняти" button on offer card "${categoryTitle}" in "Пропозиції вам"`);
+                }
+                if (!(await this.isDisplayed(this.declineButtonsSelector, 5000))) {
+                    throw new Error(
+                        `Missing "Відмовитися" button on offer card "${categoryTitle}" in "Пропозиції вам"`
+                    );
                 }
             }
         );
@@ -105,12 +157,7 @@ export class DsbTasksScreen extends BaseScreen {
         await el.waitForDisplayed({ timeout: 10000 });
         const location = await el.getLocation();
         const size = await el.getSize();
-        return {
-            x: location.x,
-            y: location.y,
-            width: size.width,
-            height: size.height,
-        };
+        return { x: location.x, y: location.y, width: size.width, height: size.height };
     }
 
     async hasOffersSegmentInviteBadge(options: OrangeBadgeCheckOptions = {}): Promise<OrangeBadgeSample> {
@@ -153,15 +200,12 @@ export class DsbTasksScreen extends BaseScreen {
                     `Missing purple badge "Обране для тебе" on calendar invite slot for "${categoryTitle}"`
                 );
             }
-
             if (!(await this.isDisplayed(this.acceptButtonsSelector, 5000))) {
                 throw new Error(`Missing "Прийняти" button on calendar invite slot for "${categoryTitle}"`);
             }
-
             if (!(await this.isDisplayed(this.declineButtonsSelector, 5000))) {
                 throw new Error(`Missing "Відмовитися" button on calendar invite slot for "${categoryTitle}"`);
             }
-
             if (!(await this.isDisplayed(this.shiftTimeElementsSelector, 5000))) {
                 throw new Error(`Missing shift time range on calendar invite slot for "${categoryTitle}"`);
             }
@@ -202,25 +246,21 @@ export class DsbTasksScreen extends BaseScreen {
         }
 
         if (bestIndex < 0) {
-            throw new Error(`Could not locate visible "${label}" button on calendar invite card "${categoryTitle}"`);
+            throw new Error(`Could not locate visible "${label}" button on invite card "${categoryTitle}"`);
         }
 
         await candidates[bestIndex].click();
     }
 
     async tapAcceptOnCalendarSlot(categoryTitle: string): Promise<void> {
-        await allure.step(`DSB Tasks: Tap "Прийняти" on calendar invite slot "${categoryTitle}"`, async () => {
+        await allure.step(`DSB Tasks: Tap "Прийняти" on "${categoryTitle}"`, async () => {
             await this.tapButtonNearestToCategory(categoryTitle, this.acceptButtonsSelector, 'Прийняти');
         });
     }
 
-    async tapDeclineOnCalendarSlot(categoryTitle: string): Promise<void> {
-        await allure.step(`DSB Tasks: Tap "Відмовитися" on calendar invite slot "${categoryTitle}"`, async () => {
+    async tapDeclineOnCard(categoryTitle: string): Promise<void> {
+        await allure.step(`DSB Tasks: Tap "Відмовитися" on "${categoryTitle}"`, async () => {
             await this.tapButtonNearestToCategory(categoryTitle, this.declineButtonsSelector, 'Відмовитися');
-
-            if (await this.isDisplayed(this.confirmModalButtonSelector, 3000)) {
-                await this.tap(this.confirmModalButtonSelector, 'Confirm decline modal');
-            }
         });
     }
 
@@ -228,24 +268,9 @@ export class DsbTasksScreen extends BaseScreen {
         try {
             await driver.waitUntil(
                 async () => {
-                    if (await this.isDisplayed(this.shiftCheckboxSelector, 1000)) {
-                        return true;
-                    }
-                    const timeItems = await $$(this.shiftTimeElementsSelector).getElements();
-                    let visibleCount = 0;
-                    for (const item of timeItems) {
-                        try {
-                            if (await item.isDisplayed()) {
-                                visibleCount += 1;
-                            }
-                        } catch (err) {
-                            console.warn(
-                                '[DsbTasksScreen] Skipping stale shift time item during picker check:',
-                                err instanceof Error ? err.message : String(err)
-                            );
-                        }
-                    }
-                    return visibleCount >= 2 && (await this.isDisplayed(this.acceptButtonsSelector, 1000));
+                    const hasHeader = await this.isDisplayed(this.multiShiftPickerHeaderSelector, 800);
+                    const hasRespond = await this.isDisplayed(this.respondButtonSelector, 800);
+                    return hasHeader && hasRespond;
                 },
                 { timeout, interval: 400 }
             );
@@ -255,57 +280,83 @@ export class DsbTasksScreen extends BaseScreen {
         }
     }
 
-    async selectShiftAndConfirmInDetails(shiftIndex = 0): Promise<void> {
-        await allure.step(`DSB Tasks: Select shift #${shiftIndex + 1} in multi-shift details and confirm`, async () => {
-            const switches = await $$(this.shiftCheckboxSelector).getElements();
-            const visibleSwitches: number[] = [];
-            for (let i = 0; i < switches.length; i++) {
-                try {
-                    if (await switches[i].isDisplayed()) {
-                        visibleSwitches.push(i);
-                    }
-                } catch (err) {
-                    console.warn(
-                        `[DsbTasksScreen] Skipping stale shift switch[${i}]:`,
-                        err instanceof Error ? err.message : String(err)
-                    );
-                }
-            }
+    async selectDayAndShiftAndConfirmInDetails(dayOfMonth: number, shiftIndex = 0): Promise<void> {
+        await allure.step(
+            `DSB Tasks: Select day ${dayOfMonth}, shift #${shiftIndex + 1} in details and tap "Відгукнутись"`,
+            async () => {
+                const dayStr = this.escapePredicate(String(dayOfMonth));
+                const dayButtonSelector = this.byPredicate(
+                    `name == "${dayStr}" OR label == "${dayStr}" OR name ENDSWITH "\\n${dayStr}" OR label ENDSWITH "\\n${dayStr}"`
+                );
+                await this.waitForDisplayed(dayButtonSelector, 8000);
+                const dayEl = await $(dayButtonSelector);
+                const dayLoc = await dayEl.getLocation();
+                const daySize = await dayEl.getSize();
+                await driver.execute('mobile: tap', {
+                    x: Math.round(dayLoc.x + daySize.width / 2),
+                    y: Math.round(dayLoc.y + daySize.height * 0.72),
+                });
 
-            if (visibleSwitches.length > shiftIndex) {
-                await switches[visibleSwitches[shiftIndex]].click();
-            } else {
-                const timeItems = await $$(this.shiftTimeElementsSelector).getElements();
+                await this.waitForDisplayed(this.shiftTimeButtonSelector, 8000);
+                const timeButtons = await $$(this.shiftTimeButtonSelector).getElements();
                 const visibleTimes: number[] = [];
-                for (let i = 0; i < timeItems.length; i++) {
+                for (let i = 0; i < timeButtons.length; i++) {
                     try {
-                        if (await timeItems[i].isDisplayed()) {
+                        if (await timeButtons[i].isDisplayed()) {
                             visibleTimes.push(i);
                         }
                     } catch (err) {
                         console.warn(
-                            `[DsbTasksScreen] Skipping stale shift timeItem[${i}]:`,
+                            `[DsbTasksScreen] Skipping stale shift time button[${i}]:`,
                             err instanceof Error ? err.message : String(err)
                         );
                     }
                 }
                 if (visibleTimes.length <= shiftIndex) {
                     throw new Error(
-                        `Multi-shift details screen did not render shift option #${shiftIndex + 1} (found ${visibleTimes.length})`
+                        `Multi-shift details did not render shift time button #${shiftIndex + 1} (found ${visibleTimes.length})`
                     );
                 }
-                await timeItems[visibleTimes[shiftIndex]].click();
-            }
+                await timeButtons[visibleTimes[shiftIndex]].click();
 
-            if (await this.isDisplayed(this.confirmModalButtonSelector, 3000)) {
-                await this.tap(this.confirmModalButtonSelector, 'Tap confirm CTA in multi-shift details');
-                return;
+                await this.tap(this.respondButtonSelector, 'Tap "Відгукнутись"');
+                await this.dismissPostConfirmIfPresent();
             }
-            if (await this.isDisplayed(this.acceptButtonsSelector, 5000)) {
-                await this.tap(this.acceptButtonsSelector, 'Tap "Прийняти" CTA in multi-shift details');
-                return;
+        );
+    }
+
+    async dismissPostConfirmIfPresent(): Promise<void> {
+        if (await this.isDisplayed(this.plannedSegmentSelector, 1500)) {
+            return;
+        }
+        if (await this.isDisplayed(this.viewMyTasksButtonSelector, 4000)) {
+            await this.tap(this.viewMyTasksButtonSelector, 'Dismiss confirmation screen');
+            return;
+        }
+        if (
+            (await this.isDisplayed(this.successConfirmHeaderSelector, 2000)) &&
+            (await this.isDisplayed(this.backButtonSelector, 2000))
+        ) {
+            await this.tap(this.backButtonSelector, 'Navigate back from confirmation');
+        }
+    }
+
+    async completeDeclineFlow(reasonText?: string): Promise<void> {
+        await allure.step('DSB Tasks: Complete "Шкода, що ви відмовились" decline screen', async () => {
+            await this.waitForDisplayed(this.declineScreenHeaderSelector, 10000);
+
+            if (reasonText) {
+                if (await this.isDisplayed(this.declineReasonInputSelector, 3000)) {
+                    await this.type(this.declineReasonInputSelector, reasonText, 'Enter decline reason');
+                    await this.tap(this.declineScreenHeaderSelector, 'Dismiss keyboard').catch(() => undefined);
+                }
+                await this.tap(this.declineSendButtonSelector, 'Tap "Надіслати"');
+            } else if (await this.isDisplayed(this.declineReasonChipSelector, 2500)) {
+                await this.tap(this.declineReasonChipSelector, 'Select quick decline reason chip');
+                await this.tap(this.declineSendButtonSelector, 'Tap "Надіслати"');
+            } else {
+                await this.tap(this.declineSkipButtonSelector, 'Tap "Пропустити"');
             }
-            throw new Error('Multi-shift details screen did not display a confirm ("Підтвердити" / "Прийняти") button');
         });
     }
 }

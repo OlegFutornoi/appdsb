@@ -51,10 +51,14 @@ All tests live under a single unified root **`tests/`**:
 - Always register created backend entities in `CleanupRegistry` and clean them up in `afterEach`.
 - Mask secrets/tokens in all logs and Allure attachments.
 
-## 4. Synchronization & Anti-Flake
+## 4. Synchronization, Anti-Flake & Test Independence
 - **NEVER use `driver.pause()`, `browser.pause()`, or `page.waitForTimeout()`**.
 - Use explicit UI waits, web-first assertions, and `pollUntil()` (`@shared/helpers/polling.js`) for async Mobile ↔ Backend synchronization.
-- Remember `appium:noReset: true` for TestFlight builds — use `activateApp()` / `relaunchApp()` cleanly.
+- Remember `appium:noReset: true` for TestFlight builds — use `activateApp()` / `relaunchApp()` cleanly without unnecessary cold restarts inside a suite.
+- **Test Independence & Idempotent Auth Preconditions (`beforeEach` / `afterEach`)**: Every non-smoke mobile spec (`tests/mobile/**/specs/**/*.spec.ts`) MUST be 100% independently runnable (`--mochaOpts.grep`) and order-independent. **NEVER** assume auth state only in `before()`. Reconcile auth state idempotently in `beforeEach`:
+  - *Authenticated feature specs*: check `isAuthenticated()` / `isGuest()` in `beforeEach`; if logged out, log in (`ensureLoggedIn(...)`); if already logged in, skip OTP login and proceed from the baseline screen.
+  - *Auth / Registration specs*: check `isGuest()` in `beforeEach`; if logged in, log out first before starting the test.
+  - Always clean up created backend entities immediately in `afterEach` via `CleanupRegistry`. Enforced mechanically by `npm run audit:tests` (`MOBILE_BEFORE_EACH_AUTH_GUARD`).
 
 ## 5. Reporting & Quality Gates
 - Use `allure.step(...)`, `allure.addFeature(...)`, `allure.addSeverity(...)`, and `@smoke` / `@regression` tags.

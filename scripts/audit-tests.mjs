@@ -304,10 +304,37 @@ function auditFile(filePath, violations) {
             );
         }
 
+        // Rule 12: Non-smoke mobile specs must reconcile auth state idempotently in beforeEach(...)
+        if (
+            rel.startsWith('tests/mobile/') &&
+            isSpec &&
+            !rel.includes('/smoke/') &&
+            ts.isCallExpression(node) &&
+            node.expression.getText(sf) === 'beforeEach'
+        ) {
+            hasBeforeEach = true;
+            const hookText = node.getText(sf);
+            if (/\b(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)\b/.test(hookText)) {
+                hasBeforeEachAuthGuard = true;
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
+    let hasBeforeEach = false;
+    let hasBeforeEachAuthGuard = false;
     visit(sf);
+
+    if (rel.startsWith('tests/mobile/') && isSpec && !rel.includes('/smoke/')) {
+        if (!hasBeforeEach || !hasBeforeEachAuthGuard) {
+            report(
+                'MOBILE_BEFORE_EACH_AUTH_GUARD',
+                sf,
+                'Non-smoke mobile spec must define `beforeEach(...)` with idempotent auth reconciliation (`ensureLoggedIn`, `isAuthenticated`, `isGuest`, `ensureLoggedOut`, or `logout`).'
+            );
+        }
+    }
 }
 
 const cliTargets = process.argv.slice(2);
@@ -331,4 +358,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 11 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 12 AST guardrail rules, zero violations.`);

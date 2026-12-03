@@ -129,7 +129,10 @@ export class DsbLoginScreen extends BaseScreen {
                     await this.tap(this.skipButtonSelector);
                     continue;
                 }
-                if (await this.isDisplayed(this.continueButtonSelector, 800)) {
+                const onLoginForm =
+                    (await this.isDisplayed(this.phoneInputSelector, 400)) ||
+                    (await this.isDisplayed(this.otpInputSelector, 400));
+                if (!onLoginForm && (await this.isDisplayed(this.continueButtonSelector, 800))) {
                     await this.tap(this.continueButtonSelector);
                     continue;
                 }
@@ -153,16 +156,27 @@ export class DsbLoginScreen extends BaseScreen {
             }
 
             await this.typeDigitsOnKeypadOrField(localDigits, resolvedPhoneSelector);
-            await this.hideKeyboard();
 
             if (await this.isDisplayed(this.consentSwitchSelector, 3000)) {
                 const consentSwitch = await $(this.consentSwitchSelector);
                 const currentVal = await consentSwitch.getAttribute('value').catch(() => '0');
                 if (currentVal !== '1' && currentVal !== 'true') {
-                    await consentSwitch.click();
+                    const loc = await consentSwitch.getLocation();
+                    const size = await consentSwitch.getSize();
+                    if (size.width > 60) {
+                        // Wide switch/label row: tap the checkbox square on the left, not the "Політика конфіденційності" link
+                        const tapX = Math.round(loc.x + 18);
+                        const tapY = Math.round(loc.y + size.height / 2);
+                        await driver.execute('mobile: tap', { x: tapX, y: tapY });
+                    } else {
+                        await consentSwitch.click();
+                    }
                 }
             }
 
+            if (!(await this.isDisplayed(this.continueButtonSelector, 2000))) {
+                await driver.execute('mobile: tap', { x: 180, y: 120 });
+            }
             if (!(await this.isDisplayed(this.continueButtonSelector, 5000))) {
                 throw new Error('DSB "Далі" button was not displayed after entering phone number');
             }
@@ -174,7 +188,6 @@ export class DsbLoginScreen extends BaseScreen {
                 throw new Error('DSB OTP input field (XCUIElementTypeTextField) did not appear after tapping "Далі"');
             }
             await this.typeDigitsOnKeypadOrField(otp, this.otpInputSelector);
-            await this.hideKeyboard();
 
             if (await this.isDisplayed(this.continueButtonSelector, 2500)) {
                 await this.tap(this.continueButtonSelector, 'Tap "Далі" to confirm OTP');
@@ -185,6 +198,9 @@ export class DsbLoginScreen extends BaseScreen {
     }
 
     async ensureLoggedIn(phone: string, otp: string, isHomeVisible: () => Promise<boolean>): Promise<void> {
+        if (await isHomeVisible()) {
+            return;
+        }
         await this.dismissPostLoginOverlays();
         if (await isHomeVisible()) {
             return;
