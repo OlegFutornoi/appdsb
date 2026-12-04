@@ -1427,7 +1427,7 @@
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
             "suite": "Shift Lifecycle — Order Creation Negatives & IDOR",
-            "title": "should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category)",
+            "title": "should reject invalid order creation payloads (past date, amount 0, negative rate, non-leaf category, empty order_time)",
             "tags": [
                 "@ds_api",
                 "@prod",
@@ -1461,7 +1461,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 236
+            "line": 223
         },
         {
             "id": "API-SHIFT-005",

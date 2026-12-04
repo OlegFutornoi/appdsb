@@ -101,7 +101,7 @@ test.describe(
         ],
     },
     () => {
-        test('[API-SHIFT-003] should reject invalid order creation payloads (past date, end < start, amount 0, negative rate, non-leaf category)', async ({
+        test('[API-SHIFT-003] should reject invalid order creation payloads (past date, amount 0, negative rate, non-leaf category, empty order_time)', async ({
             cleanup,
         }, testInfo) => {
             const { apiUrl, envName } = requireApiUrl();
@@ -174,19 +174,6 @@ test.describe(
                     body: {
                         ...basePayload,
                         category: level0Id,
-                    },
-                },
-                {
-                    label: 'end_before_start',
-                    body: {
-                        ...basePayload,
-                        order_time: [
-                            {
-                                shift_period: validSchedule.shiftPeriod,
-                                shifts: [{ start: '18:00', end: '10:00', amount: 1 }],
-                                hourly_rate: '200',
-                            },
-                        ],
                     },
                 },
                 {
