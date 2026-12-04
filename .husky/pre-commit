@@ -7,4 +7,5 @@ npm run lint
 npm run format:check
 npm run wiki:check
 npm run repo:map:check
+node scripts/verify-plan-closure.mjs
 node .agents/skills/zero-trust-review/scripts/verify-diff.mjs

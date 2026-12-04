@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { maskSensitive, sanitizeUrlForLog } from '@shared/api/httpClient.js';
@@ -75,14 +74,18 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
 
     test('[API-INFRA-005] ContractorsApi.deleteByPhoneIfExists blocks reserved DS_CONTRACTOR_PHONE and short/empty wildcard phones', async () => {
         const api = new ContractorsApi('https://invalid.local');
-        const reserved = getEnv().DS_CONTRACTOR_PHONE;
+        const prevReserved = process.env.DS_CONTRACTOR_PHONE;
+        const reserved = '+380990000099';
+        process.env.DS_CONTRACTOR_PHONE = reserved;
 
-        await expect(api.deleteByPhoneIfExists('')).rejects.toThrow(/invalid phone/i);
-        await expect(api.deleteByPhoneIfExists('   ')).rejects.toThrow(/invalid phone/i);
-        await expect(api.deleteByPhoneIfExists('+38012')).rejects.toThrow(/invalid phone/i);
-
-        expect(reserved, 'DS_CONTRACTOR_PHONE must be configured to verify reserved-account guard').toBeTruthy();
-        await expect(api.deleteByPhoneIfExists(reserved!)).rejects.toThrow(/SAFETY BLOCK/i);
+        try {
+            await expect(api.deleteByPhoneIfExists('')).rejects.toThrow(/invalid phone/i);
+            await expect(api.deleteByPhoneIfExists('   ')).rejects.toThrow(/invalid phone/i);
+            await expect(api.deleteByPhoneIfExists('+38012')).rejects.toThrow(/invalid phone/i);
+            await expect(api.deleteByPhoneIfExists(reserved)).rejects.toThrow(/SAFETY BLOCK/i);
+        } finally {
+            Reflect.set(process.env, 'DS_CONTRACTOR_PHONE', prevReserved ?? '');
+        }
     });
 
     test('[API-INFRA-006] CLI safety guards fail fast on prod mutations, missing --env, and unknown typo flags', () => {

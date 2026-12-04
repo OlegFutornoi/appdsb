@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 /**
- * APPDS Garbage-Collection & Repository Hygiene Scanner (`npm run gc:check`).
+ * APPDS Garbage-Collection & Repository Hygiene Scanner (`npm run gc:check` / `npm run gc:fix`).
  *
- * Inspired by OpenAI Codex Harness Engineering GC background agents:
- * scans for completed/stale active plans (using git commit timestamp / filename date fallback),
+ * Scans for completed/stale active plans (with `--fix` auto-archiving completed plans older than 7d),
  * stale OpenAPI caches, orphaned `.tmp-*` dirs in `tests/` & `shared/`,
  * high-flake quarantined tests (matching `flake-tracker.mjs` `entry.runs`),
  * and missing README files in feature spec folders.
  *
  * Usage:
- *   node scripts/gc-hygiene.mjs [--json] [--strict] [--stale-plan-days=14] [--openapi-max-hours=72]
+ *   node scripts/gc-hygiene.mjs [--json] [--strict] [--fix] [--archive-days=7] [--stale-plan-days=14] [--openapi-max-hours=72]
  */
 
 import { execFileSync } from 'node:child_process';
@@ -22,6 +21,8 @@ const argv = process.argv.slice(2);
 
 let outputJson = false;
 let strictMode = false;
+let fixMode = false;
+let archiveDays = 7;
 let stalePlanDays = 14;
 let openapiMaxHours = 72;
 
@@ -30,11 +31,15 @@ for (const arg of argv) {
         outputJson = true;
     } else if (arg === '--strict') {
         strictMode = true;
+    } else if (arg === '--fix') {
+        fixMode = true;
     } else if (arg === '--help' || arg === '-h') {
         console.log(
-            'Usage: node scripts/gc-hygiene.mjs [--json] [--strict] [--stale-plan-days=14] [--openapi-max-hours=72]'
+            'Usage: node scripts/gc-hygiene.mjs [--json] [--strict] [--fix] [--archive-days=7] [--stale-plan-days=14] [--openapi-max-hours=72]'
         );
         process.exit(0);
+    } else if (arg.startsWith('--archive-days=')) {
+        archiveDays = Number.parseInt(arg.slice('--archive-days='.length), 10) || 7;
     } else if (arg.startsWith('--stale-plan-days=')) {
         stalePlanDays = Number.parseInt(arg.slice('--stale-plan-days='.length), 10) || 14;
     } else if (arg.startsWith('--openapi-max-hours=')) {
@@ -92,7 +97,20 @@ if (fs.existsSync(activePlansDir)) {
         const open = (text.match(/^\s*-\s*\[\s\]\s+/gm) || []).length;
 
         if (done > 0 && open === 0) {
-            addFinding('warn', 'completed-plan', rel, `All ${done} checkboxes are [x] — move to plans/done/.`);
+            if (fixMode && ageDays > archiveDays) {
+                const doneDir = path.join(repoRoot, 'plans/done');
+                fs.mkdirSync(doneDir, { recursive: true });
+                const destPath = path.join(doneDir, entry);
+                fs.renameSync(fullPath, destPath);
+                addFinding(
+                    'warn',
+                    'archived-plan',
+                    rel,
+                    `Auto-archived completed plan (${ageDays.toFixed(1)}d > ${archiveDays}d) to plans/done/${entry}.`
+                );
+            } else {
+                addFinding('warn', 'completed-plan', rel, `All ${done} checkboxes are [x] — move to plans/done/.`);
+            }
         } else if (ageDays > stalePlanDays) {
             addFinding(
                 'warn',
@@ -104,8 +122,24 @@ if (fs.existsSync(activePlansDir)) {
     }
 }
 
-// 2. OpenAPI cache freshness (advisory; skipped if cache dir doesn't exist in CI)
-for (const cacheRel of ['docs/api/.cache/ds-openapi.json', 'docs/api/.cache/dsb-openapi.json']) {
+// 2. OpenAPI cache freshness (reads from aqa-harness.config.json when configured)
+let configuredCaches = ['docs/api/.cache/ds-openapi.json', 'docs/api/.cache/dsb-openapi.json'];
+const harnessCfgPath = path.join(repoRoot, 'aqa-harness.config.json');
+if (fs.existsSync(harnessCfgPath)) {
+    try {
+        const cfg = JSON.parse(fs.readFileSync(harnessCfgPath, 'utf8'));
+        const parsed = (cfg.openapi?.caches || []).map((c) => (typeof c === 'string' ? c : c.path)).filter(Boolean);
+        if (parsed.length > 0) configuredCaches = parsed;
+    } catch (err) {
+        addFinding(
+            'warn',
+            'invalid-harness-config',
+            'aqa-harness.config.json',
+            `Failed to parse JSON: ${err instanceof Error ? err.message : String(err)}`
+        );
+    }
+}
+for (const cacheRel of configuredCaches) {
     const fullPath = path.join(repoRoot, cacheRel);
     if (!fs.existsSync(fullPath)) continue;
     const ageHours = (nowMs - fs.statSync(fullPath).mtimeMs) / (1000 * 60 * 60);
@@ -177,8 +211,13 @@ if (fs.existsSync(flakePath)) {
                 );
             }
         }
-    } catch {
-        addFinding('warn', 'corrupt-flake-history', 'logs/flake-history.json', 'Malformed JSON in flake history.');
+    } catch (err) {
+        addFinding(
+            'warn',
+            'corrupt-flake-history',
+            'logs/flake-history.json',
+            `Malformed JSON in flake history: ${err instanceof Error ? err.message : String(err)}`
+        );
     }
 }
 
@@ -194,7 +233,7 @@ const report = {
 };
 
 if (outputJson) {
-    console.log(JSON.stringify(report, null, 2));
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } else {
     console.log('\nAPPDS GC & Repository Hygiene Report');
     console.log(`Errors: ${errorCount} | Warnings: ${warnCount} | Status: ${report.status}`);
@@ -209,4 +248,4 @@ if (outputJson) {
     }
 }
 
-process.exit(report.status === 'FAIL' ? 1 : 0);
+process.exitCode = report.status === 'FAIL' ? 1 : 0;

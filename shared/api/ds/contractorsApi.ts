@@ -231,10 +231,17 @@ export class ContractorsApi {
         if (targetDigits.length < 9) {
             throw new Error(`Refusing deleteByPhoneIfExists: invalid phone "${phone}" (< 9 digits).`);
         }
-        const reservedPhone = getEnv().DS_CONTRACTOR_PHONE;
+        const env = getEnv();
+        const reservedPhone = process.env.DS_CONTRACTOR_PHONE || env.DS_CONTRACTOR_PHONE;
         if (reservedPhone && reservedPhone.replace(/\D/g, '') === targetDigits) {
             throw new Error(
                 `SAFETY BLOCK: Refusing to delete reserved DS_CONTRACTOR_PHONE (***${targetDigits.slice(-4)}).`
+            );
+        }
+        const ndPhone = process.env.DSB_CONTRACTOR_ND_PHONE || env.DSB_CONTRACTOR_ND_PHONE;
+        if (ndPhone && ndPhone.replace(/\D/g, '') === targetDigits) {
+            throw new Error(
+                `SAFETY BLOCK: Refusing to delete protected DSB_CONTRACTOR_ND_PHONE (***${targetDigits.slice(-4)}).`
             );
         }
 

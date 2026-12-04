@@ -892,7 +892,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 44
+            "line": 43
         },
         {
             "id": "API-INFRA-005",
@@ -909,7 +909,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 76
+            "line": 75
         },
         {
             "id": "API-INFRA-006",
@@ -926,7 +926,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 88
+            "line": 91
         },
         {
             "id": "API-INFRA-007",
@@ -943,7 +943,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 128
+            "line": 131
         },
         {
             "id": "API-INFRA-008",
@@ -1062,7 +1062,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 212
+            "line": 215
         },
         {
             "id": "API-ORDERSEARCH-002",
