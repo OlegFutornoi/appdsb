@@ -318,11 +318,11 @@ function auditFile(filePath, violations) {
                 if (
                     ts.isCallExpression(inner) &&
                     ((ts.isIdentifier(inner.expression) &&
-                        /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)$/.test(
+                        /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|ensureGuestBaseline|logout)$/.test(
                             inner.expression.text
                         )) ||
                         (ts.isPropertyAccessExpression(inner.expression) &&
-                            /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|logout)$/.test(
+                            /^(ensureLoggedIn|isAuthenticated|isGuest|ensureLoggedOut|ensureGuestBaseline|logout)$/.test(
                                 inner.expression.name.text
                             )))
                 ) {

@@ -65,7 +65,8 @@ export class ProfileScreen extends BaseScreen {
                 await this.tap(this.confirmLogoutSelector, 'Confirm logout');
             }
 
-            await this.waitForDisplayed(this.loginCtaSelector, 15000);
+            // After logout the feed (List or Map) reloads behind a spinner; the guest CTA appears only once it is ready.
+            await this.waitForDisplayed(this.loginCtaSelector, 45000);
         });
     }
 }

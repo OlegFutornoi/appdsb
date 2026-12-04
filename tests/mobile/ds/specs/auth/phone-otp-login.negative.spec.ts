@@ -3,8 +3,8 @@ import { expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
-import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
 
 describe(
     [
@@ -20,7 +20,6 @@ describe(
     () => {
         const homeScreen = new HomeScreen();
         const loginModal = new LoginModalScreen();
-        const profileScreen = new ProfileScreen();
 
         beforeEach(async () => {
             const bundleId = requireMobileEnv().DS_BUNDLE_ID;
@@ -28,14 +27,7 @@ describe(
                 throw new Error('Missing DS_BUNDLE_ID in .env');
             }
 
-            await relaunchApp(bundleId);
-            await homeScreen.dismissOnboardingIfPresent();
-            await homeScreen.waitForLoaded();
-
-            if (!(await homeScreen.isGuest())) {
-                await homeScreen.openProfileTab();
-                await profileScreen.logout();
-            }
+            await ensureGuestBaseline(bundleId);
         });
 
         afterEach(async () => {

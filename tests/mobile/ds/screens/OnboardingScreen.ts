@@ -145,6 +145,42 @@ export class OnboardingScreen extends BaseScreen {
         });
     }
 
+    /**
+     * Idempotent: passes the full first-launch flow (3 carousel slides + system alerts + ads consent/ATT +
+     * 5-step coach-mark tour) ONLY if onboarding is currently shown. Returns `false` when already completed.
+     */
+    async completeIfPresent(): Promise<boolean> {
+        await this.dismissTestFlightPromptsIfPresent();
+        if (!(await this.isChooseYourselfDisplayed(3000))) {
+            return false;
+        }
+        return allure.step('Onboarding detected: pass carousel, system alerts and coach-mark tour', async () => {
+            const allowButtons = ['Дозволити', 'Allow', 'Під час використання додатка', 'Allow While Using App'];
+            for (let slide = 0; slide < 3; slide++) {
+                await this.tapNext(`Onboarding slide ${slide + 1}`);
+                await this.handleSystemAlertIfPresent(allowButtons, 3000);
+            }
+            await this.handleAdsConsentAndAttIfPresent();
+            if (await this.isAddressTooltipDisplayed(1500)) {
+                await this.closeAddressTooltip();
+            }
+            for (let step = 0; step < 5; step++) {
+                if (await this.isDisplayed(this.understoodButtonSelector, 2500)) {
+                    await this.tapUnderstood(`Tour step ${step + 1}`);
+                    break;
+                }
+                if (!(await this.isDisplayed(this.nextButtonSelector, 2500))) {
+                    break;
+                }
+                await this.tapNext(`Tour step ${step + 1}`);
+            }
+            if (await this.isAddressTooltipDisplayed(1500)) {
+                await this.closeAddressTooltip();
+            }
+            return true;
+        });
+    }
+
     async tapNext(stepLabel: string): Promise<void> {
         await this.tap(this.nextButtonSelector, `Tap "Далі" on "${stepLabel}"`);
     }

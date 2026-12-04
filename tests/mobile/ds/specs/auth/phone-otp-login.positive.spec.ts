@@ -6,6 +6,7 @@ import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
 import { sendToBackgroundAndResume } from '@shared/helpers/deviceState.js';
 
 describe(
@@ -30,15 +31,7 @@ describe(
                 throw new Error('Missing DS_BUNDLE_ID in .env');
             }
 
-            // Start cleanly on the root Home tab with fresh Flutter semantics
-            await relaunchApp(bundleId);
-            await homeScreen.dismissOnboardingIfPresent();
-            await homeScreen.waitForLoaded();
-
-            if (!(await homeScreen.isGuest())) {
-                await homeScreen.openProfileTab();
-                await profileScreen.logout();
-            }
+            await ensureGuestBaseline(bundleId);
         });
 
         afterEach(async () => {

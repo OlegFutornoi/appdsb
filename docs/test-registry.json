@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 161,
+        "totalTests": 164,
         "byDomain": {
             "DS API": 73,
             "Infra": 14,
             "DS CRM Web": 8,
-            "DS": 8,
+            "DS": 11,
             "DSB API": 29,
             "DSB": 6,
             "DSB CRM Web": 10,
@@ -15,20 +15,20 @@
         "byTag": {
             "@ds_api": 71,
             "@smoke": 47,
-            "@regression": 145,
-            "@positive": 98,
-            "@mutating": 100,
-            "@orders": 84,
+            "@regression": 148,
+            "@positive": 101,
+            "@mutating": 103,
+            "@orders": 87,
             "@negative": 63,
             "@boundary": 37,
             "@security": 39,
             "@auth": 20,
             "@ds_crm_api": 28,
-            "@prod": 50,
+            "@prod": 47,
             "@prod_safe": 61,
             "@registration": 13,
             "@ds_crm": 8,
-            "@ds": 21,
+            "@ds": 24,
             "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
@@ -1882,7 +1882,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
-            "line": 62
+            "line": 55
         },
         {
             "id": "DS-AUTH-002",
@@ -1902,17 +1902,16 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
-            "line": 48
+            "line": 40
         },
         {
             "id": "DS-INVUI-001",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "1-shift CRM invite (tomorrow): pulsing badges, \"Запрошені\" tab, direct accept",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift CRM invite (n+1): pulsing badges, \"Запрошені\" tab, direct accept, badges cleared",
             "tags": [
-                "@prod",
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1921,17 +1920,16 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 150
+            "line": 139
         },
         {
             "id": "DS-INVUI-002",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "4-shift CRM invite (tomorrow, same day): pulsing badges, \"Запрошені\" tab, accept opens shift list",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "4-shift same-day CRM invite (n+1): pulsing badges, \"Запрошені\" tab, accept opens shift list, badges cleared",
             "tags": [
-                "@prod",
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1940,17 +1938,70 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 195
+            "line": 175
         },
         {
             "id": "DS-INVUI-003",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites ( \"Запрошені\") Visibility & Acceptance — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Interact with CRM invite clears pulsing badges on both Tasks tab and \"Запрошені\" tab",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-day CRM invite (n+1): Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
             "tags": [
-                "@prod",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 219
+        },
+        {
+            "id": "DS-INVUI-004",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-day CRM invite (5 days, n+1..n+5): Accept opens shift picker, select day & shift -> confirm, badges cleared",
+            "tags": [
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 256
+        },
+        {
+            "id": "DS-INVUI-005",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-day CRM invite (5 days, n+1..n+5): Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
+            "tags": [
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 305
+        },
+        {
+            "id": "DS-INVUI-006",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed",
+            "tags": [
                 "@ds",
                 "@regression",
                 "@positive",
@@ -1959,7 +2010,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 249
+            "line": 350
         },
         {
             "id": "DS-REG-001",
@@ -1978,7 +2029,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 61
+            "line": 54
         },
         {
             "id": "DS-REG-002",
@@ -1997,7 +2048,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
-            "line": 59
+            "line": 52
         },
         {
             "id": "DS-SMOKE-001",

@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 50 / 161
+- **Total `@prod` tests:** 47 / 164
 - **Read-only (`@prod_safe`):** 24
-- **Mutating with company-scoped hard-delete (`@mutating`):** 26
+- **Mutating with company-scoped hard-delete (`@mutating`):** 23
 
 ### Run Commands
 
@@ -42,11 +42,11 @@
 | `CRM-DEEPLINK-006` | DS CRM Web | `order-deeplink` | Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:24`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L24) |
 | `CRM-DEEPLINK-007` | DS CRM Web | `order-deeplink` | XSS deeplink payload never executes script and clipboard write failure causes zero uncaught page errors | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:79`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L79) |
 | `CRM-DEEPLINK-008` | DS CRM Web | `order-deeplink` | Unauthenticated visitor on /activeOrders is redirected to /login without exposing order deeplinks | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:127`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L127) |
-| `DS-AUTH-001` | DS | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:62`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L62) |
-| `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:48`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L48) |
+| `DS-AUTH-001` | DS | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:55`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L55) |
+| `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:40`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L40) |
 | `DS-SMOKE-001` | DS | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## Mutating with Hard-Delete (`@mutating`) — 26
+## Mutating with Hard-Delete (`@mutating`) — 23
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -72,8 +72,5 @@
 | `API-WITHDRAW-001` | DS API | `shift-withdraw` | Contractor withdraws unconfirmed shift (applied -> withdrawn), disappears from CRM apply-requests, and can re-apply | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:54`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L54) |
 | `API-WITHDRAW-002` | DS API | `shift-withdraw` | Batch withdraw by apply_request withdraws unconfirmed shifts and skips already assigned shift | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:113`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L113) |
 | `API-WITHDRAW-003` | DS API | `shift-withdraw` | Rejects empty reason_id (400), withdraw on assigned shift (400), and cross-contractor BOLA (403/404) | `@ds_api` `@prod` `@mutating` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts:45`](../tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts#L45) |
-| `DS-INVUI-001` | DS | `crm-invites` | 1-shift CRM invite (tomorrow): pulsing badges, "Запрошені" tab, direct accept | `@prod` `@ds` `@regression` `@positive` `@mutating` `@orders` | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:150`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L150) |
-| `DS-INVUI-002` | DS | `crm-invites` | 4-shift CRM invite (tomorrow, same day): pulsing badges, "Запрошені" tab, accept opens shift list | `@prod` `@ds` `@regression` `@positive` `@mutating` `@orders` | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:195`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L195) |
-| `DS-INVUI-003` | DS | `crm-invites` | Interact with CRM invite clears pulsing badges on both Tasks tab and "Запрошені" tab | `@prod` `@ds` `@regression` `@positive` `@mutating` `@orders` | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:249`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L249) |
 | `E2E-SHIFT-001` | DS E2E | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:72`](../tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L72) |
 

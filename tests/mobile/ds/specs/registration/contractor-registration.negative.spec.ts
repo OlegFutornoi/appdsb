@@ -7,6 +7,7 @@ import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { RegistrationScreen } from '@ds/screens/RegistrationScreen.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
+import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 
 describe('До Справи (DS) — Contractor Registration (Negative & Security) @ds @regression @negative @security @mutating @registration', () => {
@@ -22,15 +23,7 @@ describe('До Справи (DS) — Contractor Registration (Negative & Securit
             throw new Error('Missing DS_BUNDLE_ID, ADMIN_API_URL, or DS_CONTRACTOR_2_PHONE in .env / .env.<env>');
         }
 
-        // Under appium:noReset: true, ALWAYS log out in iOS UI BEFORE deleting the contractor on backend
-        await relaunchApp(env.DS_BUNDLE_ID);
-        await homeScreen.dismissOnboardingIfPresent();
-        await homeScreen.waitForLoaded();
-
-        if (!(await homeScreen.isGuest())) {
-            await homeScreen.openProfileTab();
-            await profileScreen.logout();
-        }
+        await ensureGuestBaseline(env.DS_BUNDLE_ID);
 
         // Pre-cleanup: ensure Contractor 2 is not registered so the Registration form always opens
         await new ContractorsApi(env.ADMIN_API_URL).deleteByPhoneIfExists(env.DS_CONTRACTOR_2_PHONE);

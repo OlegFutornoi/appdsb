@@ -35,22 +35,47 @@ export class HomeScreen extends BaseScreen {
         return this.byPredicate('type == "XCUIElementTypeButton" AND label == "Карти Google"');
     }
 
+    /**
+     * Home is "ready" in ANY feed mode (List/SERP or Map) and ANY auth state:
+     * guest CTA, authenticated banner, Google Map canvas, or the main tab bar (Search + Profile).
+     */
+    private async isHomeReady(): Promise<boolean> {
+        // Sequential checks prevent concurrent WDA HTTP contention on single-threaded iOS sessions
+        if (await this.isDisplayed(this.loginCtaSelector, 500)) return true;
+        if (await this.isDisplayed(this.authenticatedBannerSelector, 500)) return true;
+        if (await this.isDisplayed(this.mapCanvasSelector, 500)) return true;
+        return (
+            (await this.isDisplayed(this.searchTabSelector, 500)) &&
+            (await this.isDisplayed(this.profileTabSelector, 500))
+        );
+    }
+
     async waitForLoaded(timeout = 20000): Promise<void> {
-        await allure.step('Wait for DS Home screen to load', async () => {
-            await driver.waitUntil(
-                async () => {
-                    // Check sequentially to prevent concurrent WDA HTTP contention on single-threaded iOS sessions
-                    if (await this.isDisplayed(this.loginCtaSelector, 500)) {
-                        return true;
-                    }
-                    return this.isDisplayed(this.authenticatedBannerSelector, 500);
-                },
-                {
-                    timeout,
-                    interval: 500,
-                    timeoutMsg: 'DS Home screen did not reach guest or authenticated state in time',
-                }
-            );
+        await allure.step('Wait for DS Home screen to load (List or Map)', async () => {
+            await driver.waitUntil(() => this.isHomeReady(), {
+                timeout,
+                interval: 500,
+                timeoutMsg: 'DS Home screen (List or Map) did not become ready in time',
+            });
+        });
+    }
+
+    /** Blue "list" FAB on the Map view: unlabeled Button (no name/label); the geolocation FAB below it is the 2nd such button. */
+    private get mapToListButtonSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND visible == 1 AND label == nil');
+    }
+
+    /** If the feed opened in Map view, tap the blue list button and wait for the List (SERP) view. */
+    async switchToListIfMap(): Promise<void> {
+        if (!(await this.isMapViewDisplayed(1500))) {
+            return;
+        }
+        await allure.step('Feed is in Map view -> tap list button', async () => {
+            await this.tap(this.mapToListButtonSelector, 'Tap blue "list" button on Map');
+            await driver.waitUntil(async () => !(await this.isMapViewDisplayed(500)), {
+                timeout: 10000,
+                timeoutMsg: 'Map view did not switch to List after tapping the list button',
+            });
         });
     }
 
@@ -123,14 +148,41 @@ export class HomeScreen extends BaseScreen {
         });
     }
 
-    async isGuest(): Promise<boolean> {
-        return this.isDisplayed(this.loginCtaSelector, 2500);
+    /**
+     * Race guest CTA vs authenticated banner in a single polling loop so both states resolve in ~0.5-1.5s
+     * instead of waiting out a long negative timeout.
+     */
+    async detectAuthState(timeout = 10000): Promise<'guest' | 'authenticated'> {
+        let state: 'guest' | 'authenticated' = 'authenticated';
+        await driver
+            .waitUntil(
+                async () => {
+                    if (await this.isDisplayed(this.loginCtaSelector, 400)) {
+                        state = 'guest';
+                        return true;
+                    }
+                    if (await this.isDisplayed(this.authenticatedBannerSelector, 400)) {
+                        state = 'authenticated';
+                        return true;
+                    }
+                    return false;
+                },
+                { timeout, interval: 400 }
+            )
+            .catch(() => {
+                // Neither guest CTA nor banner appeared within timeout -> treat as authenticated (needs Profile check)
+                state = 'authenticated';
+            });
+        return state;
+    }
+
+    async isGuest(timeout = 2500): Promise<boolean> {
+        return this.isDisplayed(this.loginCtaSelector, timeout);
     }
 
     async isAuthenticated(): Promise<boolean> {
-        const hasBanner = await this.isDisplayed(this.authenticatedBannerSelector, 5000);
-        const hasGuestCta = await this.isDisplayed(this.loginCtaSelector, 1000);
-        return hasBanner && !hasGuestCta;
+        if (await this.isDisplayed(this.loginCtaSelector, 1500)) return false;
+        return this.isHomeReady();
     }
 
     async openLoginModal(): Promise<void> {
