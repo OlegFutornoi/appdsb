@@ -1,27 +1,27 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 167,
+        "totalTests": 175,
         "byDomain": {
             "DS API": 76,
             "Infra": 14,
             "DS CRM Web": 8,
             "DS": 11,
-            "DSB API": 29,
+            "DSB API": 37,
             "DSB": 6,
             "DSB CRM Web": 10,
             "DS E2E": 13
         },
         "byTag": {
             "@ds_api": 70,
-            "@smoke": 47,
-            "@regression": 151,
-            "@positive": 103,
-            "@mutating": 106,
+            "@smoke": 51,
+            "@regression": 159,
+            "@positive": 107,
+            "@mutating": 114,
             "@orders": 90,
-            "@negative": 64,
-            "@boundary": 37,
-            "@security": 40,
+            "@negative": 68,
+            "@boundary": 41,
+            "@security": 44,
             "@auth": 20,
             "@ds_crm_api": 32,
             "@prod": 48,
@@ -31,8 +31,8 @@
             "@ds": 24,
             "@launch": 9,
             "@dsb_crm_api": 18,
-            "@profile": 24,
-            "@dsb_api": 11,
+            "@profile": 32,
+            "@dsb_api": 19,
             "@dsb": 6,
             "@dsb_crm": 10,
             "@e2e": 13
@@ -2702,6 +2702,162 @@
             "severity": "normal",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
             "line": 494
+        },
+        {
+            "id": "DSB-PUSH-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Register iOS and Android devices with app_version and verify GET list & detail persistence",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.positive.api.spec.ts",
+            "line": 59
+        },
+        {
+            "id": "DSB-PUSH-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Re-registering existing device with app_version returns 200, updates only app_version, preserves device_type, and is idempotent",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.positive.api.spec.ts",
+            "line": 123
+        },
+        {
+            "id": "DSB-PUSH-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Legacy device without app_version upgrades cleanly from null and accepts max-length 255 chars",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.positive.api.spec.ts",
+            "line": 169
+        },
+        {
+            "id": "DSB-PUSH-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Persisted device app_version is visible in DSB Django Admin /notification/device/ list",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.positive.api.spec.ts",
+            "line": 215
+        },
+        {
+            "id": "DSB-PUSH-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Re-registering existing device without app_version or with empty/null/whitespace app_version returns 400 without mutating stored version",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.negative.api.spec.ts",
+            "line": 103
+        },
+        {
+            "id": "DSB-PUSH-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "Boundary and validation checks reject >255 app_version, missing required fields, invalid device_type, unsupported HTTP methods, and unknown UUIDs",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.negative.api.spec.ts",
+            "line": 147
+        },
+        {
+            "id": "DSB-PUSH-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "OWASP AuthN, Mass Assignment, and Fuzzing probes prevent unauthorized access and server leaks",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.negative.api.spec.ts",
+            "line": 251
+        },
+        {
+            "id": "DSB-PUSH-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-update-push",
+            "suite": "DSB App Update Push — Device app_version API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23382",
+            "title": "OWASP BOLA/IDOR: Contractor 2 cannot GET, DELETE, or overwrite Contractor 1 device",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@profile"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-update-push/app-update-push.negative.api.spec.ts",
+            "line": 354
         },
         {
             "id": "DSB-SHIFT-001",

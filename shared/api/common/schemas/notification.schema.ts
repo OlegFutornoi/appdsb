@@ -17,3 +17,24 @@ export const wsNotificationsResponseSchema = z.union([
 ]);
 
 export type WsNotification = z.infer<typeof wsNotificationSchema>;
+
+export const DEVICE_TYPES = ['ios', 'android'] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+
+export const deviceUidSchema = z.looseObject({
+    id: z.string().uuid(),
+    user: z.string().uuid(),
+    device_id: z.string().min(1),
+    device_type: z.enum(DEVICE_TYPES),
+    app_version: z.string().nullable(),
+});
+
+export const deviceUidListResponseSchema = z.looseObject({
+    count: z.number().int().nonnegative(),
+    next: z.string().nullable(),
+    previous: z.string().nullable(),
+    results: z.array(deviceUidSchema),
+});
+
+export type DeviceUid = z.infer<typeof deviceUidSchema>;
+export type DeviceUidListResponse = z.infer<typeof deviceUidListResponseSchema>;

@@ -17,6 +17,13 @@ export interface ListProductEventsOptions {
     allowRelogin?: boolean;
 }
 
+export interface DjangoNotificationDeviceRow {
+    id: string;
+    deviceType: string;
+    appVersion: string | null;
+    active: boolean | null;
+}
+
 /**
  * Lightweight HTTP client for Django Admin (CSRF cookie + form POST, zero browser overhead).
  * On `TEST_ENV=prod`, strictly requires explicit `ALLOW_PROD_HARD_DELETE=true` (or `allowProdHardDelete: true`)
@@ -373,6 +380,82 @@ export class DjangoAdminApi {
         const rows = await this.listRecentProductEvents({ installId, allowRelogin });
         const target = installId.toLowerCase();
         return rows.filter((r) => r.installId.toLowerCase() === target);
+    }
+
+    /**
+     * Searches Django Admin `/notification/device/?q=<query>` and returns whether the `app_version`
+     * column is rendered along with parsed device rows (used to verify Redmine #23382 admin visibility).
+     */
+    async listNotificationDevices(
+        query: string,
+        allowRelogin = true
+    ): Promise<{ hasAppVersionColumn: boolean; rows: DjangoNotificationDeviceRow[] }> {
+        await this.login();
+        const url = `${this.baseUrl}/notification/device/?q=${encodeURIComponent(query)}`;
+
+        const res = await this.fetchWithNetworkRetry(url, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(res);
+
+        if (res.status === 302) {
+            const location = res.headers.get('location') ?? '';
+            if (location.includes('/login/') && allowRelogin) {
+                this.loggedIn = false;
+                return this.listNotificationDevices(query, false);
+            }
+            throw new Error(`Django Admin GET /notification/device/ redirected unexpectedly to "${location}"`);
+        }
+        if (!res.ok) {
+            throw new Error(`Django Admin GET /notification/device/ failed (HTTP ${res.status})`);
+        }
+
+        const html = await res.text();
+        const hasAppVersionColumn = /class="[^"]*\bcolumn-app_version\b[^"]*"/i.test(html);
+        const tbodyMatch = html.match(/<tbody>([\s\S]*?)<\/tbody>/i);
+        if (!tbodyMatch) {
+            return { hasAppVersionColumn, rows: [] };
+        }
+
+        const stripHtml = (raw: string): string =>
+            raw
+                .replace(/<[^>]+>/g, '')
+                .replace(/&nbsp;/g, ' ')
+                .replace(/&amp;/g, '&')
+                .trim();
+
+        const normalizeOptional = (val: string): string | null => (!val || val === '-' || val === '—' ? null : val);
+
+        const rows: DjangoNotificationDeviceRow[] = [];
+        const trMatches = tbodyMatch[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+        for (const trMatch of trMatches) {
+            const trHtml = trMatch[1];
+            const idMatch = trHtml.match(/\/notification\/device\/([0-9a-f-]{36})\/change\//i);
+            if (!idMatch) {
+                continue;
+            }
+            const readCell = (field: string): string => {
+                const m = trHtml.match(
+                    new RegExp(
+                        `<(?:th|td)[^>]*class="[^"]*\\bfield-${field}\\b[^"]*"[^>]*>([\\s\\S]*?)<\\/(?:th|td)>`,
+                        'i'
+                    )
+                );
+                return m ? stripHtml(m[1]) : '';
+            };
+            const activeMatch = trHtml.match(
+                /<td[^>]*class="[^"]*\bfield-active\b[^"]*"[^>]*>[\s\S]*?alt="(True|False)"/i
+            );
+            rows.push({
+                id: idMatch[1],
+                deviceType: readCell('device_type'),
+                appVersion: normalizeOptional(readCell('app_version')),
+                active: activeMatch ? activeMatch[1].toLowerCase() === 'true' : null,
+            });
+        }
+
+        return { hasAppVersionColumn, rows };
     }
 
     /**
