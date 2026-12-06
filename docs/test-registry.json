@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 164,
+        "totalTests": 167,
         "byDomain": {
-            "DS API": 73,
+            "DS API": 76,
             "Infra": 14,
             "DS CRM Web": 8,
             "DS": 11,
@@ -13,18 +13,18 @@
             "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 71,
+            "@ds_api": 70,
             "@smoke": 47,
-            "@regression": 148,
-            "@positive": 101,
-            "@mutating": 103,
-            "@orders": 87,
-            "@negative": 63,
+            "@regression": 151,
+            "@positive": 103,
+            "@mutating": 106,
+            "@orders": 90,
+            "@negative": 64,
             "@boundary": 37,
-            "@security": 39,
+            "@security": 40,
             "@auth": 20,
-            "@ds_crm_api": 28,
-            "@prod": 47,
+            "@ds_crm_api": 32,
+            "@prod": 48,
             "@prod_safe": 61,
             "@registration": 13,
             "@ds_crm": 8,
@@ -1052,24 +1052,24 @@
             "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
-            "suite": "Bad",
+            "suite": "Bad Search",
             "title": "DjangoAdminApi fails closed on prod without ALLOW_PROD_HARD_DELETE or client ownership match",
             "tags": [
-                "@ds_api",
+                "@ds_crm_api",
                 "@regression",
                 "@negative",
-                "@prod_safe"
+                "@mutating"
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 215
+            "line": 250
         },
         {
             "id": "API-ORDERSEARCH-002",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
             "title": "Non-matching search returns empty list and Sales role can search when configured",
             "tags": [
                 "@ds_crm_api",
@@ -1081,15 +1081,15 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 87
+            "line": 131
         },
         {
             "id": "API-ORDERSEARCH-003",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
-            "title": "Search BVA returns clean 200/400 without leaks and Contractor JWT is denied",
+            "suite": "DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Safe search BVA returns clean 200/400, unauthenticated/invalid JWT gets 401, and Contractor JWT is role-scoped",
             "tags": [
                 "@ds_crm_api",
                 "@prod",
@@ -1102,7 +1102,63 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 32
+            "line": 122
+        },
+        {
+            "id": "API-ORDERSEARCH-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Case-insensitive, substring, whitespace-trimmed, multi-word search and pagination/status filter",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 144
+        },
+        {
+            "id": "API-ORDERSEARCH-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive — Deterministic Field Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536",
+            "title": "Seeded order with disjoint tokens is independently searchable by title, street, city, and client company",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 206
+        },
+        {
+            "id": "API-ORDERSEARCH-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Security & Filter-Bypass — Non-Prod) — https://redmine.eco-n-tech.co.uk/issues/23536",
+            "title": "SQLi, XSS, LIKE-wildcard, and invalid pagination never bypass filtering or leak internals",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
+            "line": 184
         },
         {
             "id": "API-REG-001",

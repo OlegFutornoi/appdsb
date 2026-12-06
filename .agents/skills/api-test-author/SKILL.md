@@ -41,6 +41,12 @@ For every endpoint / feature, cover ALL four dimensions:
    - **NEVER** interpolate raw `JSON.stringify(res.data)` into thrown `Error` messages — always wrap with `maskSensitive(res.data)` and truncate (`.slice(0, 500)`).
    - **NEVER** use biased `.sort(() => Math.random() - 0.5)` — use `faker.helpers.arrayElements(...)` or Fisher-Yates.
    - Use `pollUntil()` (`@shared/helpers/polling.js`) for async backend state changes.
+5. **Search & Filter Testing Standards (AST-Enforced in Pre-Commit)**:
+   - **Recall + Precision**: Every positive search/filter test MUST verify BOTH that the target record is returned (recall) AND that **every** returned record actually matches the filter/query (precision) — never `.some(...)` alone (`NO_RECALL_ONLY_SEARCH_ASSERT`).
+   - **Deterministic Field Isolation (`@mutating`)**: When an endpoint searches across multiple fields (e.g. title, street, city, company), add a `@mutating` (non-`@prod`) test seeding an entity with disjoint unique tokens per field + `CleanupRegistry` to prove each field is indexed independently (`toHaveLength(1)`).
+   - **Case, Substring, Whitespace, Multi-Word & Combined Filters**: Cover `toLowerCase()`/`toUpperCase()`, leading/trailing spaces, multi-word queries, pagination (`offset=0` vs `offset=N` non-overlap), and `search` combined with other filters (`status`, `ordering`).
+   - **Zero Filter-Bypass Security Checks (`@mutating`)**: Keep SQLi/XSS/LIKE-wildcard (`%`, `_`) probes out of `@prod_safe` (`NO_PROD_SAFE_FUZZ`). Whenever `200` is allowed for a search security probe, assert `results.length === 0` (SQLi/XSS) or literal-char containment (`%`/`_`) — never status-code-only (`NO_SECURITY_BYPASS_STATUS_ONLY`).
+   - **AuthN + RBAC Accuracy**: Always verify `401` for missing/malformed JWT and accurately assert role-scoped visibility (no leaked draft/deleted/cross-tenant records) matching the test title & `README.md`.
 
 ## 3. Verification
 Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check && npm run test:api` before finishing.

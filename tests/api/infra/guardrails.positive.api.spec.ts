@@ -179,6 +179,41 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             expect(auditRes.stderr).toContain('NO_RAW_FETCH_WITHOUT_TIMEOUT');
             expect(auditRes.stderr).toContain('NO_HARDCODED_YEAR_DATES');
 
+            // Verify Search/Filter AST rules (NO_RECALL_ONLY_SEARCH_ASSERT, NO_SECURITY_BYPASS_STATUS_ONLY)
+            const apiTmpDir = path.join(REPO_ROOT, 'tests', 'api', '.tmp-audit-proof');
+            fs.mkdirSync(apiTmpDir, { recursive: true });
+            try {
+                const badSearchSpec = path.join(apiTmpDir, 'bad-search.negative.api.spec.ts');
+                const xssProbe = ['<scr', 'ipt>alert(1)</scr', 'ipt>'].join('');
+                fs.writeFileSync(
+                    badSearchSpec,
+                    [
+                        "import { expect, test } from '@playwright/test';",
+                        "test.describe('Bad Search @ds_crm_api @regression @negative @mutating', () => {",
+                        "  test('[API-BADSEARCH-001] recall only', async () => {",
+                        "    const list = await api.list({ search: 'foo' });",
+                        "    expect(list.some((x) => x.id === '1')).toBe(true);",
+                        '  });',
+                        "  test('[API-BADSEARCH-002] bypass status only', async () => {",
+                        `    const res = await api.probe({ search: '${xssProbe}' });`,
+                        '    expect([200, 400]).toContain(res.status);',
+                        '  });',
+                        '});',
+                    ].join('\n'),
+                    'utf8'
+                );
+                const searchAuditRes = spawnSync('node', ['scripts/audit-tests.mjs', badSearchSpec], {
+                    cwd: REPO_ROOT,
+                    encoding: 'utf8',
+                    timeout: 15_000,
+                });
+                expect(searchAuditRes.status, 'AST auditor MUST exit non-zero on weak search spec').toBe(1);
+                expect(searchAuditRes.stderr).toContain('NO_RECALL_ONLY_SEARCH_ASSERT');
+                expect(searchAuditRes.stderr).toContain('NO_SECURITY_BYPASS_STATUS_ONLY');
+            } finally {
+                fs.rmSync(apiTmpDir, { recursive: true, force: true });
+            }
+
             // Verify Web AST rules (NO_XPATH_IN_WEB, NO_RAW_LOCATORS_IN_WEB_SPEC, NO_UNSCOPED_TABLE_ROWS_IN_WEB)
             const webTmpDir = path.join(REPO_ROOT, 'tests', 'web', '.tmp-audit-proof');
             fs.mkdirSync(webTmpDir, { recursive: true });

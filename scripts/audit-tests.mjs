@@ -97,15 +97,24 @@ function auditFile(filePath, violations) {
         });
     };
 
-    // Rule 1: @prod_safe must never coexist with fuzzing/SQLi probes (checked per describe block when mixed, or whole file)
+    // Rule 1: @prod_safe must never coexist with fuzzing/SQLi/XSS probes (checked per describe block + whole file)
+    const fuzzTokens = [
+        'SECURITY_FUZZ_PAYLOADS',
+        'DEEPLINK_PATH_BVA_CASES',
+        "' OR '1'='1",
+        "' OR 1=1",
+        '<script>',
+        'UNION SELECT',
+        'DROP TABLE',
+        '..%2F',
+    ];
     if (isSpec && /@prod_safe(?![a-zA-Z0-9_])/.test(sourceText)) {
         const hasMutatingBlock = /@mutating(?![a-zA-Z0-9_])/.test(sourceText);
-        const fuzzTokens = ['SECURITY_FUZZ_PAYLOADS', 'DEEPLINK_PATH_BVA_CASES', "' OR '1'='1", '..%2F'];
         if (!hasMutatingBlock && fuzzTokens.some((tok) => sourceText.includes(tok))) {
             report(
                 'NO_PROD_SAFE_FUZZ',
                 null,
-                'Spec tagged @prod_safe contains SQLi/traversal/fuzz payloads (must be @mutating).'
+                'Spec tagged @prod_safe contains SQLi/XSS/traversal/fuzz payloads (must be @mutating).'
             );
         }
     }
@@ -382,6 +391,70 @@ function auditFile(filePath, violations) {
             }
         }
 
+        // Rule 1b: Per-describe @prod_safe fuzz guard (catches fuzz literals inside @prod_safe block even in mixed files)
+        if (
+            isSpec &&
+            ts.isCallExpression(node) &&
+            (node.expression.getText(sf) === 'test.describe' || node.expression.getText(sf) === 'describe')
+        ) {
+            const descText = node.getText(sf);
+            if (
+                /@prod_safe(?![a-zA-Z0-9_])/.test(descText) &&
+                !/@mutating(?![a-zA-Z0-9_])/.test(descText) &&
+                fuzzTokens.some((tok) => descText.includes(tok))
+            ) {
+                report(
+                    'NO_PROD_SAFE_FUZZ',
+                    node,
+                    '`test.describe` tagged @prod_safe contains SQLi/XSS/traversal/fuzz payloads (move to @mutating block).'
+                );
+            }
+        }
+
+        // Rule 15 & 16: Search/Filter Precision + Security Bypass payload verification in API specs
+        if (
+            rel.startsWith('tests/api/') &&
+            !rel.startsWith('tests/api/infra/') &&
+            isSpec &&
+            ts.isCallExpression(node) &&
+            (node.expression.getText(sf) === 'test' || node.expression.getText(sf) === 'it') &&
+            node.arguments.length >= 2
+        ) {
+            const testBodyText = node.getText(sf);
+
+            // Rule 15: Search tests asserting `.some(...)` (recall) must also verify precision or exact length
+            const usesSearchQuery = /\bsearch\s*:/.test(testBodyText);
+            const usesRecallOnly = /\.some\s*\(/.test(testBodyText);
+            const hasPrecisionCheck =
+                /\.every\s*\(|toHaveLength\s*\(|assertSearchRecallAndPrecision|assertSearchPrecision|matchesOrderSearch|\.filter\s*\(|toEqual\s*\(\s*\[/.test(
+                    testBodyText
+                );
+            if (usesSearchQuery && usesRecallOnly && !hasPrecisionCheck) {
+                report(
+                    'NO_RECALL_ONLY_SEARCH_ASSERT',
+                    node,
+                    'Search test checks `.some(...)` (recall) without any precision/exclusion check (`.every(...)`, `toHaveLength(...)`, or `assertSearchRecallAndPrecision`).'
+                );
+            }
+
+            // Rule 16: Negative security search/filter probes allowing HTTP 200 must assert zero-bypass on results
+            const hasSecurityBypassPayload = /SECURITY_BYPASS_CASES|LIKE wildcard|' OR 1=1|' OR '1'='1|<script>/.test(
+                testBodyText
+            );
+            const allows200 = /\[\s*200\s*,\s*400\s*\]|toBe\s*\(\s*200\s*\)/.test(testBodyText);
+            const inspectsResults =
+                /toHaveLength\s*\(|assertSecurityBypass|extractRawResults|\.every\s*\(|\.results\b|\.length\b/.test(
+                    testBodyText
+                );
+            if (/\.negative\./.test(rel) && hasSecurityBypassPayload && allows200 && !inspectsResults) {
+                report(
+                    'NO_SECURITY_BYPASS_STATUS_ONLY',
+                    node,
+                    'Negative security/wildcard probe allows HTTP 200 without verifying results length/content (a filter bypass returning 200 with all rows would pass!).'
+                );
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
@@ -471,4 +544,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 14 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 16 AST guardrail rules, zero violations.`);

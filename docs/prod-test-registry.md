@@ -4,8 +4,8 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 47 / 164
-- **Read-only (`@prod_safe`):** 24
+- **Total `@prod` tests:** 48 / 167
+- **Read-only (`@prod_safe`):** 25
 - **Mutating with company-scoped hard-delete (`@mutating`):** 23
 
 ### Run Commands
@@ -17,7 +17,7 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 24
+## Read-Only (`@prod_safe`) — 25
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -34,8 +34,9 @@
 | `API-DEEPLINK-008` | DS API | `order-deeplink` | Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts:29`](../tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts#L29) |
 | `API-FEED-002` | DS API | `feed-ranking` | Jooble / ДоСправи orders in PROD open feed display real company name and valid HTTPS logo or fallback | `@ds_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts:101`](../tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts#L101) |
 | `API-FEED-003` | DS API | `feed-ranking` | Open feed query BVA returns clean 200/400 without 500 or server info leaks | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts:32`](../tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts#L32) |
-| `API-ORDERSEARCH-002` | DS API | `order-search` | Non-matching search returns empty list and Sales role can search when configured | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:87`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L87) |
-| `API-ORDERSEARCH-003` | DS API | `order-search` | Search BVA returns clean 200/400 without leaks and Contractor JWT is denied | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@orders` | [`tests/api/ds/order-search/order-search.negative.api.spec.ts:32`](../tests/api/ds/order-search/order-search.negative.api.spec.ts#L32) |
+| `API-ORDERSEARCH-002` | DS API | `order-search` | Non-matching search returns empty list and Sales role can search when configured | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:131`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L131) |
+| `API-ORDERSEARCH-003` | DS API | `order-search` | Safe search BVA returns clean 200/400, unauthenticated/invalid JWT gets 401, and Contractor JWT is role-scoped | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@orders` | [`tests/api/ds/order-search/order-search.negative.api.spec.ts:122`](../tests/api/ds/order-search/order-search.negative.api.spec.ts#L122) |
+| `API-ORDERSEARCH-004` | DS API | `order-search` | Case-insensitive, substring, whitespace-trimmed, multi-word search and pagination/status filter | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:144`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L144) |
 | `CRM-DEEPLINK-001` | DS CRM Web | `order-deeplink` | Active order with deeplink renders read-only URL block matching live API with zero runtime errors | `@ds_crm` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:27`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L27) |
 | `CRM-DEEPLINK-002` | DS CRM Web | `order-deeplink` | Clicking Копіювати copies full untruncated deeplink to clipboard and shows Скопійовано! toast | `@ds_crm` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:58`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L58) |
 | `CRM-DEEPLINK-005` | DS CRM Web | `order-deeplink` | Deeplink block stays non-overflowing across 1440px, 1280px, and 1024px viewports and input rejects keyboard edits | `@ds_crm` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts:80`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.positive.web.spec.ts#L80) |
