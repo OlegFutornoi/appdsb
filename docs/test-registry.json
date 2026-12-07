@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 173,
+        "totalTests": 177,
         "byDomain": {
-            "DS API": 79,
+            "DS API": 81,
             "Infra": 14,
-            "DS CRM Web": 11,
+            "DS CRM Web": 13,
             "DS": 11,
             "DSB API": 29,
             "DSB": 6,
@@ -13,21 +13,21 @@
             "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 70,
-            "@smoke": 47,
-            "@regression": 157,
-            "@positive": 107,
-            "@mutating": 108,
-            "@orders": 96,
-            "@negative": 66,
+            "@ds_api": 72,
+            "@smoke": 48,
+            "@regression": 161,
+            "@positive": 109,
+            "@mutating": 111,
+            "@orders": 100,
+            "@negative": 68,
             "@boundary": 39,
-            "@security": 42,
+            "@security": 44,
             "@auth": 20,
             "@ds_crm_api": 35,
-            "@prod": 52,
-            "@prod_safe": 65,
+            "@prod": 53,
+            "@prod_safe": 66,
             "@registration": 13,
-            "@ds_crm": 11,
+            "@ds_crm": 13,
             "@ds": 24,
             "@launch": 9,
             "@dsb_crm_api": 18,
@@ -442,7 +442,7 @@
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-clone",
-            "suite": "DS Order Clone API (Positive)",
+            "suite": "DS Order Clone API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23572",
             "title": "Cloning open order (is_open: true) preserves is_open: true and keeps clone visible in CRM and contractor open feed",
             "tags": [
                 "@ds_api",
@@ -454,14 +454,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
-            "line": 37
+            "line": 56
         },
         {
             "id": "API-CLONE-002",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-clone",
-            "suite": "DS Order Clone Private Invite API (Positive)",
+            "suite": "DS Order Clone Private Invite API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23572",
             "title": "Cloning closed order (is_open: false) keeps it out of open feed and delivers it via CRM invite in contractor offers",
             "tags": [
                 "@ds_api",
@@ -473,15 +473,15 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
-            "line": 117
+            "line": 156
         },
         {
             "id": "API-CLONE-003",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-clone",
-            "suite": "DS Order Clone API (Negative & Security)",
-            "title": "Unauthenticated POST /v1/orders/order/{id}/clone/ returns 401 without server info leak",
+            "suite": "DS Order Clone API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23572",
+            "title": "Unauthenticated and malformed JWT POST /v1/orders/order/{id}/clone/ return 401 without server info leak",
             "tags": [
                 "@ds_api",
                 "@prod",
@@ -493,14 +493,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 25
+            "line": 86
         },
         {
             "id": "API-CLONE-004",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-clone",
-            "suite": "DS Order Clone API (Negative & Security)",
+            "suite": "DS Order Clone API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23572",
             "title": "BFLA: Contractor and HR tokens are forbidden (403) from cloning orders via CRM endpoint",
             "tags": [
                 "@ds_api",
@@ -513,14 +513,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 33
+            "line": 100
         },
         {
             "id": "API-CLONE-005",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-clone",
-            "suite": "DS Order Clone API (Negative & Security)",
+            "suite": "DS Order Clone API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23572",
             "title": "Boundary: non-existent and malformed order UUIDs on clone return 400/404 without 500",
             "tags": [
                 "@ds_api",
@@ -533,7 +533,44 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 61
+            "line": 136
+        },
+        {
+            "id": "API-CLONE-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone Across Lifecycle Statuses (Positive, Non-Prod) — https://redmine.eco-n-tech.co.uk/issues/23572",
+            "title": "Cloning active and paused open orders preserves is_open: true and core business fields",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
+            "line": 235
+        },
+        {
+            "id": "API-CLONE-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-clone",
+            "suite": "DS Order Clone API (Security — Mass Assignment, Non-Prod) — https://redmine.eco-n-tech.co.uk/issues/23572",
+            "title": "OWASP API3: Mass Assignment body overrides (is_open, status, hourly_rate, name) are ignored or rejected on clone",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
+            "line": 163
         },
         {
             "id": "API-CRMLOGIC-001",
@@ -1815,6 +1852,45 @@
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts",
             "line": 45
+        },
+        {
+            "id": "CRM-CLONE-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-clone",
+            "suite": "DS CRM Order Clone Web UI (Positive — #23572) — https://redmine.eco-n-tech.co.uk/issues/23572",
+            "title": "Clicking Клонувати on an open active order fires POST /clone/ (201), preserves is_open: true and fields, with zero runtime errors",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-clone/order-clone.positive.web.spec.ts",
+            "line": 26
+        },
+        {
+            "id": "CRM-CLONE-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-clone",
+            "suite": "DS CRM Order Clone Web UI (Negative & Read-Only Guard) — https://redmine.eco-n-tech.co.uk/issues/23572",
+            "title": "Unauthenticated /activeOrders redirects to /login hiding Клонувати; authenticated agent sees enabled Клонувати on active order with zero runtime errors",
+            "tags": [
+                "@ds_crm",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-clone/order-clone.negative.web.spec.ts",
+            "line": 19
         },
         {
             "id": "CRM-DEEPLINK-001",

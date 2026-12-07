@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
+import { orderCloneResponseSchema } from '@shared/api/common/schemas/order.schema.js';
 
 export interface ActiveOrdersRuntimeReport {
     pageErrors: string[];
@@ -41,6 +43,7 @@ export class ActiveOrdersPage {
     readonly filterPopover: Locator;
     readonly filterChips: Locator;
     readonly leftListPane: Locator;
+    readonly cloneOrderButton: Locator;
     readonly deeplinkRoot: Locator;
     readonly deeplinkDivider: Locator;
     readonly deeplinkField: Locator;
@@ -88,6 +91,7 @@ export class ActiveOrdersPage {
         this.filterPopover = page.locator('.ant-popover:visible').first();
         this.filterChips = page.locator('.ant-tag');
         this.leftListPane = page.locator('div').filter({ has: this.searchInput }).last().locator('..');
+        this.cloneOrderButton = page.getByRole('button', { name: 'Клонувати' }).first();
         this.deeplinkRoot = page.locator('.order-deeplink');
         this.deeplinkDivider = page.locator('.order-deeplink__divider');
         this.deeplinkField = page.locator('.order-deeplink__field');
@@ -473,6 +477,30 @@ export class ActiveOrdersPage {
 
     async assertEmptyListState(): Promise<void> {
         await expect(this.leftListPane.getByText(/₴\/год/)).toHaveCount(0, { timeout: 10_000 });
+    }
+
+    async assertCloneButtonVisible(): Promise<void> {
+        await expect(this.cloneOrderButton).toBeVisible({ timeout: 10_000 });
+        await expect(this.cloneOrderButton).toBeEnabled({ timeout: 5_000 });
+    }
+
+    async cloneSelectedOrderAndCapture(expectedSourceOrderId: string): Promise<{ status: number; clonedId: string }> {
+        await this.assertCloneButtonVisible();
+        const responsePromise = this.page.waitForResponse(
+            (res) =>
+                res.request().method() === 'POST' &&
+                res.url().includes(`/v1/orders/order/${expectedSourceOrderId}/clone/`),
+            { timeout: 15_000 }
+        );
+        await this.cloneOrderButton.click();
+        const res = await responsePromise;
+        expect(res.status(), `POST /v1/orders/order/${expectedSourceOrderId}/clone/ must return 201`).toBe(201);
+        const parsed = assertSchema(
+            orderCloneResponseSchema,
+            await res.json(),
+            `POST /v1/orders/order/${expectedSourceOrderId}/clone/`
+        );
+        return { status: res.status(), clonedId: parsed.id };
     }
 
     assertListResponseMatchesFilter(

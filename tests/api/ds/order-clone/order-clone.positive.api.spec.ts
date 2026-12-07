@@ -21,8 +21,27 @@ function getCompanyId(client: unknown): string | undefined {
     return undefined;
 }
 
+function getCategoryId(category: unknown): string | undefined {
+    if (typeof category === 'string') return category;
+    if (category && typeof category === 'object' && 'id' in category && typeof category.id === 'string') {
+        return category.id;
+    }
+    return undefined;
+}
+
+function getAddressesSignature(addresses: unknown): string[] {
+    if (!Array.isArray(addresses)) return [];
+    return addresses
+        .map((addr) => {
+            if (!addr || typeof addr !== 'object') return '';
+            const a = addr as { city?: string; street?: string; house_number?: string };
+            return `${a.city ?? ''}|${a.street ?? ''}|${a.house_number ?? ''}`;
+        })
+        .sort();
+}
+
 test.describe(
-    'DS Order Clone API (Positive)',
+    'DS Order Clone API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23572',
     {
         tag: [
             '@ds_api', // product
@@ -65,6 +84,16 @@ test.describe(
 
                 const originalCrm = await ordersApi.getCrmOrderDetail(order.id);
                 expect(originalCrm.is_open).toBe(true);
+                expect(getCompanyId(originalCrm.client), 'Source order must have client id').toBeTruthy();
+                expect(getCategoryId(originalCrm.category), 'Source order must match seeded category').toBe(
+                    category!.id
+                );
+                expect(originalCrm.hourly_rate, 'Source order must have non-empty hourly_rate').toBeTruthy();
+                expect(getShiftsCount(originalCrm.shifts), 'Source order must have >= 1 shift').toBeGreaterThan(0);
+                expect(
+                    getAddressesSignature(originalCrm.addresses).length,
+                    'Source order must have >= 1 address'
+                ).toBeGreaterThan(0);
 
                 const cloned = await ordersApi.cloneOrderAsCrm(order.id);
                 cleanup.register(`hard-delete cloned order ${cloned.id}`, async () => {
@@ -75,6 +104,16 @@ test.describe(
                 expect(clonedCrm.id).toBe(cloned.id);
                 expect(clonedCrm.id).not.toBe(order.id);
                 expect(clonedCrm.is_open, 'Cloned order must preserve is_open=true from source order').toBe(true);
+                expect(clonedCrm.name, 'Cloned order must preserve order name').toBe(originalCrm.name);
+                expect(getCompanyId(clonedCrm.client), 'Cloned order must preserve client company').toBe(
+                    getCompanyId(originalCrm.client)
+                );
+                expect(getCategoryId(clonedCrm.category), 'Cloned order must preserve category').toBe(
+                    getCategoryId(originalCrm.category)
+                );
+                expect(getAddressesSignature(clonedCrm.addresses), 'Cloned order must preserve addresses').toEqual(
+                    getAddressesSignature(originalCrm.addresses)
+                );
                 expect(clonedCrm.hourly_rate).toBe(originalCrm.hourly_rate);
                 expect(getShiftsCount(clonedCrm.shifts)).toBe(getShiftsCount(originalCrm.shifts));
 
@@ -102,7 +141,7 @@ test.describe(
 );
 
 test.describe(
-    'DS Order Clone Private Invite API (Positive)',
+    'DS Order Clone Private Invite API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23572',
     {
         tag: [
             '@ds_api', // product
@@ -174,6 +213,85 @@ test.describe(
                 );
                 expect(foundInvite.invite_id).toBe(createdInvite.invite_id);
                 expect(foundInvite.order.id).toBe(cloned.id);
+            } finally {
+                await cleanup.runAll();
+            }
+        });
+    }
+);
+
+test.describe(
+    'DS Order Clone Across Lifecycle Statuses (Positive, Non-Prod) — https://redmine.eco-n-tech.co.uk/issues/23572',
+    {
+        tag: [
+            '@ds_api', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
+    },
+    () => {
+        test('[API-CLONE-006] Cloning active and paused open orders preserves is_open: true and core business fields', async () => {
+            test.setTimeout(90_000);
+            const cleanup = new CleanupRegistry();
+            const ordersApi = new OrdersApi();
+
+            try {
+                const baseline = await ordersApi.listCrmOrders({ limit: 20 });
+                const catSource = requireDefined(
+                    baseline.find((o) => Boolean(getCategoryId(o.category))),
+                    'Need at least 1 existing CRM order with a valid category'
+                );
+                const categoryId = requireDefined(getCategoryId(catSource.category), 'Missing category id');
+
+                const { order } = await ordersApi.createVacancyAsHr({
+                    categoryId,
+                    categoryName: `AqaCloneStatus-${Date.now()}`,
+                    testId: `API-CLONE-006-${Date.now()}`,
+                    timingOverrides: { startOffsetMinutes: 120, durationHours: 4 },
+                    extraPayloadFields: { is_open: true },
+                });
+                cleanup.register(`cleanup source order ${order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(order.id);
+                });
+
+                await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
+                const activeSource = await ordersApi.getCrmOrderDetail(order.id);
+                expect(activeSource.status).toBe('active');
+                expect(activeSource.is_open).toBe(true);
+                expect(activeSource.hourly_rate, 'Active source order must have non-empty hourly_rate').toBeTruthy();
+                expect(getShiftsCount(activeSource.shifts), 'Active source order must have >= 1 shift').toBeGreaterThan(
+                    0
+                );
+
+                const cloneFromActive = await ordersApi.cloneOrderAsCrm(order.id);
+                cleanup.register(`cleanup clone-from-active ${cloneFromActive.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(cloneFromActive.id);
+                });
+                const cloneFromActiveDetail = await ordersApi.getCrmOrderDetail(cloneFromActive.id);
+                expect(cloneFromActiveDetail.is_open, 'Clone of active order must preserve is_open=true').toBe(true);
+                expect(cloneFromActiveDetail.name).toBe(activeSource.name);
+                expect(cloneFromActiveDetail.hourly_rate).toBe(activeSource.hourly_rate);
+                expect(getShiftsCount(cloneFromActiveDetail.shifts)).toBe(getShiftsCount(activeSource.shifts));
+
+                await ordersApi.changeOrderStatusAsCrm(order.id, 'paused', true);
+                const pausedSource = await ordersApi.getCrmOrderDetail(order.id);
+                expect(pausedSource.status).toBe('paused');
+                expect(pausedSource.hourly_rate, 'Paused source order must have non-empty hourly_rate').toBeTruthy();
+                expect(getShiftsCount(pausedSource.shifts), 'Paused source order must have >= 1 shift').toBeGreaterThan(
+                    0
+                );
+
+                const cloneFromPaused = await ordersApi.cloneOrderAsCrm(order.id);
+                cleanup.register(`cleanup clone-from-paused ${cloneFromPaused.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(cloneFromPaused.id);
+                });
+                const cloneFromPausedDetail = await ordersApi.getCrmOrderDetail(cloneFromPaused.id);
+                expect(cloneFromPausedDetail.is_open, 'Clone of paused order must preserve is_open=true').toBe(true);
+                expect(cloneFromPausedDetail.name).toBe(pausedSource.name);
+                expect(cloneFromPausedDetail.hourly_rate).toBe(pausedSource.hourly_rate);
+                expect(getShiftsCount(cloneFromPausedDetail.shifts)).toBe(getShiftsCount(pausedSource.shifts));
             } finally {
                 await cleanup.runAll();
             }
