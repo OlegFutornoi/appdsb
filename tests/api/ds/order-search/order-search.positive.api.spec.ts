@@ -4,6 +4,10 @@ import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined, type CrmOrderDetail } from '@shared/api/common/schemas/order.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 
+function offsetIsoDate(daysOffset: number): string {
+    return new Date(Date.now() + daysOffset * 86_400_000).toISOString().slice(0, 10);
+}
+
 function extractClientName(client: CrmOrderDetail['client']): string {
     if (!client || typeof client === 'string') return '';
     return (client.name ?? '').trim();
@@ -77,8 +81,32 @@ async function verifySalesRoleSearchIfConfigured(email?: string, password?: stri
     assertSearchRecallAndPrecision(salesSearch, target.id, query, 'sales title');
 }
 
+async function verifyDateEndFilterIfPresent(
+    ordersApi: OrdersApi,
+    target: CrmOrderDetail,
+    query: string
+): Promise<void> {
+    const rawDateEnd = (target as Record<string, unknown>).date_end;
+    const targetEndDate = typeof rawDateEnd === 'string' ? rawDateEnd.slice(0, 10) : undefined;
+    if (!targetEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(targetEndDate)) return;
+
+    const byDate = await ordersApi.listCrmOrders({
+        limit: 50,
+        is_open: true,
+        status: 'active',
+        search: query,
+        date_end_from: targetEndDate,
+        date_end_to: targetEndDate,
+    });
+    assertSearchRecallAndPrecision(byDate, target.id, query, 'search + status=active + date_end');
+    expect(
+        byDate.every((o) => o.status === 'active'),
+        'Combined search + status=active + date_end must return only active orders'
+    ).toBe(true);
+}
+
 test.describe(
-    'DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538',
+    'DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585',
     {
         tag: [
             '@ds_crm_api', // product
@@ -188,11 +216,72 @@ test.describe(
                 `Combined search + status=${target.status} must return only orders in status ${target.status}`
             ).toBe(true);
         });
+
+        test('[API-ORDERSEARCH-007] Combined search + is_open + single/multi status and date_end filters strictly enforce AND semantics', async () => {
+            const ordersApi = new OrdersApi();
+            const openActive = await ordersApi.listCrmOrders({ is_open: true, status: 'active', limit: 50 });
+            expect(openActive.length, 'Expected at least 1 open active order on environment').toBeGreaterThan(0);
+
+            const target = requireDefined(
+                openActive.find(
+                    (o) =>
+                        o.name.trim().length >= 3 &&
+                        typeof (o as Record<string, unknown>).date_end === 'string' &&
+                        /^\d{4}-\d{2}-\d{2}/.test(String((o as Record<string, unknown>).date_end))
+                ) ?? openActive.find((o) => o.name.trim().length >= 3),
+                'Expected at least 1 open active order with searchable name'
+            );
+            const query = target.name.trim().slice(0, 12);
+
+            const [activeOnly, pausedOnly, activeAndPaused, archivedOnly] = await Promise.all([
+                ordersApi.listCrmOrders({ limit: 50, is_open: true, status: 'active', search: query }),
+                ordersApi.listCrmOrders({ limit: 50, is_open: true, status: 'paused', search: query }),
+                ordersApi.listCrmOrders({
+                    limit: 50,
+                    is_open: true,
+                    status: ['active', 'paused'],
+                    search: query,
+                }),
+                ordersApi.listCrmOrders({ limit: 50, is_open: true, status: 'archived', search: query }),
+            ]);
+
+            assertSearchRecallAndPrecision(activeOnly, target.id, query, 'is_open=true + status=active');
+            expect(
+                activeOnly.every((o) => o.status === 'active' && o.is_open !== false),
+                'search + is_open=true + status=active must never return non-active orders'
+            ).toBe(true);
+
+            expect(
+                pausedOnly.every((o) => o.status === 'paused' && matchesOrderSearch(o, query)),
+                'search + is_open=true + status=paused must return only paused matching orders'
+            ).toBe(true);
+            expect(
+                pausedOnly.some((o) => o.id === target.id),
+                `Active order ${target.id} must not appear under status=paused`
+            ).toBe(false);
+
+            assertSearchRecallAndPrecision(activeAndPaused, target.id, query, 'is_open=true + status=[active,paused]');
+            expect(
+                activeAndPaused.every((o) => (o.status === 'active' || o.status === 'paused') && o.is_open !== false),
+                'Multi-status search must return only active/paused orders and exclude cancelled/archived'
+            ).toBe(true);
+
+            expect(
+                archivedOnly.every((o) => o.status === 'archived' && matchesOrderSearch(o, query)),
+                'search + is_open=true + status=archived must return only archived matching orders'
+            ).toBe(true);
+            expect(
+                archivedOnly.some((o) => o.id === target.id),
+                `Active order ${target.id} must not appear under status=archived`
+            ).toBe(false);
+
+            await verifyDateEndFilterIfPresent(ordersApi, target, query);
+        });
     }
 );
 
 test.describe(
-    'DS CRM Order Search API (Positive — Deterministic Field Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536',
+    'DS CRM Order Search API (Positive — Deterministic Field & Status Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23585',
     {
         tag: [
             '@ds_crm_api', // product
@@ -252,6 +341,87 @@ test.describe(
                 expect(byCity[0].id).toBe(order.id);
 
                 assertSearchRecallAndPrecision(byCompany, order.id, hrProfile.company.name, 'seeded client.name');
+            } finally {
+                await cleanup.runAll();
+            }
+        });
+
+        test('[API-ORDERSEARCH-008] Deterministic #23585 guard: status filter strictly isolates active/paused/cancelled orders sharing one token with is_open=true', async () => {
+            test.setTimeout(90_000);
+            const ordersApi = new OrdersApi();
+            const cleanup = new CleanupRegistry();
+
+            const uid = Date.now().toString(36).toUpperCase();
+            const sharedToken = `AqaStatusIso${uid}`;
+
+            const baseline = await ordersApi.listCrmOrders({ limit: 20 });
+            const catSource = requireDefined(
+                baseline.find((o) => typeof o.category === 'string' || Boolean(o.category?.id)),
+                'Need at least 1 existing CRM order with a valid category to seed status-isolation orders'
+            );
+            const categoryId = extractCategoryId(catSource);
+
+            try {
+                const seedOrder = async (suffix: string) => {
+                    const { order } = await ordersApi.createVacancyAsHr({
+                        categoryId,
+                        categoryName: `${sharedToken}-${suffix}`,
+                        testId: `ORDERSEARCH-008-${suffix}-${uid}`,
+                        extraPayloadFields: { name: `${sharedToken}-${suffix}`, is_open: true },
+                    });
+                    cleanup.register(`cleanup ${suffix} order ${order.id}`, async () => {
+                        await ordersApi.cleanupOrderAsCrm(order.id);
+                    });
+                    await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
+                    return order;
+                };
+
+                const [activeOrder, pausedOrder, cancelledOrder] = await Promise.all([
+                    seedOrder('ACT'),
+                    seedOrder('PAU'),
+                    seedOrder('CAN'),
+                ]);
+                await Promise.all([
+                    ordersApi.changeOrderStatusAsCrm(pausedOrder.id, 'paused'),
+                    ordersApi.changeOrderStatusAsCrm(cancelledOrder.id, 'cancelled'),
+                ]);
+
+                const [onlyActive, onlyPaused, onlyCancelled, activeAndPaused, openNoStatus, futureDateEmpty] =
+                    await Promise.all([
+                        ordersApi.listCrmOrders({ limit: 20, is_open: true, status: 'active', search: sharedToken }),
+                        ordersApi.listCrmOrders({ limit: 20, is_open: true, status: 'paused', search: sharedToken }),
+                        ordersApi.listCrmOrders({
+                            limit: 20,
+                            is_open: true,
+                            status: 'cancelled',
+                            search: sharedToken,
+                        }),
+                        ordersApi.listCrmOrders({
+                            limit: 20,
+                            is_open: true,
+                            status: ['active', 'paused'],
+                            search: sharedToken,
+                        }),
+                        ordersApi.listCrmOrders({ limit: 20, is_open: true, search: sharedToken }),
+                        ordersApi.listCrmOrders({
+                            limit: 20,
+                            is_open: true,
+                            status: 'active',
+                            search: sharedToken,
+                            date_end_from: offsetIsoDate(3650),
+                            date_end_to: offsetIsoDate(3650),
+                        }),
+                    ]);
+
+                expect(onlyActive.map((o) => o.id)).toEqual([activeOrder.id]);
+                expect(onlyPaused.map((o) => o.id)).toEqual([pausedOrder.id]);
+                expect(onlyCancelled.map((o) => o.id)).toEqual([cancelledOrder.id]);
+                expect(new Set(activeAndPaused.map((o) => o.id))).toEqual(new Set([activeOrder.id, pausedOrder.id]));
+                expect(
+                    openNoStatus.length,
+                    'Baseline proof (#23585): is_open=true without status returns non-active orders too'
+                ).toBeGreaterThanOrEqual(2);
+                expect(futureDateEmpty, 'Future date_end window must return 0 orders').toHaveLength(0);
             } finally {
                 await cleanup.runAll();
             }

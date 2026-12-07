@@ -15,7 +15,8 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 - [ ] Locator priority respected: `~accessibilityId` → `-ios predicate string` → `-ios class chain`. **Zero XPath** unless explicitly justified.
 - [ ] No `driver.pause()` / `browser.pause()` / `driver.debug()`.
 
-### Axis 2 — API & Manager Cabinet (`shared/api/`, `admin/specs/*.api.spec.ts`)
+### Axis 2 — API & Manager Cabinet (`shared/api/`, `tests/api/**/*.api.spec.ts`)
+- [ ] Every applicable P0 category in `config/qa-test-standards.json` (`api.categories` & `web_crm_hr.categories`) is covered or explicitly justified as N/A.
 - [ ] No hardcoded URLs, tokens, phone numbers, or passwords (all via `getEnv()`).
 - [ ] Sensitive headers/fields masked before logging (`maskSensitive`).
 - [ ] Created test data registered in `CleanupRegistry` and cleaned in `afterEach`.

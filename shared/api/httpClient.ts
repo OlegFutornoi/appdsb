@@ -1,9 +1,11 @@
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+export type HttpQueryParamValue = string | number | boolean | readonly (string | number | boolean)[] | undefined;
+
 export interface HttpRequestOptions {
     method?: HttpMethod;
     headers?: Record<string, string>;
-    query?: Record<string, string | number | boolean | undefined>;
+    query?: Record<string, HttpQueryParamValue>;
     body?: unknown;
     timeoutMs?: number;
 }
@@ -215,7 +217,15 @@ export class HttpClient {
         }
         const url = new URL(normalized);
         for (const [key, val] of Object.entries(query)) {
-            if (val !== undefined) {
+            if (val === undefined) {
+                continue;
+            }
+            if (Array.isArray(val)) {
+                url.searchParams.delete(key);
+                for (const item of val) {
+                    url.searchParams.append(key, String(item));
+                }
+            } else {
                 url.searchParams.set(key, String(val));
             }
         }

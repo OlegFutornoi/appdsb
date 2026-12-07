@@ -284,7 +284,9 @@ export class OrdersApi {
         return assertSchema(orderEntitySchema, res.data, `GET /v1/orders/external/${orderId}/`);
     }
 
-    async listCrmOrders(query?: Record<string, string | number | boolean>): Promise<CrmOrderDetail[]> {
+    async listCrmOrders(
+        query?: Record<string, string | number | boolean | readonly (string | number | boolean)[] | undefined>
+    ): Promise<CrmOrderDetail[]> {
         const headers = await this.crmAuth.getAuthHeader();
         const res = await this.client.get<unknown>('/v1/orders/order/', { headers, query });
         if (!res.ok) {
@@ -342,7 +344,7 @@ export class OrdersApi {
     async probeCrmOrderRaw(
         endpoint: string,
         options?: {
-            query?: Record<string, string | number | boolean>;
+            query?: Record<string, string | number | boolean | readonly (string | number | boolean)[] | undefined>;
             tokenOverride?: string | null;
         }
     ): Promise<HttpResponse<unknown>> {

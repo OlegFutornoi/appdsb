@@ -6,12 +6,41 @@ export interface ActiveOrdersRuntimeReport {
     failedApiCalls: string[];
 }
 
+export type CrmOrderFilterStatusLabel = 'Активні' | 'На паузі' | 'Архівні';
+export type CrmOrderFilterDateLabel = 'Сьогодні' | 'Завтра';
+
+export interface CapturedOrderSummary {
+    id: string;
+    name: string;
+    status: string;
+    is_open: boolean;
+}
+
+export interface CapturedOrdersListRequest {
+    url: string;
+    searchParams: URLSearchParams;
+    statuses: string[];
+    isOpen: string | null;
+    search: string | null;
+    dateEndFrom: string | null;
+    dateEndTo: string | null;
+    count: number;
+    items: CapturedOrderSummary[];
+}
+
+const ALL_STATUS_LABELS: readonly CrmOrderFilterStatusLabel[] = ['Активні', 'На паузі', 'Архівні'];
+
 export class ActiveOrdersPage {
     readonly page: Page;
     readonly baseUrl: string;
     readonly pageHeading: Locator;
     readonly ordersModeRadio: Locator;
     readonly searchInput: Locator;
+    readonly clearSearchButton: Locator;
+    readonly filterButton: Locator;
+    readonly filterPopover: Locator;
+    readonly filterChips: Locator;
+    readonly leftListPane: Locator;
     readonly deeplinkRoot: Locator;
     readonly deeplinkDivider: Locator;
     readonly deeplinkField: Locator;
@@ -51,6 +80,14 @@ export class ActiveOrdersPage {
         this.pageHeading = page.getByText('Відгуки і пропозиції', { exact: true });
         this.ordersModeRadio = page.locator('label.ant-radio-button-wrapper').nth(1);
         this.searchInput = page.getByPlaceholder(/Пошу/i).first();
+        this.clearSearchButton = page.locator('.ant-input-clear-icon').first();
+        this.filterButton = page
+            .locator('button.btn.btn-secondary')
+            .filter({ hasNotText: /Клонувати|Відмінити/ })
+            .first();
+        this.filterPopover = page.locator('.ant-popover:visible').first();
+        this.filterChips = page.locator('.ant-tag');
+        this.leftListPane = page.locator('div').filter({ has: this.searchInput }).last().locator('..');
         this.deeplinkRoot = page.locator('.order-deeplink');
         this.deeplinkDivider = page.locator('.order-deeplink__divider');
         this.deeplinkField = page.locator('.order-deeplink__field');
@@ -289,5 +326,184 @@ export class ActiveOrdersPage {
             return;
         }
         await this.assertDeeplinkHidden(expectedFormNumber);
+    }
+
+    private waitForOrdersListResponse(predicate?: (url: URL) => boolean): Promise<CapturedOrdersListRequest> {
+        return this.page
+            .waitForResponse(
+                (res) => {
+                    if (res.request().method() !== 'GET' || res.status() !== 200) return false;
+                    if (!res.url().includes('/v1/orders/order/?')) return false;
+                    const parsed = new URL(res.url());
+                    return predicate ? predicate(parsed) : true;
+                },
+                { timeout: 15_000 }
+            )
+            .then(async (res) => {
+                const parsed = new URL(res.url());
+                const json = (await res.json()) as {
+                    count?: number;
+                    results?: Array<Record<string, unknown>>;
+                };
+                const rawItems = Array.isArray(json) ? (json as Array<Record<string, unknown>>) : (json.results ?? []);
+                const items: CapturedOrderSummary[] = rawItems.map((item) => ({
+                    id: String(item.id ?? ''),
+                    name: String(item.name ?? ''),
+                    status: String(item.status ?? ''),
+                    is_open: Boolean(item.is_open),
+                }));
+                return {
+                    url: res.url(),
+                    searchParams: parsed.searchParams,
+                    statuses: parsed.searchParams.getAll('status'),
+                    isOpen: parsed.searchParams.get('is_open'),
+                    search: parsed.searchParams.get('search'),
+                    dateEndFrom: parsed.searchParams.get('date_end_from'),
+                    dateEndTo: parsed.searchParams.get('date_end_to'),
+                    count: typeof json.count === 'number' ? json.count : items.length,
+                    items,
+                };
+            });
+    }
+
+    async gotoActiveOrdersTabAndCapture(): Promise<CapturedOrdersListRequest> {
+        await this.page.goto(`${this.baseUrl}/activeOrders`, { waitUntil: 'domcontentloaded' });
+        await expect(this.pageHeading).toBeVisible({ timeout: 15_000 });
+        await expect(this.ordersModeRadio).toBeVisible({ timeout: 15_000 });
+
+        const responsePromise = this.waitForOrdersListResponse();
+        await this.ordersModeRadio.click();
+        const captured = await responsePromise;
+        await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
+        return captured;
+    }
+
+    async searchOrdersAndCapture(query: string): Promise<CapturedOrdersListRequest> {
+        await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
+        const trimmed = query.trim();
+        const responsePromise = this.waitForOrdersListResponse((url) =>
+            trimmed.length > 0 ? url.searchParams.get('search') === query : !url.searchParams.has('search')
+        );
+        await this.searchInput.fill(query);
+        return responsePromise;
+    }
+
+    async clearSearchAndCapture(): Promise<CapturedOrdersListRequest> {
+        const responsePromise = this.waitForOrdersListResponse((url) => !url.searchParams.get('search'));
+        if (await this.clearSearchButton.isVisible().catch(() => false)) {
+            await this.clearSearchButton.click();
+        } else {
+            await this.searchInput.fill('');
+        }
+        return responsePromise;
+    }
+
+    async openFiltersPopover(): Promise<void> {
+        if (await this.filterPopover.isVisible().catch(() => false)) {
+            return;
+        }
+        await expect(this.filterButton).toBeVisible({ timeout: 10_000 });
+        await this.filterButton.click();
+        await expect(this.filterPopover).toBeVisible({ timeout: 5_000 });
+    }
+
+    async applyFiltersAndCapture(options: {
+        statuses: readonly CrmOrderFilterStatusLabel[];
+        datePreset?: CrmOrderFilterDateLabel;
+    }): Promise<CapturedOrdersListRequest> {
+        await this.openFiltersPopover();
+        const desired = new Set(options.statuses);
+
+        for (const label of ALL_STATUS_LABELS) {
+            const checkboxLabel = this.filterPopover.locator('label', { hasText: label }).first();
+            await expect(checkboxLabel).toBeVisible({ timeout: 5_000 });
+            const isChecked = await checkboxLabel.getByRole('checkbox').isChecked();
+            if (isChecked !== desired.has(label)) {
+                await checkboxLabel.click();
+            }
+        }
+
+        if (options.datePreset) {
+            const radioLabel = this.filterPopover.locator('label', { hasText: options.datePreset }).first();
+            await expect(radioLabel).toBeVisible({ timeout: 5_000 });
+            await radioLabel.click();
+        }
+
+        const responsePromise = this.waitForOrdersListResponse();
+        await this.filterPopover.getByRole('button', { name: 'Застосувати' }).click();
+        const captured = await responsePromise;
+        await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+        return captured;
+    }
+
+    async clearAllFiltersAndCapture(): Promise<CapturedOrdersListRequest> {
+        await this.openFiltersPopover();
+        const responsePromise = this.waitForOrdersListResponse();
+        await this.filterPopover.getByText('Очистити всі', { exact: true }).click();
+        const captured = await responsePromise;
+        await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+        return captured;
+    }
+
+    async removeFilterChipAndCapture(chipLabel: CrmOrderFilterStatusLabel): Promise<CapturedOrdersListRequest> {
+        const chip = this.filterChips.filter({ hasText: chipLabel }).first();
+        await expect(chip).toBeVisible({ timeout: 5_000 });
+        const closeIcon = chip.locator('.ant-tag-close-icon, svg').first();
+        const responsePromise = this.waitForOrdersListResponse();
+        await closeIcon.click();
+        return responsePromise;
+    }
+
+    async getActiveFilterChipLabels(): Promise<string[]> {
+        const texts = await this.filterChips.allTextContents();
+        return texts.map((t) => t.trim()).filter(Boolean);
+    }
+
+    async assertOrderVisibleInList(nameFragment: string): Promise<void> {
+        await expect(this.leftListPane.getByText(nameFragment, { exact: false }).first()).toBeVisible({
+            timeout: 10_000,
+        });
+    }
+
+    async assertOrderHiddenInList(nameFragment: string): Promise<void> {
+        await expect(this.leftListPane.getByText(nameFragment, { exact: false })).toHaveCount(0, {
+            timeout: 10_000,
+        });
+    }
+
+    async assertEmptyListState(): Promise<void> {
+        await expect(this.leftListPane.getByText(/₴\/год/)).toHaveCount(0, { timeout: 10_000 });
+    }
+
+    assertListResponseMatchesFilter(
+        captured: CapturedOrdersListRequest,
+        expected: {
+            statuses: readonly string[];
+            search?: string;
+            isOpen?: 'true' | 'false';
+            requireDateEnd?: boolean;
+        }
+    ): void {
+        expect(new Set(captured.statuses), `Unexpected status params in ${captured.url}`).toEqual(
+            new Set(expected.statuses)
+        );
+        if (expected.isOpen !== undefined) {
+            expect(captured.isOpen, `Unexpected is_open param in ${captured.url}`).toBe(expected.isOpen);
+        }
+        if (expected.search !== undefined) {
+            expect(captured.search, `Unexpected search param in ${captured.url}`).toBe(expected.search);
+        } else {
+            expect(captured.search ?? '', `Expected empty search param in ${captured.url}`).toBe('');
+        }
+        if (expected.requireDateEnd) {
+            expect(captured.dateEndFrom, `Expected date_end_from in ${captured.url}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+            expect(captured.dateEndTo, `Expected date_end_to in ${captured.url}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        }
+        const allowed = new Set(expected.statuses);
+        const leaked = captured.items.filter((item) => !allowed.has(item.status));
+        expect(
+            leaked.map((i) => `${i.id}:${i.name}[${i.status}]`),
+            `Response leaked orders outside allowed statuses [${expected.statuses.join(', ')}]`
+        ).toEqual([]);
     }
 }

@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 167,
+        "totalTests": 173,
         "byDomain": {
-            "DS API": 76,
+            "DS API": 79,
             "Infra": 14,
-            "DS CRM Web": 8,
+            "DS CRM Web": 11,
             "DS": 11,
             "DSB API": 29,
             "DSB": 6,
@@ -15,19 +15,19 @@
         "byTag": {
             "@ds_api": 70,
             "@smoke": 47,
-            "@regression": 151,
-            "@positive": 103,
-            "@mutating": 106,
-            "@orders": 90,
-            "@negative": 64,
-            "@boundary": 37,
-            "@security": 40,
+            "@regression": 157,
+            "@positive": 107,
+            "@mutating": 108,
+            "@orders": 96,
+            "@negative": 66,
+            "@boundary": 39,
+            "@security": 42,
             "@auth": 20,
-            "@ds_crm_api": 32,
-            "@prod": 48,
-            "@prod_safe": 61,
+            "@ds_crm_api": 35,
+            "@prod": 52,
+            "@prod_safe": 65,
             "@registration": 13,
-            "@ds_crm": 8,
+            "@ds_crm": 11,
             "@ds": 24,
             "@launch": 9,
             "@dsb_crm_api": 18,
@@ -1069,7 +1069,7 @@
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
             "title": "Non-matching search returns empty list and Sales role can search when configured",
             "tags": [
                 "@ds_crm_api",
@@ -1081,14 +1081,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 131
+            "line": 159
         },
         {
             "id": "API-ORDERSEARCH-003",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "suite": "DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
             "title": "Safe search BVA returns clean 200/400, unauthenticated/invalid JWT gets 401, and Contractor JWT is role-scoped",
             "tags": [
                 "@ds_crm_api",
@@ -1102,14 +1102,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 122
+            "line": 147
         },
         {
             "id": "API-ORDERSEARCH-004",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
             "title": "Case-insensitive, substring, whitespace-trimmed, multi-word search and pagination/status filter",
             "tags": [
                 "@ds_crm_api",
@@ -1121,14 +1121,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 144
+            "line": 172
         },
         {
             "id": "API-ORDERSEARCH-005",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-search",
-            "suite": "DS CRM Order Search API (Positive — Deterministic Field Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536",
+            "suite": "DS CRM Order Search API (Positive — Deterministic Field & Status Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23585",
             "title": "Seeded order with disjoint tokens is independently searchable by title, street, city, and client company",
             "tags": [
                 "@ds_crm_api",
@@ -1139,7 +1139,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 206
+            "line": 295
         },
         {
             "id": "API-ORDERSEARCH-006",
@@ -1158,7 +1158,65 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 184
+            "line": 276
+        },
+        {
+            "id": "API-ORDERSEARCH-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
+            "title": "Combined search + is_open + single/multi status and date_end filters strictly enforce AND semantics",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 220
+        },
+        {
+            "id": "API-ORDERSEARCH-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive — Deterministic Field & Status Isolation) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23585",
+            "title": "Deterministic #23585 guard: status filter strictly isolates active/paused/cancelled orders sharing one token with is_open=true",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 349
+        },
+        {
+            "id": "API-ORDERSEARCH-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
+            "title": "Invalid status, is_open, and date_end filter BVA combined with search return clean 200/400 without leaks",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
+            "line": 194
         },
         {
             "id": "API-REG-001",
@@ -1919,6 +1977,64 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 127
+        },
+        {
+            "id": "CRM-ORDERSEARCH-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search & Filters Web UI (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23585 https://redmine.eco-n-tech.co.uk/issues/23536",
+            "title": "Switching status/date filters, multi-status, chip removal, clear-all, and clear-search always preserve exact status query params",
+            "tags": [
+                "@ds_crm",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
+            "line": 89
+        },
+        {
+            "id": "CRM-ORDERSEARCH-003",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search & Filters Web UI (Positive — Deterministic #23585 Guard) — https://redmine.eco-n-tech.co.uk/issues/23585",
+            "title": "Seeded active/paused/cancelled orders with is_open=true and shared token are strictly isolated by CRM UI status filters",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
+            "line": 207
+        },
+        {
+            "id": "CRM-ORDERSEARCH-004",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search & Filters Web UI (Negative & Security — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23585 https://redmine.eco-n-tech.co.uk/issues/23536",
+            "title": "Unauthenticated /activeOrders redirects to /login, non-matching and special-char queries preserve status=active with zero results and zero runtime errors",
+            "tags": [
+                "@ds_crm",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-search/order-search.negative.web.spec.ts",
+            "line": 20
         },
         {
             "id": "DS-AUTH-001",

@@ -1,0 +1,241 @@
+{
+    "version": "1.0.0",
+    "owner": "APPDS QA Automation",
+    "description": "Canonical Big Tech QA test coverage benchmark for APPDS (API & CRM/HR Web). Agents MUST consult this file during planning (qa-planner), authoring (admin-api-qa), and code review (qa-reviewer) so no test dimension is ever skipped.",
+    "industryBenchmarks": [
+        "Google Testing Standards (Contract-First, Hermetic/Deterministic Isolation, Zero Flake)",
+        "Stripe API Reliability Standards (Idempotency, Strict Schema & Persistence Verification, Safe Retries)",
+        "OWASP API Security Top 10 (2023) — API1..API10",
+        "Playwright Web-First & Network-to-UI Parity Standards"
+    ],
+    "mandatorySuiteStructure": {
+        "separatePositiveAndNegativeSpecs": true,
+        "positiveFilePattern": "*.positive.{api,web,e2e}.spec.ts",
+        "negativeFilePattern": "*.negative.{api,web,e2e}.spec.ts",
+        "requiredReadmeWithRunCommandsFirst": true,
+        "requiredRedmineUrlInDescribeTitle": true,
+        "requiredThreeAxisTags": [
+            "Product/Layer (@ds_api, @ds_crm_api, @ds_crm, @dsb_crm_api, ...)",
+            "Suite Level (@smoke, @regression)",
+            "Env Safety (@prod_safe or @mutating; plus @prod only when explicitly approved for prod)"
+        ]
+    },
+    "api": {
+        "categories": [
+            {
+                "id": "API_CONTRACT_SCHEMA",
+                "name": "Contract & Strict Schema Validation",
+                "priority": "P0",
+                "requiredFor": ["all"],
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Exact HTTP status code verification (200/201/204) — never loose < 500 on positive paths",
+                    "Strict Zod v4 validation via assertSchema() — zero raw `as Type` casts",
+                    "Required fields, types, enums, nullable/optional invariants match OpenAPI spec",
+                    "Pagination envelope integrity (count, next, previous, results)"
+                ],
+                "antiPatterns": [
+                    "Checking only res.ok or res.status === 200 without schema validation",
+                    "Using z.any() or raw TypeScript type assertions to bypass runtime validation"
+                ]
+            },
+            {
+                "id": "API_POSITIVE_FUNCTIONAL",
+                "name": "Positive Happy Path & Business Persistence",
+                "priority": "P0",
+                "requiredFor": ["all"],
+                "envSafety": "@prod_safe_or_@mutating",
+                "checks": [
+                    "Verify core happy path for every authorized actor/role (Agent, Sales, HR, Supervisor)",
+                    "For mutations (POST/PUT/PATCH): re-fetch entity via GET and assert EVERY submitted business field persisted",
+                    "Verify state transitions and side effects (status changes, timestamps, linked entities)"
+                ],
+                "antiPatterns": [
+                    "Asserting only id !== undefined after POST without verifying persisted business fields"
+                ]
+            },
+            {
+                "id": "API_SEARCH_FILTER_INVARIANTS",
+                "name": "Search, Filter & Pagination Invariants",
+                "priority": "P0",
+                "requiredFor": ["read_list", "search_filter"],
+                "envSafety": "@prod_safe_and_@mutating",
+                "checks": [
+                    "Both Recall AND Precision on every search/filter assertion (target is present AND every returned item matches predicate)",
+                    "Case-insensitive, substring, leading/trailing whitespace-trimmed, and multi-word search",
+                    "Non-matching query returns exactly 0 items",
+                    "Combined filter AND-semantics: search + status + boolean flags (e.g. is_open) + date ranges (date_end_from/date_end_to)",
+                    "Multi-value filter params (e.g. status=active&status=paused) return union of allowed statuses and strictly exclude unlisted statuses",
+                    "State-flag cross-contamination guard (@mutating): seed entities sharing one unique search token across different statuses (e.g. active, paused, cancelled with is_open=true) and prove each status filter strictly isolates its own status",
+                    "Deterministic field isolation (@mutating): seed entity with disjoint unique tokens per searchable field (title, street, city, company) and assert toHaveLength(1) per field",
+                    "Pagination consistency: offset=0 vs offset=N have zero duplicate IDs and preserve active search/filter predicates"
+                ],
+                "antiPatterns": [
+                    "Recall-only assertions (.some(...) without checking every returned record matches)",
+                    "Testing only is_open=true without verifying status=active excludes cancelled/paused/archived records that also have is_open=true"
+                ]
+            },
+            {
+                "id": "API_NEGATIVE_AND_BVA",
+                "name": "Negative Validation & Boundary Value Analysis (BVA)",
+                "priority": "P0",
+                "requiredFor": ["all"],
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Scalar/string BVA: empty string '', whitespace '   ', 1-char, 256-char, 512-char, literal 'undefined'/'null'/'NaN', zero-width '\\u200B'",
+                    "Enum & flag BVA: invalid status enum value, invalid boolean flag (e.g. is_open=notabool)",
+                    "Date/range BVA: malformed date format, inverted range (date_from > date_to), boundary dates",
+                    "Identifier BVA: malformed UUID, non-existent nil UUID (00000000-0000-0000-0000-000000000000)",
+                    "Pagination BVA: limit=0, limit=-1, limit=abc, offset=-5, excessive limit=10000",
+                    "Collection BVA (for mutations): empty [], 1 item, full catalog max, duplicate IDs, null/wrong-type elements",
+                    "Zero auth-middleware false positives: validation tests expect [400, 422] (or [200, 400] for lenient GET query filters) — NEVER accept 401/403 in validation tests",
+                    "Zero 5xx responses and zero internal stack/SQL/framework leaks via assertNoServerInfoLeak()"
+                ],
+                "antiPatterns": [
+                    "Accepting [400, 401, 403] in payload validation tests",
+                    "Asserting only res.status < 500 without verifying error structure or zero leaks"
+                ]
+            },
+            {
+                "id": "API_SECURITY_OWASP_TOP_10",
+                "name": "OWASP API Security Top 10 (2023) Coverage",
+                "priority": "P0",
+                "requiredFor": ["all"],
+                "envSafety": "auth_@prod_safe_and_fuzz_@mutating",
+                "owaspChecks": [
+                    {
+                        "owaspId": "API1:2023",
+                        "name": "BOLA / IDOR (Broken Object Level Authorization)",
+                        "requiredFor": ["read_detail", "mutation_create_update", "delete"],
+                        "envSafety": "@prod_safe",
+                        "expectation": "Actor A requesting/mutating Actor B or cross-tenant resource ID receives 403 or 404 with zero data leak"
+                    },
+                    {
+                        "owaspId": "API2:2023",
+                        "name": "Broken Authentication",
+                        "requiredFor": ["all"],
+                        "envSafety": "@prod_safe",
+                        "expectation": "Missing Authorization header and malformed/invalid JWT both strictly return 401 with zero server info leak"
+                    },
+                    {
+                        "owaspId": "API3:2023",
+                        "name": "BOPLA & Mass Assignment",
+                        "requiredFor": ["mutation_create_update"],
+                        "envSafety": "@mutating",
+                        "expectation": "Injecting privileged fields (is_staff, is_superuser, role, status override) is rejected (400/403) or stripped/ignored on persistence"
+                    },
+                    {
+                        "owaspId": "API4:2023",
+                        "name": "Unrestricted Resource Consumption",
+                        "requiredFor": ["read_list", "search_filter", "mutation_create_update"],
+                        "envSafety": "@prod_safe",
+                        "expectation": "Extreme limit/offset or oversized input strings return bounded results or clean 400/429 without 5xx"
+                    },
+                    {
+                        "owaspId": "API5:2023",
+                        "name": "BFLA / RBAC (Broken Function Level Authorization)",
+                        "requiredFor": ["all"],
+                        "envSafety": "@prod_safe",
+                        "expectation": "Lower-privilege JWT (e.g. Contractor on CRM/Admin endpoint) receives 401/403 OR strictly role-scoped results with zero draft/deleted/archived/declined CRM leaks"
+                    },
+                    {
+                        "owaspId": "API8:2023",
+                        "name": "Injection, XSS & LIKE-Wildcard Filter Bypass",
+                        "requiredFor": ["search_filter", "mutation_create_update"],
+                        "envSafety": "@mutating",
+                        "expectation": "SQLi (' OR 1=1 --), XSS (<script>alert(1)</script>), special chars must NEVER bypass filters (0 results on GET 200 or 400 on POST/PUT); LIKE wildcards (% and _) must ONLY match records literally containing % or _; zero server info leaks. MUST be @mutating (never @prod_safe)."
+                    }
+                ]
+            },
+            {
+                "id": "API_RELIABILITY_AND_HYGIENE",
+                "name": "Cleanup, Determinism, Idempotency & Secret Hygiene",
+                "priority": "P0",
+                "requiredFor": ["all"],
+                "envSafety": "@prod_safe_and_@mutating",
+                "checks": [
+                    "Every created entity registered in CleanupRegistry and cleaned in finally/afterEach (including safety-net cleanup in negative tests)",
+                    "Zero hardcoded URLs, credentials, phones, or OTPs — always use getEnv()",
+                    "All error logs mask sensitive values via maskSensitive() and truncate body",
+                    "Idempotency / safe repeat checks where applicable (e.g. double delete or repeated status change)"
+                ]
+            }
+        ]
+    },
+    "web_crm_hr": {
+        "categories": [
+            {
+                "id": "WEB_AUTH_AND_ROUTE_GUARD",
+                "name": "Authentication & Route Access Control",
+                "priority": "P0",
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Unauthenticated navigation to protected route redirects to /login",
+                    "Zero protected API data leaked (any background API calls return 401/403/404)"
+                ]
+            },
+            {
+                "id": "WEB_RUNTIME_GUARD",
+                "name": "Zero Runtime Errors Guard",
+                "priority": "P0",
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Attach pageerror, console.error, and API >=400 response listeners",
+                    "Assert zero uncaught page errors, zero console.error logs, and zero unexpected failed API calls"
+                ]
+            },
+            {
+                "id": "WEB_NETWORK_TO_UI_PARITY",
+                "name": "Network Query Parameters & Rendered DOM Parity",
+                "priority": "P0",
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Intercept outgoing backend API requests triggered by UI actions and assert exact query parameters (e.g. is_open=true, status=active, search=..., date_end_from/to)",
+                    "Assert every item returned by API matches the active UI filter AND rendered UI cards match the API response",
+                    "Verify UI filter chips/badges stay synchronized with active filter state"
+                ],
+                "antiPatterns": [
+                    "Checking only that a list is non-empty without verifying outgoing query params and item statuses",
+                    "Using page.waitForTimeout() instead of waitForResponse() and web-first expect() assertions"
+                ]
+            },
+            {
+                "id": "WEB_FILTER_SEARCH_MATRIX",
+                "name": "Search & Filter Interactive Matrix",
+                "priority": "P0",
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Default filter state on initial load (e.g. Активні chip active + status=active sent)",
+                    "Single-status filters (Активні, На паузі, Архівні) combined with search",
+                    "Multi-status selection (e.g. Активні + На паузі) combined with search",
+                    "Date filters (Сьогодні, Завтра, Свій період) combined with status and search",
+                    "Removing active filter chip (×) and clicking Очистити всі",
+                    "Clearing search input via clear icon / empty string restores filtered list without dropping status filter",
+                    "Non-matching search renders clean empty state with zero runtime errors"
+                ]
+            },
+            {
+                "id": "WEB_DETERMINISTIC_REGRESSION_GUARD",
+                "name": "Deterministic Cross-Status UI Regression Guard",
+                "priority": "P0",
+                "envSafety": "@mutating",
+                "checks": [
+                    "Seed colliding records via API sharing one unique search token across distinct statuses (e.g. active, paused, cancelled with is_open=true)",
+                    "Verify in live CRM Web UI that Активні renders ONLY active, На паузі renders ONLY paused, multi-status renders union without cancelled, and Очистити всі never leaks cancelled",
+                    "Clean up all seeded records in finally via CleanupRegistry"
+                ]
+            },
+            {
+                "id": "WEB_NEGATIVE_SECURITY_AND_LAYOUT",
+                "name": "Negative Input, XSS Safety & Layout Integrity",
+                "priority": "P1",
+                "envSafety": "@prod_safe",
+                "checks": [
+                    "Special characters / XSS-like strings in search input trigger zero script execution, zero runtime errors, and clean empty state",
+                    "User-facing Playwright locators (getByRole, getByPlaceholder, getByText) inside Page Objects — zero raw selectors in *.spec.ts",
+                    "Zero page.waitForTimeout() or fixed sleeps"
+                ]
+            }
+        ]
+    }
+}

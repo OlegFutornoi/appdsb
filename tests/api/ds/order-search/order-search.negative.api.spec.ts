@@ -22,6 +22,9 @@ interface SecurityBypassCase {
 const PROD_SAFE_SEARCH_BVA_CASES: BvaCase[] = [
     { label: 'empty string', search: '' },
     { label: 'whitespace only', search: '   ' },
+    { label: 'zero-width space', search: '\u200B', expectZeroOn200: true },
+    { label: 'literal undefined', search: 'undefined', expectZeroOn200: true },
+    { label: 'literal null', search: 'null', expectZeroOn200: true },
     { label: 'single char', search: 'a' },
     { label: '256-char string', search: 'z'.repeat(256) },
     { label: '512-char string', search: 'z'.repeat(512) },
@@ -35,6 +38,10 @@ const SECURITY_BYPASS_CASES: SecurityBypassCase[] = [
     { label: 'SQLi tautology payload', search: "' OR 1=1 --", expectZeroResults: true },
     { label: 'XSS script payload', search: '<script>alert(1)</script>', expectZeroResults: true },
 ];
+
+function offsetIsoDate(daysOffset: number): string {
+    return new Date(Date.now() + daysOffset * 86_400_000).toISOString().slice(0, 10);
+}
 
 function extractRawResults(data: unknown): Array<Record<string, unknown>> {
     if (Array.isArray(data)) return data as Array<Record<string, unknown>>;
@@ -72,6 +79,24 @@ function assertSafeBvaResponse(status: number, data: unknown, c: BvaCase): void 
     }
 }
 
+function assertFilterBvaResponse(
+    status: number,
+    data: unknown,
+    c: { label: string; expectZeroOn200?: boolean; maxItemsOn200?: number }
+): void {
+    assertCleanResponse(status, data, [200, 400, 429], `Filter BVA (${c.label})`);
+    if (status !== 200) return;
+    const results = extractRawResults(data);
+    if (c.expectZeroOn200) {
+        expect(results, `${c.label} must return 0 orders on 200`).toHaveLength(0);
+    }
+    if (c.maxItemsOn200 !== undefined) {
+        expect(results.length, `${c.label} must bound returned items <= ${c.maxItemsOn200}`).toBeLessThanOrEqual(
+            c.maxItemsOn200
+        );
+    }
+}
+
 function assertContractorScopedResponse(status: number, data: unknown): void {
     assertCleanResponse(status, data, [200, 403], 'Contractor JWT on GET /v1/orders/order/');
     if (status === 200) {
@@ -105,7 +130,7 @@ function assertSecurityBypassResponse(status: number, data: unknown, c: Security
 }
 
 test.describe(
-    'DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538',
+    'DS CRM Order Search API (Negative & Auth — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585',
     {
         tag: [
             '@ds_crm_api', // product
@@ -164,6 +189,73 @@ test.describe(
             } finally {
                 await cleanup.runAll();
             }
+        });
+
+        test('[API-ORDERSEARCH-009] Invalid status, is_open, and date_end filter BVA combined with search return clean 200/400 without leaks', async () => {
+            const ordersApi = new OrdersApi();
+            const filterBvaCases: Array<{
+                label: string;
+                query: Record<string, string | number | boolean>;
+                expectZeroOn200?: boolean;
+                maxItemsOn200?: number;
+            }> = [
+                {
+                    label: 'invalid status enum with search',
+                    query: { limit: 10, is_open: true, status: 'non_existent_status', search: 'Київ' },
+                    expectZeroOn200: true,
+                },
+                {
+                    label: 'invalid is_open boolean with search',
+                    query: { limit: 10, is_open: 'not_a_boolean', status: 'active', search: 'Київ' },
+                },
+                {
+                    label: 'zero limit boundary with search (API4)',
+                    query: { limit: 0, is_open: true, status: 'active', search: 'Київ' },
+                },
+                {
+                    label: 'extreme limit=10000 resource-consumption boundary (API4)',
+                    query: { limit: 10000, is_open: true, status: 'active', search: 'Київ' },
+                    maxItemsOn200: 1000,
+                },
+                {
+                    label: 'malformed date_end_from with search',
+                    query: { limit: 10, is_open: true, status: 'active', search: 'Київ', date_end_from: 'not-a-date' },
+                },
+                {
+                    label: 'inverted date_end range with search',
+                    query: {
+                        limit: 10,
+                        is_open: true,
+                        status: 'active',
+                        search: 'Київ',
+                        date_end_from: offsetIsoDate(3650),
+                        date_end_to: offsetIsoDate(-365),
+                    },
+                    expectZeroOn200: true,
+                },
+                {
+                    label: 'far-future date_end window with search',
+                    query: {
+                        limit: 10,
+                        is_open: true,
+                        status: 'active',
+                        search: 'Київ',
+                        date_end_from: offsetIsoDate(3650),
+                        date_end_to: offsetIsoDate(3650),
+                    },
+                    expectZeroOn200: true,
+                },
+            ];
+
+            await Promise.all(
+                filterBvaCases.map(async (c) => {
+                    const res = await ordersApi.probeCrmOrderRaw('/v1/orders/order/', { query: c.query });
+                    expect([200, 400, 429], `Filter BVA (${c.label}) returned unexpected HTTP ${res.status}`).toContain(
+                        res.status
+                    );
+                    assertFilterBvaResponse(res.status, res.data, c);
+                })
+            );
         });
     }
 );

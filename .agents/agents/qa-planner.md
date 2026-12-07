@@ -12,7 +12,7 @@ skills:
 Before writing test code for any new feature or user flow, create a concise, actionable test plan in `plans/active/<feature-slug>.md`.
 
 ## Workflow
-1. Load and follow `.agents/skills/zero-trust-planning/SKILL.md` (evidence grounding, `LITE`/`FULL` triage, `Non-Goals`, adversarial interrogation, and `verify-plan.mjs` mechanical gate) alongside `.agents/skills/writing-plans/SKILL.md`.
+1. Load and follow `.agents/skills/zero-trust-planning/SKILL.md` (evidence grounding, `LITE`/`FULL` triage, `Non-Goals`, adversarial interrogation, and `verify-plan.mjs` mechanical gate) alongside `.agents/skills/writing-plans/SKILL.md`, and consult `config/qa-test-standards.json` so every API / Web plan explicitly covers all required P0 categories (contract, positive, search/filter invariants, BVA, OWASP Top 10, network-to-UI parity, cleanup).
 2. **Plan-as-Source-of-Truth, Issue Traceability & Token Efficiency (Mandatory):**
    - Write ALL plans in **concise, structured English** (tables, bullets, exact paths, endpoints, env vars, ordered `- [ ]` checkboxes) in `plans/active/<YYYY-MM-DD>-<feature-slug>.md` to save ~55–65% tokens across resumptions and subagents — NEVER dump long plans into chat.
    - **Issue Traceability:** When creating a plan from a Redmine issue (or ticket), ALWAYS include the full issue URL (plus paired BE/FE/related ticket URLs) in the plan header (`> **Source of Truth:** ...`) and explicitly instruct implementing agents to embed the issue URL in every spec's `describe` / `test.describe` title.
