@@ -189,9 +189,9 @@
 
 <a id="order-deeplink"></a>
 
-## DS Order Deeplink API Tests (`#23513`)
+## DS Order Deeplink API Tests (`#23513`, `#23584`)
 
-> **Source of Truth:** Redmine [#23513](https://redmine.eco-n-tech.co.uk/issues/23513) (`OrderWithAssigned.deeplink` on `GET /v1/orders/order/` and `GET /v1/orders/order/{id}/`).
+> **Source of Truth:** Redmine [#23513](https://redmine.eco-n-tech.co.uk/issues/23513) & [#23584](https://redmine.eco-n-tech.co.uk/issues/23584) (`OrderWithAssigned.deeplink` on `GET /v1/orders/order/` and `GET /v1/orders/order/{id}/`).
 
 ### Run Commands
 
@@ -207,7 +207,7 @@
 - **`order-deeplink.positive.api.spec.ts`**
     - `[API-DEEPLINK-001]` Validates OneLink format (`https://dospravy.onelink.me/JqYC`, `deep_link_value === id`, `deep_link_sub1 === "order"`, `deep_link_sub2 === category`) across exported active orders.
     - `[API-DEEPLINK-002]` Verifies 1:1 `deeplink` parity between `GET /v1/orders/order/` and `GET /v1/orders/order/{id}/` for both exported and unexported (`""`) orders.
-    - `[API-DEEPLINK-003]` (`@mutating`) Full E2E lifecycle: creates a fresh order (`moderation` → `""`), activates it (`active` before export → `""`), triggers `NETPEAK_ORDERS_CSV_URL`, verifies the order appears in CSV with a OneLink `deeplink`, asserts 1:1 parity on `GET /v1/orders/order/{id}/`, and cleans up via `CleanupRegistry`.
+    - `[API-DEEPLINK-003]` (`@mutating`) Full E2E lifecycle: creates a fresh order (`moderation` → `""`), triggers Netpeak export while non-active (verifies excluded from CSV & `deeplink === ""`), activates it (`active` before export → `""`), triggers `NETPEAK_ORDERS_CSV_URL` (verifies CSV OneLink + 1:1 API parity), triggers a 2nd export (verifies immutability), archives the order (verifies excluded from CSV while persisted `deeplink` is retained forever), and cleans up via `CleanupRegistry`.
     - `[API-DEEPLINK-004]` Verifies non-active orders always return `typeof deeplink === "string"` (never `null`/`undefined`).
 - **`order-deeplink.negative.api.spec.ts`**
     - `[API-DEEPLINK-005]` (`@mutating`) Verifies `deeplink` is `readOnly` — client-supplied phishing/XSS/oversized payloads in `POST`/`PATCH /v1/orders/external/` (both HR and Agent actors) are never persisted.

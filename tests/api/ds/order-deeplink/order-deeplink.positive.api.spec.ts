@@ -79,7 +79,7 @@ test.describe(
 );
 
 test.describe(
-    'DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513',
+    'DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513, https://redmine.eco-n-tech.co.uk/issues/23584',
     {
         tag: [
             '@ds_crm_api', // product
@@ -90,7 +90,8 @@ test.describe(
         ],
     },
     () => {
-        test('[API-DEEPLINK-003] Full E2E lifecycle: new & activated order has empty deeplink before Netpeak export, then generates valid OneLink matching CSV', async () => {
+        test('[API-DEEPLINK-003] Full E2E lifecycle: non-active order skipped by Netpeak, active order generates immutable OneLink preserved after archiving', async () => {
+            test.setTimeout(90_000);
             const cleanup = new CleanupRegistry();
             const ordersApi = new OrdersApi();
             const contractorsApi = new ContractorsApi();
@@ -112,32 +113,73 @@ test.describe(
                 });
 
                 const createdDetail = await ordersApi.getCrmOrderDetail(order.id);
+                expect(createdDetail.status).not.toBe('active');
                 expect(typeof createdDetail.deeplink).toBe('string');
                 expect(createdDetail.deeplink).toBe('');
 
-                // 2. Activate order -> BEFORE Netpeak export, deeplink is still empty string
+                // 2. Trigger Netpeak export while order is NOT active -> excluded from CSV & deeplink stays empty (#23584)
+                const nonActiveExport = await ordersApi.triggerNetpeakExportAndFindOrder(order.id);
+                expect(
+                    nonActiveExport.csvRowFound,
+                    `Non-active order ${order.id} must NOT appear in Netpeak orders.csv`
+                ).toBe(false);
+                expect(nonActiveExport.csvDeeplink).toBe('');
+                const afterNonActiveExport = await ordersApi.getCrmOrderDetail(order.id);
+                expect(afterNonActiveExport.deeplink).toBe('');
+
+                // 3. Activate order -> BEFORE Netpeak export, deeplink is still empty string
                 await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
                 const beforeExportDetail = await ordersApi.getCrmOrderDetail(order.id);
                 expect(beforeExportDetail.status).toBe('active');
                 expect(typeof beforeExportDetail.deeplink).toBe('string');
                 expect(beforeExportDetail.deeplink).toBe('');
 
-                // 3. Trigger Netpeak CSV export -> order appears in CSV with OneLink deeplink
-                const exportResult = await ordersApi.triggerNetpeakExportAndFindOrder(order.id);
-                expect(exportResult.csvRowFound, `Order ${order.id} must appear in Netpeak orders.csv`).toBe(true);
-                expect(
-                    exportResult.csvDeeplink.length,
-                    'Netpeak CSV deeplink column must be non-empty'
-                ).toBeGreaterThan(0);
-
-                // 4. Re-read GET /v1/orders/order/{id}/ -> deeplink is now populated & matches CSV 1:1
-                const afterExportDetail = await ordersApi.getCrmOrderDetail(order.id);
-                expect(afterExportDetail.deeplink).toBe(exportResult.csvDeeplink);
-                assertValidOrderDeeplinkUrl(
-                    afterExportDetail.deeplink,
-                    afterExportDetail.id,
-                    extractOrderCategoryIds(afterExportDetail)
+                // 4. Trigger Netpeak CSV export (1st time as active) -> order appears in CSV with OneLink deeplink
+                const firstExport = await ordersApi.triggerNetpeakExportAndFindOrder(order.id);
+                expect(firstExport.csvRowFound, `Active order ${order.id} must appear in Netpeak orders.csv`).toBe(
+                    true
                 );
+                expect(firstExport.csvDeeplink.length, 'Netpeak CSV deeplink column must be non-empty').toBeGreaterThan(
+                    0
+                );
+
+                // 5. Re-read GET /v1/orders/order/{id}/ -> deeplink is populated & matches CSV 1:1
+                const afterFirstExport = await ordersApi.getCrmOrderDetail(order.id);
+                expect(afterFirstExport.deeplink).toBe(firstExport.csvDeeplink);
+                assertValidOrderDeeplinkUrl(
+                    afterFirstExport.deeplink,
+                    afterFirstExport.id,
+                    extractOrderCategoryIds(afterFirstExport)
+                );
+
+                // 6. Trigger Netpeak CSV export (2nd time) -> deeplink is immutable & never regenerated (#23584)
+                const secondExport = await ordersApi.triggerNetpeakExportAndFindOrder(order.id);
+                expect(secondExport.csvRowFound, `Active order ${order.id} must remain in Netpeak orders.csv`).toBe(
+                    true
+                );
+                expect(
+                    secondExport.csvDeeplink,
+                    'Repeated Netpeak export must return the exact same immutable deeplink'
+                ).toBe(firstExport.csvDeeplink);
+                const afterSecondExport = await ordersApi.getCrmOrderDetail(order.id);
+                expect(afterSecondExport.deeplink).toBe(firstExport.csvDeeplink);
+
+                // 7. Archive order -> excluded from subsequent Netpeak exports, but persisted deeplink is preserved forever (#23584)
+                await ordersApi.changeOrderStatusAsCrm(order.id, 'archived', true);
+                const afterArchiveDetail = await ordersApi.getCrmOrderDetail(order.id);
+                expect(afterArchiveDetail.status).toBe('archived');
+                expect(
+                    afterArchiveDetail.deeplink,
+                    'Archiving an exported order must preserve its persisted deeplink'
+                ).toBe(firstExport.csvDeeplink);
+
+                const postArchiveExport = await ordersApi.triggerNetpeakExportAndFindOrder(order.id);
+                expect(
+                    postArchiveExport.csvRowFound,
+                    `Archived order ${order.id} must NOT appear in Netpeak orders.csv`
+                ).toBe(false);
+                const finalDetail = await ordersApi.getCrmOrderDetail(order.id);
+                expect(finalDetail.deeplink).toBe(firstExport.csvDeeplink);
             } finally {
                 await cleanup.runAll();
             }

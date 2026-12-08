@@ -714,8 +714,8 @@
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-deeplink",
-            "suite": "DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513",
-            "title": "Full E2E lifecycle: new & activated order has empty deeplink before Netpeak export, then generates valid OneLink matching CSV",
+            "suite": "DS Order Deeplink API (Positive, Mutating Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23513, https://redmine.eco-n-tech.co.uk/issues/23584",
+            "title": "Full E2E lifecycle: non-active order skipped by Netpeak, active order generates immutable OneLink preserved after archiving",
             "tags": [
                 "@ds_crm_api",
                 "@mutating",
