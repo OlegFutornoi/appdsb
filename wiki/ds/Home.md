@@ -4,15 +4,15 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 132
-- **По доменах:** DS API: 81 | DS E2E: 13 | DS: 11 | DS CRM Web: 13 | Infra: 14
+- **Автотестів (DS):** 140
+- **По доменах:** DS API: 89 | DS E2E: 13 | DS: 11 | DS CRM Web: 13 | Infra: 14
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-logic-v22`, `feed-ranking`, `order-clone`, `order-deeplink`, `order-search`, `security`, `shift-lifecycle`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
+| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-logic-v22`, `feed-ranking`, `order-clone`, `order-deeplink`, `order-search`, `security`, `security-check`, `shift-lifecycle`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
 | [E2E Cross-System Tests — До Справи (DS)](./E2E-Tests.md) | `analytics`, `app-rating`, `milestone-push`, `shift-lifecycle` | Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
 | [Mobile iOS Tests — До Справи (DS)](./Mobile-Tests.md) | `auth`, `crm-invites`, `registration`, `smoke` | Нативні UI-тести додатку До Справи (`com.towork`) на реальному iPhone (TestFlight). |
 | [Web Tests — DS CRM Cabinet](./Web-CRM-Tests.md) | `order-clone`, `order-deeplink`, `order-search` | Playwright Web UI тести DS CRM-кабінету менеджера / агента. |

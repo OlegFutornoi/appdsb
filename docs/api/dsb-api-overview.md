@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev-business.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 233 paths, 297 operations, 230 schemas
+- **Coverage:** 238 paths, 305 operations, 232 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=dsb]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
@@ -198,6 +198,12 @@
 | `POST` | `/v1/dubidoc/contractors/{contractor_id}/documents/add_document_by_url/` | v1_dubidoc_contractors_documents_add_document_by_url            |
 | `GET`  | `/v1/dubidoc/contractors/{contractor_id}/documents/{id}/`                | v1_dubidoc_contractors_documents_read                           |
 
+## External Orders (1)
+
+| Method | Path                                    | Summary                                   |
+| ------ | --------------------------------------- | ----------------------------------------- |
+| `PUT`  | `/v1/orders/external/store-promotions/` | Import monthly store promotions (partner) |
+
 ## Languages (3)
 
 | Method   | Path                            | Summary                 |
@@ -226,7 +232,7 @@
 | `PATCH` | `/v1/orders/open-shift/{id}/open/`       | Apply or refuse contractor for open shifts                   |
 | `GET`   | `/v1/orders/shift-refuse-reasons/`       | Shift refuse reasons picker (Agent/HR)                       |
 
-## Orders (28)
+## Orders (31)
 
 | Method   | Path                                          | Summary                                             |
 | -------- | --------------------------------------------- | --------------------------------------------------- |
@@ -258,6 +264,9 @@
 | `GET`    | `/v1/orders/proposed-candidates/`             | Proposed candidates list.                           |
 | `GET`    | `/v1/orders/required-documents/`              | Required documents list.                            |
 | `GET`    | `/v1/orders/required-documents2/`             | Required documents 2 list.                          |
+| `GET`    | `/v1/orders/store-promotions/`                | List store promotions (cabinet)                     |
+| `PUT`    | `/v1/orders/store-promotions/`                | Replace store promotions (cabinet)                  |
+| `POST`   | `/v1/orders/store-promotions/import/`         | Import store promotions from a file (cabinet)       |
 
 ## Partner — Location work permits (3)
 
@@ -451,7 +460,7 @@
 | `POST` | `/v1/users/otp/request/` | v1_users_otp_request_create |
 | `POST` | `/v1/users/otp/verify/`  | v1_users_otp_verify_create  |
 
-## v1 (17)
+## v1 (21)
 
 | Method | Path                                                               | Summary                                                                                            |
 | ------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
@@ -466,9 +475,13 @@
 | `GET`  | `/v1/tags/tags/{id}/`                                              | v1_tags_tags_read                                                                                  |
 | `POST` | `/v1/tenants/staff/`                                               | v1_tenants_staff_create                                                                            |
 | `GET`  | `/v1/users/contact-person/contractor-analytics/contractor-search/` | Search contractors for analytics filter                                                            |
+| `GET`  | `/v1/users/contact-person/onboarding/`                             | v1_users_contact-person_onboarding_read                                                            |
+| `POST` | `/v1/users/contact-person/onboarding/`                             | v1_users_contact-person_onboarding_create                                                          |
 | `GET`  | `/v1/users/contact-person/shift-rating/`                           | Unified 'На оцінку' endpoint for HR and Supervisor.                                                |
 | `GET`  | `/v1/users/crm/contractor-analytics/contractor-search/`            | Search contractors for analytics filter                                                            |
 | `PUT`  | `/v1/users/crm/contractors/{id}/`                                  | v1_users_crm_contractors_update                                                                    |
+| `GET`  | `/v1/users/supervisor/onboarding/`                                 | v1_users_supervisor_onboarding_read                                                                |
+| `POST` | `/v1/users/supervisor/onboarding/`                                 | v1_users_supervisor_onboarding_create                                                              |
 | `POST` | `/v1/users/token/logout/`                                          | Invalidate token                                                                                   |
 | `POST` | `/v1/users/token/refresh/`                                         | Refresh access token                                                                               |
 | `POST` | `/v1/users/token/verify/`                                          | Verify access or refresh token                                                                     |

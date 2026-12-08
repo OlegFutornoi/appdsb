@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 177,
+        "totalTests": 185,
         "byDomain": {
-            "DS API": 81,
+            "DS API": 89,
             "Infra": 14,
             "DS CRM Web": 13,
             "DS": 11,
@@ -13,19 +13,19 @@
             "DS E2E": 13
         },
         "byTag": {
-            "@ds_api": 72,
-            "@smoke": 48,
-            "@regression": 161,
-            "@positive": 109,
-            "@mutating": 111,
-            "@orders": 100,
-            "@negative": 68,
-            "@boundary": 39,
-            "@security": 44,
+            "@ds_api": 80,
+            "@smoke": 51,
+            "@regression": 166,
+            "@positive": 113,
+            "@mutating": 118,
+            "@orders": 104,
+            "@negative": 72,
+            "@boundary": 41,
+            "@security": 46,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 53,
-            "@prod_safe": 66,
+            "@prod_safe": 67,
             "@registration": 13,
             "@ds_crm": 13,
             "@ds": 24,
@@ -1532,6 +1532,150 @@
             "severity": "normal",
             "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
             "line": 115
+        },
+        {
+            "id": "API-SECCHECK-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Smoke positive security check flows",
+            "title": "Multipart PATCH /v1/companies/company/{id}/ persists security settings, preserves unset fields on partial PATCH, and exposes all 3 fields to own HR bootstrap",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
+            "line": 68
+        },
+        {
+            "id": "API-SECCHECK-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Regression positive security check flows",
+            "title": "POST /v1/orders/external/ inherits company security defaults across HR and CRM views, and POST /v1/orders/order/{id}/clone/ preserves all 3 security fields",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
+            "line": 235
+        },
+        {
+            "id": "API-SECCHECK-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Regression positive security check flows",
+            "title": "Order-level security overrides (false overriding company true -> can_apply=true on +2h, partial security_name with empty contact, and PATCH /v1/orders/external/{id}/ toggle)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
+            "line": 300
+        },
+        {
+            "id": "API-SECCHECK-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Smoke positive security check flows",
+            "title": "60-hour rule lifecycle: unverified contractor sees can_apply false (<60h) / true (>=60h), +61h apply lands in security_check, and CRM confirm unlocks +2h shift immediately",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
+            "line": 119
+        },
+        {
+            "id": "API-SECCHECK-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Read-only RBAC and BOLA security matrix",
+            "title": "OWASP API1/API2/API5 RBAC & BOLA matrix on /v1/companies/company/{id}/ and /v1/companies/company/external/{hrUserId}/",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
+            "line": 94
+        },
+        {
+            "id": "API-SECCHECK-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Smoke public security-contact leak guard",
+            "title": "Public data-leak regression guard (Journal #125370): zero leak of security_name/security_contact across all 6 public endpoints for anon and contractor",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
+            "line": 182
+        },
+        {
+            "id": "API-SECCHECK-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Regression 60h boundary and company PATCH BVA/fuzzing",
+            "title": "60-hour boundary enforcement & atomic mixed-batch rejection: +2h, +59h, and mixed [+2h, +61h] return 400 with zero contractor shifts created",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
+            "line": 272
+        },
+        {
+            "id": "API-SECCHECK-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Regression 60h boundary and company PATCH BVA/fuzzing",
+            "title": "BVA & API8 fuzzing on PATCH /v1/companies/company/{id}/: 256-char security_name -> 400, non-boolean -> 400, nil UUID -> 404, SQLi/XSS -> zero 5xx & state restored",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
+            "line": 365
         },
         {
             "id": "API-SHIFT-001",

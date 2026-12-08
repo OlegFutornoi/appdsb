@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 190 paths, 217 operations, 156 schemas
+- **Coverage:** 191 paths, 218 operations, 158 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=ds]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
@@ -330,7 +330,7 @@
 | `POST` | `/v1/users/otp/request/` | v1_users_otp_request_create |
 | `POST` | `/v1/users/otp/verify/`  | v1_users_otp_verify_create  |
 
-## v1 (23)
+## v1 (24)
 
 | Method | Path                                                               | Summary                                                                          |
 | ------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
@@ -341,6 +341,7 @@
 | `GET`  | `/v1/jobs/{id}/`                                                   | v1_jobs_read                                                                     |
 | `POST` | `/v1/jobs/{id}/run/`                                               | v1_jobs_run                                                                      |
 | `GET`  | `/v1/mobile/invites/`                                              | v1_mobile_invites_list                                                           |
+| `POST` | `/v1/orders/apply-requests/{apply_request}/dismiss/`               | v1_orders_apply-requests_dismiss_create                                          |
 | `POST` | `/v1/orders/contractor-shifts/{id}/{action}-security-check/`       | Manual security check confirmation/rejection by moderator.                       |
 | `POST` | `/v1/orders/unitalk/callback/`                                     | v1_orders_unitalk_callback_create                                                |
 | `GET`  | `/v1/tags/tags/`                                                   | v1_tags_tags_list                                                                |
