@@ -17,7 +17,7 @@ Use this skill whenever building or updating backend API clients, contract schem
 - **Mandatory 3-Axis Tagging & Multi-Env Portability**: Every test MUST carry a Product/Layer tag (`@ds_api`, `@dsb_api`, `@ds_crm_api`, `@ds_hr_api`, `@dsb_crm_api`, `@dsb_hr_api`), Suite level (`@smoke`/`@regression`), and Env safety (`@prod_safe`/`@mutating`), and read all URLs/credentials/phones from `getEnv()` so it runs identically on `dev`, `staging`, and `prod` via `npm run run:tests -- --env=<env> --tag=<tags>`.
 
 ## 2. Mandatory Test Design Standards (Zero False-Positives)
-ALWAYS consult `config/qa-test-standards.json` (`api.categories`) before authoring any API test suite so no P0 category is ever omitted. For every endpoint / feature, cover ALL required dimensions:
+ALWAYS consult `config/qa-test-standards.json` (`api.categories`) AND `config/qa-anti-patterns.json` (`antiPatterns`) before authoring any API or Web test suite so no P0 category is ever omitted and no previously caught anti-pattern is repeated. For every endpoint / feature, cover ALL required dimensions:
 
 1. **Positive + Strict Contract & Business Persistence Validation**:
    - Verify HTTP status (`200`/`201`) and validate the full response shape via `assertSchema(...)`.

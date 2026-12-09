@@ -455,6 +455,56 @@ function auditFile(filePath, violations) {
             }
         }
 
+        // Rule 17 (AP-003): Web specs/Page Objects must not use UTC month/year for local browser calendars
+        if (
+            rel.startsWith('tests/web/') &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            (node.expression.name.text === 'getUTCMonth' || node.expression.name.text === 'getUTCFullYear')
+        ) {
+            report(
+                'NO_UTC_DATE_METHODS_IN_WEB_SPEC',
+                node,
+                `Avoid \`${node.expression.name.text}()\` in Playwright Web tests/Page Objects — browser calendars use local timezone (use \`getMonth()\` / \`getFullYear()\` instead). See config/qa-anti-patterns.json (AP-003).`
+            );
+        }
+
+        // Rule 18 (AP-004): Web specs must use web-first `expect(locator).toHaveValue()` instead of snapshot `inputValue()`
+        if (
+            rel.startsWith('tests/web/') &&
+            isSpec &&
+            ts.isCallExpression(node) &&
+            node.expression.getText(sf) === 'expect' &&
+            node.arguments.length >= 1
+        ) {
+            const argText = node.arguments[0].getText(sf);
+            if (/\.(inputValue|getSearchInputValue)\s*\(\s*\)/.test(argText)) {
+                report(
+                    'NO_NON_RETRYING_INPUT_VALUE_ASSERT',
+                    node,
+                    'Avoid non-retrying `expect(await ...inputValue())` in Web specs — use web-first `await expect(locator).toHaveValue(...)`. See config/qa-anti-patterns.json (AP-004).'
+                );
+            }
+        }
+
+        // Rule 19 (AP-001): Prevent silent non-retrying `isVisible()` early-return skips in verification helpers
+        if (
+            rel.startsWith('tests/web/') &&
+            (ts.isMethodDeclaration(node) || ts.isFunctionDeclaration(node)) &&
+            node.name &&
+            /Verify|Assert/i.test(node.name.getText(sf)) &&
+            node.body
+        ) {
+            const bodyText = node.body.getText(sf);
+            if (/if\s*\(\s*!\s*\(\s*await\s+[^)]*\.isVisible\s*\(/.test(bodyText)) {
+                report(
+                    'NO_SILENT_IS_VISIBLE_SKIP_IN_WEB',
+                    node,
+                    'Verification method uses non-retrying `if (!(await ...isVisible()))` early return — assert visibility explicitly or gate on deterministic API state. See config/qa-anti-patterns.json (AP-001).'
+                );
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
@@ -544,4 +594,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 16 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 19 AST guardrail rules, zero violations.`);

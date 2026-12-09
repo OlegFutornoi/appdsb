@@ -86,6 +86,7 @@ export const crmOrderDetailSchema = z.looseObject({
         .optional(),
     categories: z.array(z.looseObject({ id: z.string().min(1) })).optional(),
     is_open: z.boolean().optional(),
+    date_end: z.string().nullable().optional(),
     deeplink: z.string(),
 });
 

@@ -26,9 +26,9 @@ function getCurrentMonthCustomRange(): {
     expectedChip: string;
 } {
     const now = new Date();
-    const yyyy = String(now.getUTCFullYear());
+    const yyyy = String(now.getFullYear());
     const yy = yyyy.slice(-2);
-    const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
     return {
         startIso: `${yyyy}-${mm}-10`,
         endIso: `${yyyy}-${mm}-15`,
@@ -36,22 +36,23 @@ function getCurrentMonthCustomRange(): {
     };
 }
 
-async function verifyAddressSearchIfAvailable(
-    activeOrdersPage: ActiveOrdersPage,
-    candidate: CrmOrderDetail
-): Promise<void> {
-    const addressQuery = extractAddressFragment(candidate);
-    if (!addressQuery) return;
-    const byAddress = await activeOrdersPage.searchOrdersAndCapture(addressQuery);
-    activeOrdersPage.assertListResponseMatchesFilter(byAddress, {
-        statuses: ['active'],
-        isOpen: 'true',
-        search: addressQuery,
-    });
-    expect(
-        byAddress.items.some((i) => i.id === candidate.id),
-        `Searching by address "${addressQuery}" must return active order ${candidate.id}`
-    ).toBe(true);
+function getKyivTodayIso(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Kyiv',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(new Date());
+}
+
+function pickDatePresetsForOrderEnd(orderEndDateIso: string): {
+    matchingPreset: 'Сьогодні' | 'Завтра';
+    excludingPreset: 'Сьогодні' | 'Завтра';
+} {
+    const todayKyiv = getKyivTodayIso();
+    return orderEndDateIso === todayKyiv
+        ? { matchingPreset: 'Сьогодні', excludingPreset: 'Завтра' }
+        : { matchingPreset: 'Завтра', excludingPreset: 'Сьогодні' };
 }
 
 function extractCategoryId(order: CrmOrderDetail): string {
@@ -73,7 +74,7 @@ test.describe(
     },
     () => {
         test(
-            '[CRM-ORDERSEARCH-001] Default Активні filter + search by title/company sends status=active with search and renders only active orders',
+            '[CRM-ORDERSEARCH-001] Default Активні filter + search by title/company/address sends status=active with search and renders only active orders',
             { tag: ['@smoke'] },
             async ({ page }) => {
                 test.setTimeout(60_000);
@@ -86,12 +87,14 @@ test.describe(
                             o.name.trim().length >= 3 &&
                             extractClientName(o.client).length >= 3 &&
                             extractAddressFragment(o).length >= 3
-                    ) ?? openActive.find((o) => o.name.trim().length >= 3 && extractClientName(o.client).length >= 3),
-                    'Expected at least 1 open active order with title and company name'
+                    ),
+                    'Expected at least 1 open active order with non-empty title, company name, and address'
                 );
 
                 const titleQuery = candidate.name.trim().slice(0, 10);
                 const companyQuery = extractClientName(candidate.client).slice(0, 10);
+                const addressQuery = extractAddressFragment(candidate);
+                const visibleNameFragment = candidate.name.trim().slice(0, 15);
 
                 const activeOrdersPage = new ActiveOrdersPage(page, env.crmWebUrl);
                 activeOrdersPage.startRuntimeGuard();
@@ -127,8 +130,19 @@ test.describe(
                         byCompany.items.some((i) => i.id === candidate.id),
                         `Searching by company "${companyQuery}" must return active order ${candidate.id}`
                     ).toBe(true);
+                    await activeOrdersPage.assertOrderVisibleInList(visibleNameFragment);
 
-                    await verifyAddressSearchIfAvailable(activeOrdersPage, candidate);
+                    const byAddress = await activeOrdersPage.searchOrdersAndCapture(addressQuery);
+                    activeOrdersPage.assertListResponseMatchesFilter(byAddress, {
+                        statuses: ['active'],
+                        isOpen: 'true',
+                        search: addressQuery,
+                    });
+                    expect(
+                        byAddress.items.some((i) => i.id === candidate.id),
+                        `Searching by address "${addressQuery}" must return active order ${candidate.id}`
+                    ).toBe(true);
+                    await activeOrdersPage.assertOrderVisibleInList(visibleNameFragment);
 
                     activeOrdersPage.assertZeroRuntimeErrors();
                 } finally {
@@ -261,9 +275,9 @@ test.describe(
                 await activeOrdersPage.loginAs(env.agentEmail, env.agentPassword);
                 await activeOrdersPage.gotoActiveOrdersTabAndCapture();
 
-                // 1. Unapplied draft filter guard: toggle Архівні, dismiss without Застосувати -> Активні stays intact
+                // 1. Unapplied draft filter guard: toggle Архівні, dismiss without Застосувати -> 0 requests & Активні intact
                 await activeOrdersPage.toggleFilterDraftAndDismissWithoutApplying('Архівні');
-                expect(await activeOrdersPage.getActiveFilterChipLabels()).toEqual(['Активні']);
+                await activeOrdersPage.assertActiveFilterChips(['Активні']);
 
                 const afterDismissSearch = await activeOrdersPage.searchOrdersAndCapture(searchQuery);
                 activeOrdersPage.assertListResponseMatchesFilter(afterDismissSearch, {
@@ -283,7 +297,7 @@ test.describe(
                     search: searchQuery,
                     requireDateEnd: true,
                 });
-                expect(await activeOrdersPage.getActiveFilterChipLabels()).toEqual(['Активні', 'Завтра']);
+                await activeOrdersPage.assertActiveFilterChips(['Активні', 'Завтра']);
 
                 // 3. Свій період custom calendar range picker + Активні + search
                 const customRes = await activeOrdersPage.applyCustomDateRangeAndCapture({
@@ -299,18 +313,12 @@ test.describe(
                 });
                 expect(customRes.dateEndFrom).toBe(customRange.startIso);
                 expect(customRes.dateEndTo).toBe(customRange.endIso);
-                expect(await activeOrdersPage.getActiveFilterChipLabels()).toEqual([
-                    'Активні',
-                    customRange.expectedChip,
-                ]);
+                await activeOrdersPage.assertActiveFilterChips(['Активні', customRange.expectedChip]);
 
                 // 4. Tab switch persistence: Ордери -> Відгуки -> Ордери preserves chips and search value
                 await activeOrdersPage.switchToApplyRequestsAndBackToOrders();
-                expect(await activeOrdersPage.getActiveFilterChipLabels()).toEqual([
-                    'Активні',
-                    customRange.expectedChip,
-                ]);
-                expect(await activeOrdersPage.getSearchInputValue()).toBe(searchQuery);
+                await activeOrdersPage.assertActiveFilterChips(['Активні', customRange.expectedChip]);
+                await activeOrdersPage.assertSearchInputValue(searchQuery);
 
                 // 5. Показати більше pagination under Архівні (clear date & search so archived pool > 20 items)
                 await activeOrdersPage.clearAllFiltersAndCapture();
@@ -320,7 +328,7 @@ test.describe(
                     statuses: ['archived'],
                     isOpen: 'true',
                 });
-                await activeOrdersPage.clickLoadMoreIfVisibleAndVerify({
+                await activeOrdersPage.clickLoadMoreAndVerify(archivedPage0, {
                     statuses: ['archived'],
                     isOpen: 'true',
                 });
@@ -525,21 +533,40 @@ test.describe(
                 await activeOrdersPage.assertOrderHiddenInList(activeTodayName);
                 await activeOrdersPage.assertOrderHiddenInList(cancelledName);
 
-                // 3. Under Активні + Завтра + search: active order ending today is cut off by date_end filter!
+                // 3. Date-end inclusion & exclusion (rollover-safe via validated date_end):
                 const activeDetail = await ordersApi.getCrmOrderDetail(activeOrder.id);
-                const rawEnd = String((activeDetail as Record<string, unknown>).date_end ?? '').slice(0, 10);
-                const tomorrowRes = await activeOrdersPage.applyFiltersAndCapture({
+                const rawEnd = requireDefined(
+                    activeDetail.date_end ?? undefined,
+                    `Seeded active order ${activeOrder.id} must have date_end`
+                ).slice(0, 10);
+                expect(rawEnd, 'Seeded active order date_end must be YYYY-MM-DD').toMatch(/^\d{4}-\d{2}-\d{2}$/);
+                const { matchingPreset, excludingPreset } = pickDatePresetsForOrderEnd(rawEnd);
+
+                const matchedDateRes = await activeOrdersPage.applyFiltersAndCapture({
                     statuses: ['Активні'],
-                    datePreset: 'Завтра',
+                    datePreset: matchingPreset,
                 });
-                activeOrdersPage.assertListResponseMatchesFilter(tomorrowRes, {
+                activeOrdersPage.assertListResponseMatchesFilter(matchedDateRes, {
                     statuses: ['active'],
                     isOpen: 'true',
                     search: sharedToken,
                     requireDateEnd: true,
                 });
-                expect(tomorrowRes.dateEndFrom).not.toBe(rawEnd);
-                expect(tomorrowRes.items).toHaveLength(0);
+                expect(matchedDateRes.items.map((i) => i.id)).toEqual([activeOrder.id]);
+                await activeOrdersPage.assertOrderVisibleInList(activeTodayName);
+
+                const excludedDateRes = await activeOrdersPage.applyFiltersAndCapture({
+                    statuses: ['Активні'],
+                    datePreset: excludingPreset,
+                });
+                activeOrdersPage.assertListResponseMatchesFilter(excludedDateRes, {
+                    statuses: ['active'],
+                    isOpen: 'true',
+                    search: sharedToken,
+                    requireDateEnd: true,
+                });
+                expect(excludedDateRes.dateEndFrom).not.toBe(rawEnd);
+                expect(excludedDateRes.items).toHaveLength(0);
                 await activeOrdersPage.assertEmptyListState();
 
                 activeOrdersPage.assertZeroRuntimeErrors();

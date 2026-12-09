@@ -1,0 +1,93 @@
+{
+    "version": "1.0.0",
+    "owner": "APPDS QA Automation",
+    "description": "Living registry of recurring QA code anti-patterns caught during code reviews. Authoring agents MUST consult this registry before writing tests; qa-reviewer MUST promote every newly discovered recurring bug/anti-pattern here AND into a mechanical AST rule in scripts/audit-tests.mjs.",
+    "promotionWorkflow": [
+        "1. qa-reviewer catches a standard/recurring bug or weak test pattern during review.",
+        "2. Add a new entry to config/qa-anti-patterns.json with exact wrong vs correct pattern and caughtInIssue.",
+        "3. Update the relevant authoring agent/skill if domain guidance is needed.",
+        "4. Add a mechanical AST guardrail rule in scripts/audit-tests.mjs (verified via npm run verify & npm run test:infra) so the mistake becomes mechanically impossible in future PRs."
+    ],
+    "antiPatterns": [
+        {
+            "id": "AP-001",
+            "name": "Silent Conditional Skip in Tests or Page Objects",
+            "severity": "blocker",
+            "scope": ["web", "api", "mobile"],
+            "caughtInIssue": "#23585",
+            "astRuleId": "NO_SILENT_CONDITIONAL_SKIP_IN_WEB",
+            "wrongPattern": "if (!addressQuery) return; OR if (!(await this.loadMoreButton.isVisible().catch(() => false))) return false;",
+            "correctPattern": "Require valid preconditions with requireDefined() / expect().toBeVisible() unconditionally, or gate only on deterministic API facts (e.g. count > items.length) and assert loudly."
+        },
+        {
+            "id": "AP-002",
+            "name": "Raw `as Record<string, unknown>` Cast Bypassing Zod Schema on Typed Entities",
+            "severity": "major",
+            "scope": ["api", "web"],
+            "caughtInIssue": "#23585",
+            "astRuleId": "NO_ENTITY_RECORD_CAST_IN_SPEC",
+            "wrongPattern": "const rawEnd = String((activeDetail as Record<string, unknown>).date_end ?? '').slice(0, 10);",
+            "correctPattern": "Declare the optional/required field in the Zod schema (e.g. date_end: z.string().nullable().optional() in crmOrderDetailSchema) and assert its format before comparing."
+        },
+        {
+            "id": "AP-003",
+            "name": "UTC Month/Year Used for Browser-Local Date Pickers",
+            "severity": "major",
+            "scope": ["web"],
+            "caughtInIssue": "#23585",
+            "astRuleId": "NO_UTC_DATE_METHODS_IN_WEB_SPEC",
+            "wrongPattern": "now.getUTCFullYear() / now.getUTCMonth() to click td[title='YYYY-MM-DD'] in Ant Design RangePicker.",
+            "correctPattern": "Compute calendar dates using browser/local getFullYear() & getMonth() (matching Ant Design's local calendar panel) and scope cell clicks to .ant-picker-cell-in-view[title=...]."
+        },
+        {
+            "id": "AP-004",
+            "name": "Non-Retrying Snapshot Read Assertions in Playwright Web",
+            "severity": "major",
+            "scope": ["web"],
+            "caughtInIssue": "#23585",
+            "astRuleId": "NO_NON_RETRYING_INPUT_VALUE_ASSERT",
+            "wrongPattern": "expect(await page.inputValue()).toBe(query) or expect(await getChips()).toEqual([...]) right after navigation/tab switch.",
+            "correctPattern": "Use web-first retrying assertions: await expect(this.searchInput).toHaveValue(query) and await expect.poll(() => this.getActiveFilterChipLabels()).toEqual([...])."
+        },
+        {
+            "id": "AP-005",
+            "name": "Midnight Rollover Assumption on Relative Shift Schedules",
+            "severity": "major",
+            "scope": ["web", "api", "e2e"],
+            "caughtInIssue": "#23585",
+            "astRuleId": null,
+            "wrongPattern": "Assuming startOffsetMinutes: 15 always creates an order ending 'today' (fails 23:30-23:59 Kyiv when buildShiftSchedule rolls over to tomorrow).",
+            "correctPattern": "Read the actual persisted date_end from the created order (or schedule) and dynamically choose a matching vs non-matching date preset/window."
+        },
+        {
+            "id": "AP-006",
+            "name": "Vacuous Equality Assertion Without Source Truthiness Guard",
+            "severity": "major",
+            "scope": ["api", "web"],
+            "caughtInIssue": "#23572",
+            "astRuleId": null,
+            "wrongPattern": "expect(cloned.hourly_rate).toBe(original.hourly_rate) when both could be undefined.",
+            "correctPattern": "Assert expect(original.hourly_rate).toBeTruthy() before comparing cloned.hourly_rate to original.hourly_rate."
+        },
+        {
+            "id": "AP-007",
+            "name": "Missing Safety-Net Cleanup on Negative/BFLA Mutation Probes",
+            "severity": "major",
+            "scope": ["api"],
+            "caughtInIssue": "#23572",
+            "astRuleId": null,
+            "wrongPattern": "Calling POST/PUT in a negative/BFLA test without registering cleanup if a regression unexpectedly returns 200/201.",
+            "correctPattern": "Register a safety-net CleanupRegistry callback whenever res.status is 200/201 and res.data contains an entity id, BEFORE asserting 401/403/400."
+        },
+        {
+            "id": "AP-008",
+            "name": "Unverified Draft Filter Dismissal (Missing Zero-Request Check)",
+            "severity": "major",
+            "scope": ["web"],
+            "caughtInIssue": "#23585",
+            "astRuleId": null,
+            "wrongPattern": "Clicking a filter checkbox and dismissing the popover without verifying zero backend requests fired during dismissal.",
+            "correctPattern": "Attach a request listener during draft toggle + dismiss and assert 0 list API requests fired before the subsequent search."
+        }
+    ]
+}

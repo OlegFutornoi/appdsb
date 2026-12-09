@@ -40,3 +40,9 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 
 ## Output Format
 Report findings grouped by severity (**Blocker**, **Major**, **Minor**) with exact file paths and line numbers, then propose or apply concrete fixes.
+
+## Closed-Loop Anti-Pattern Promotion (Mandatory)
+Whenever review catches a recurring/standard QA mistake (silent conditional skips, raw `as Record<string, unknown>` entity casts bypassing Zod, UTC calendar mismatches, non-retrying snapshot assertions, missing cleanup on negative probes, etc.):
+1. Check `config/qa-anti-patterns.json` — if the pattern is new, propose/add a structured `AP-NNN` entry.
+2. Specify the exact update needed in the authoring agent/skill (`.agents/agents/*`, `.agents/skills/*`).
+3. Specify the exact mechanical AST guardrail rule to add to `scripts/audit-tests.mjs` so the pattern is blocked automatically on every future `npm run verify` and Husky pre-commit.

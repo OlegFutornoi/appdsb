@@ -469,18 +469,42 @@ export class ActiveOrdersPage {
         return texts.map((t) => t.trim()).filter(Boolean);
     }
 
-    async getSearchInputValue(): Promise<string> {
-        return this.searchInput.inputValue();
+    async assertSearchInputValue(expected: string): Promise<void> {
+        await expect(this.searchInput).toHaveValue(expected, { timeout: 5_000 });
+    }
+
+    async assertActiveFilterChips(expected: readonly string[]): Promise<void> {
+        await expect
+            .poll(() => this.getActiveFilterChipLabels(), {
+                timeout: 5_000,
+                message: `Expected active filter chips to equal [${expected.join(', ')}]`,
+            })
+            .toEqual([...expected]);
     }
 
     async toggleFilterDraftAndDismissWithoutApplying(statusLabel: CrmOrderFilterStatusLabel): Promise<void> {
-        await this.openFiltersPopover();
-        const checkboxLabel = this.filterPopover.locator('label', { hasText: statusLabel }).first();
-        await expect(checkboxLabel).toBeVisible({ timeout: 5_000 });
-        await checkboxLabel.click();
-        const heading = this.pageHeading;
-        await heading.click();
-        await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+        const firedOrderRequests: string[] = [];
+        const onReq = (req: { url: () => string; method: () => string }) => {
+            if (req.url().includes('/v1/orders/order/?') && req.method() === 'GET') {
+                firedOrderRequests.push(req.url());
+            }
+        };
+        this.page.on('request', onReq);
+        try {
+            await this.openFiltersPopover();
+            const checkboxLabel = this.filterPopover.locator('label', { hasText: statusLabel }).first();
+            await expect(checkboxLabel).toBeVisible({ timeout: 5_000 });
+            await checkboxLabel.click();
+            const heading = this.pageHeading;
+            await heading.click();
+            await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+            expect(
+                firedOrderRequests,
+                'Dismissing unapplied filter draft must not trigger /v1/orders/order/ requests'
+            ).toEqual([]);
+        } finally {
+            this.page.off('request', onReq);
+        }
     }
 
     async applyCustomDateRangeAndCapture(options: {
@@ -509,12 +533,16 @@ export class ActiveOrdersPage {
         await startInput.click();
         await expect(this.pickerDropdown).toBeVisible({ timeout: 5_000 });
 
-        await this.pickerDropdown.locator(`td[title="${options.startDateIso}"]`).first().click();
-        await this.pickerDropdown.locator(`td[title="${options.endDateIso}"]`).first().click();
+        await this.pickerDropdown.locator(`.ant-picker-cell-in-view[title="${options.startDateIso}"]`).first().click();
+        await this.pickerDropdown.locator(`.ant-picker-cell-in-view[title="${options.endDateIso}"]`).first().click();
         await this.pickerDropdown.getByRole('button', { name: 'Застосувати' }).click();
         await expect(this.pickerDropdown).toBeHidden({ timeout: 5_000 });
 
-        const responsePromise = this.waitForOrdersListResponse();
+        const responsePromise = this.waitForOrdersListResponse(
+            (url) =>
+                url.searchParams.get('date_end_from') === options.startDateIso &&
+                url.searchParams.get('date_end_to') === options.endDateIso
+        );
         await this.filterPopover.getByRole('button', { name: 'Застосувати' }).click();
         const captured = await responsePromise;
         await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
@@ -529,20 +557,29 @@ export class ActiveOrdersPage {
         await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
     }
 
-    async clickLoadMoreIfVisibleAndVerify(expected: {
-        statuses: readonly string[];
-        search?: string;
-        isOpen?: 'true' | 'false';
-    }): Promise<boolean> {
-        if (!(await this.loadMoreButton.isVisible().catch(() => false))) {
-            return false;
+    async clickLoadMoreAndVerify(
+        page0: CapturedOrdersListRequest,
+        expected: {
+            statuses: readonly string[];
+            search?: string;
+            isOpen?: 'true' | 'false';
         }
+    ): Promise<CapturedOrdersListRequest> {
+        expect(
+            page0.count,
+            `Expected > 1 page of orders (count > ${page0.items.length}) to verify Показати більше pagination`
+        ).toBeGreaterThan(page0.items.length);
+        await expect(this.loadMoreButton).toBeVisible({ timeout: 10_000 });
         const responsePromise = this.waitForOrdersListResponse((url) => Number(url.searchParams.get('offset')) > 0);
         await this.loadMoreButton.click();
         const captured = await responsePromise;
         expect(Number(captured.searchParams.get('offset')), 'Load More must send positive offset').toBeGreaterThan(0);
+        expect(captured.items.length, 'Load More page must return at least 1 order').toBeGreaterThan(0);
+        const page0Ids = new Set(page0.items.map((item) => item.id));
+        const duplicates = captured.items.filter((item) => page0Ids.has(item.id)).map((item) => item.id);
+        expect(duplicates, 'Load More page must not duplicate page-0 order IDs').toEqual([]);
         this.assertListResponseMatchesFilter(captured, expected);
-        return true;
+        return captured;
     }
 
     async assertOrderVisibleInList(nameFragment: string): Promise<void> {
