@@ -36,13 +36,16 @@ export class ActiveOrdersPage {
     readonly page: Page;
     readonly baseUrl: string;
     readonly pageHeading: Locator;
+    readonly applyRequestsModeRadio: Locator;
     readonly ordersModeRadio: Locator;
     readonly searchInput: Locator;
     readonly clearSearchButton: Locator;
     readonly filterButton: Locator;
     readonly filterPopover: Locator;
+    readonly pickerDropdown: Locator;
     readonly filterChips: Locator;
     readonly leftListPane: Locator;
+    readonly loadMoreButton: Locator;
     readonly cloneOrderButton: Locator;
     readonly deeplinkRoot: Locator;
     readonly deeplinkDivider: Locator;
@@ -81,6 +84,7 @@ export class ActiveOrdersPage {
         this.page = page;
         this.baseUrl = baseUrl.replace(/\/+$/, '');
         this.pageHeading = page.getByText('Відгуки і пропозиції', { exact: true });
+        this.applyRequestsModeRadio = page.locator('label.ant-radio-button-wrapper').nth(0);
         this.ordersModeRadio = page.locator('label.ant-radio-button-wrapper').nth(1);
         this.searchInput = page.getByPlaceholder(/Пошу/i).first();
         this.clearSearchButton = page.locator('.ant-input-clear-icon').first();
@@ -89,8 +93,10 @@ export class ActiveOrdersPage {
             .filter({ hasNotText: /Клонувати|Відмінити/ })
             .first();
         this.filterPopover = page.locator('.ant-popover:visible').first();
+        this.pickerDropdown = page.locator('.ant-picker-dropdown:visible').first();
         this.filterChips = page.locator('.ant-tag');
         this.leftListPane = page.locator('div').filter({ has: this.searchInput }).last().locator('..');
+        this.loadMoreButton = page.getByRole('button', { name: /Показати більше/i });
         this.cloneOrderButton = page.getByRole('button', { name: 'Клонувати' }).first();
         this.deeplinkRoot = page.locator('.order-deeplink');
         this.deeplinkDivider = page.locator('.order-deeplink__divider');
@@ -461,6 +467,82 @@ export class ActiveOrdersPage {
     async getActiveFilterChipLabels(): Promise<string[]> {
         const texts = await this.filterChips.allTextContents();
         return texts.map((t) => t.trim()).filter(Boolean);
+    }
+
+    async getSearchInputValue(): Promise<string> {
+        return this.searchInput.inputValue();
+    }
+
+    async toggleFilterDraftAndDismissWithoutApplying(statusLabel: CrmOrderFilterStatusLabel): Promise<void> {
+        await this.openFiltersPopover();
+        const checkboxLabel = this.filterPopover.locator('label', { hasText: statusLabel }).first();
+        await expect(checkboxLabel).toBeVisible({ timeout: 5_000 });
+        await checkboxLabel.click();
+        const heading = this.pageHeading;
+        await heading.click();
+        await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+    }
+
+    async applyCustomDateRangeAndCapture(options: {
+        statuses: readonly CrmOrderFilterStatusLabel[];
+        startDateIso: string;
+        endDateIso: string;
+    }): Promise<CapturedOrdersListRequest> {
+        await this.openFiltersPopover();
+        const desired = new Set(options.statuses);
+
+        for (const label of ALL_STATUS_LABELS) {
+            const checkboxLabel = this.filterPopover.locator('label', { hasText: label }).first();
+            await expect(checkboxLabel).toBeVisible({ timeout: 5_000 });
+            const isChecked = await checkboxLabel.getByRole('checkbox').isChecked();
+            if (isChecked !== desired.has(label)) {
+                await checkboxLabel.click();
+            }
+        }
+
+        const customRadio = this.filterPopover.locator('label', { hasText: 'Свій період' }).first();
+        await expect(customRadio).toBeVisible({ timeout: 5_000 });
+        await customRadio.click();
+
+        const startInput = this.filterPopover.getByPlaceholder('Початкова дата');
+        await expect(startInput).toBeVisible({ timeout: 5_000 });
+        await startInput.click();
+        await expect(this.pickerDropdown).toBeVisible({ timeout: 5_000 });
+
+        await this.pickerDropdown.locator(`td[title="${options.startDateIso}"]`).first().click();
+        await this.pickerDropdown.locator(`td[title="${options.endDateIso}"]`).first().click();
+        await this.pickerDropdown.getByRole('button', { name: 'Застосувати' }).click();
+        await expect(this.pickerDropdown).toBeHidden({ timeout: 5_000 });
+
+        const responsePromise = this.waitForOrdersListResponse();
+        await this.filterPopover.getByRole('button', { name: 'Застосувати' }).click();
+        const captured = await responsePromise;
+        await expect(this.filterPopover).toBeHidden({ timeout: 5_000 });
+        return captured;
+    }
+
+    async switchToApplyRequestsAndBackToOrders(): Promise<void> {
+        await this.applyRequestsModeRadio.click();
+        await expect(this.applyRequestsModeRadio).toHaveClass(/ant-radio-button-wrapper-checked/, { timeout: 5_000 });
+        await this.ordersModeRadio.click();
+        await expect(this.ordersModeRadio).toHaveClass(/ant-radio-button-wrapper-checked/, { timeout: 5_000 });
+        await expect(this.searchInput).toBeVisible({ timeout: 10_000 });
+    }
+
+    async clickLoadMoreIfVisibleAndVerify(expected: {
+        statuses: readonly string[];
+        search?: string;
+        isOpen?: 'true' | 'false';
+    }): Promise<boolean> {
+        if (!(await this.loadMoreButton.isVisible().catch(() => false))) {
+            return false;
+        }
+        const responsePromise = this.waitForOrdersListResponse((url) => Number(url.searchParams.get('offset')) > 0);
+        await this.loadMoreButton.click();
+        const captured = await responsePromise;
+        expect(Number(captured.searchParams.get('offset')), 'Load More must send positive offset').toBeGreaterThan(0);
+        this.assertListResponseMatchesFilter(captured, expected);
+        return true;
     }
 
     async assertOrderVisibleInList(nameFragment: string): Promise<void> {

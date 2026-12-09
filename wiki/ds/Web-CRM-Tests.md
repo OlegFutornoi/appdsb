@@ -82,9 +82,11 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
 ### Coverage Summary
 
 - **`order-search.positive.web.spec.ts`**:
-    - `[CRM-ORDERSEARCH-001]` (`@prod @prod_safe @smoke`) Verifies default `Активні` filter + search by title and company sends `is_open=true&status=active&search=...`, returns only `active` orders, renders the target card, and has zero runtime errors.
-    - `[CRM-ORDERSEARCH-002]` (`@prod @prod_safe`) Exercises the full filter matrix (`На паузі`, `Архівні`, multi-status `Активні + На паузі`, date preset `Сьогодні`, chip close `×`, `Очистити всі`, and clear search) verifying network query parity and zero leaked statuses.
+    - `[CRM-ORDERSEARCH-001]` (`@prod @prod_safe @smoke`) Verifies default `Активні` filter + search by title, company, and address sends `is_open=true&status=active&search=...`, returns only `active` orders, renders the target card, and has zero runtime errors.
+    - `[CRM-ORDERSEARCH-002]` (`@prod @prod_safe`) Exercises the core filter matrix (`На паузі`, `Архівні`, multi-status `Активні + На паузі`, date preset `Сьогодні`, chip close `×`, `Очистити всі`, and clear search) verifying network query parity, UI chip sync, and zero leaked statuses.
     - `[CRM-ORDERSEARCH-003]` (`@mutating`, non-`@prod`) Deterministic `#23585` UI regression guard: seeds `active`, `paused`, and `cancelled` orders with `is_open=true` and one shared token; proves `Активні` shows only active, `На паузі` shows only paused, multi-status excludes `cancelled`, and `Очистити всі` never leaks `cancelled`.
+    - `[CRM-ORDERSEARCH-005]` (`@prod @prod_safe`) Verifies unapplied filter draft dismissal (closing popover without «Застосувати»), `Завтра` & `Свій період` custom calendar range picker, tab-switch persistence (`Ордери` ↔ `Відгуки`), and «Показати більше» (`offset=20`) pagination filter preservation.
+    - `[CRM-ORDERSEARCH-006]` (`@mutating`, non-`@prod`) Deterministic `Архівні` isolation + date-end cutoff: seeds `active` (ending today), `archived`, and `cancelled` orders with `is_open=true` and shared token; proves `Архівні` isolates only archived orders and `Активні` + `Завтра` cuts off active orders outside the selected end-date window.
 - **`order-search.negative.web.spec.ts`**:
     - `[CRM-ORDERSEARCH-004]` (`@prod @prod_safe`) Verifies unauthenticated `/activeOrders` redirect to `/login`, non-matching and special-character search inputs preserve `status=active`, return `0` items, and cause zero runtime errors.
 

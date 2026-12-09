@@ -4,8 +4,8 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 53 / 203
-- **Read-only (`@prod_safe`):** 30
+- **Total `@prod` tests:** 54 / 205
+- **Read-only (`@prod_safe`):** 31
 - **Mutating with company-scoped hard-delete (`@mutating`):** 23
 
 ### Run Commands
@@ -17,7 +17,7 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 30
+## Read-Only (`@prod_safe`) — 31
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -46,8 +46,9 @@
 | `CRM-DEEPLINK-006` | DS CRM Web | `order-deeplink` | Boundary deeplink payloads (empty, null, missing, 1-char, 2048-char) render safely without runtime errors or overflow | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:24`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L24) |
 | `CRM-DEEPLINK-007` | DS CRM Web | `order-deeplink` | XSS deeplink payload never executes script and clipboard write failure causes zero uncaught page errors | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:79`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L79) |
 | `CRM-DEEPLINK-008` | DS CRM Web | `order-deeplink` | Unauthenticated visitor on /activeOrders is redirected to /login without exposing order deeplinks | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@auth` `@orders` | [`tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts:127`](../tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts#L127) |
-| `CRM-ORDERSEARCH-002` | DS CRM Web | `order-search` | Switching status/date filters, multi-status, chip removal, clear-all, and clear-search always preserve exact status query params | `@ds_crm` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts:89`](../tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts#L89) |
+| `CRM-ORDERSEARCH-002` | DS CRM Web | `order-search` | Switching status/date filters, multi-status, chip removal, clear-all, and clear-search always preserve exact status query params | `@ds_crm` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts:140`](../tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts#L140) |
 | `CRM-ORDERSEARCH-004` | DS CRM Web | `order-search` | Unauthenticated /activeOrders redirects to /login, non-matching and special-char queries preserve status=active with zero results and zero runtime errors | `@ds_crm` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@orders` | [`tests/web/ds/crm/specs/order-search/order-search.negative.web.spec.ts:20`](../tests/web/ds/crm/specs/order-search/order-search.negative.web.spec.ts#L20) |
+| `CRM-ORDERSEARCH-005` | DS CRM Web | `order-search` | Unapplied filter draft dismissal, Завтра & Свій період date picker, tab-switch persistence, and Показати більше pagination preserve exact filter state | `@ds_crm` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts:244`](../tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts#L244) |
 | `DS-AUTH-001` | DS | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:55`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L55) |
 | `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:40`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L40) |
 | `DS-SMOKE-001` | DS | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
