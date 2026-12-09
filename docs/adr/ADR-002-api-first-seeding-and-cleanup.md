@@ -5,8 +5,11 @@
 
 ## Decision
 
-1. Seed and verify backend state via typed `shared/api/admin/*` clients (use `AdminWebSession` only when testing Web UI behavior itself).
-2. Register every created entity in `CleanupRegistry` and clean up in `afterEach`.
+1. **Hybrid API + UI Pattern (Test Pyramid / Playwright / Cypress Best Practice):**
+    - Execute all non-core prerequisite steps (data seeding, company/order creation, contractor registration, status setup) and teardown via typed `shared/api/{ds,dsb,common}/*` clients instead of slow, flaky UI clicks.
+    - Drive the browser UI (`tests/web/`) ONLY for the specific visual screens, user-facing indicators, and interactive actions under test.
+    - Verify UI mutations with both DOM/network assertions and backend API persistence checks.
+2. Register every created entity in `CleanupRegistry` and clean up in `afterEach` / `finally`.
 3. Enforce `@prod_safe` / `@mutating` isolation at the test-runner config level (`config/playwright.config.ts`, `config/wdio.base.conf.ts`).
 
 ## Negative Constraints (What NOT to Do)

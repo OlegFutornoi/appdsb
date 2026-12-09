@@ -45,10 +45,13 @@ All tests live under a single unified root **`tests/`**:
 3. **iOS Class Chain**: `-ios class chain:**/XCUIElementTypeCell[1]/XCUIElementTypeStaticText`
 4. **NEVER use XPath** on iOS unless no native locator exists.
 
-## 3. Manager Admin Strategy (API-First)
-- Prefer direct HTTP calls via `shared/api/{ds,dsb,common}/*` over driving the Admin Web UI in mobile tests.
+## 3. Manager Admin Strategy & Hybrid API + UI Pattern (Big Tech Standard)
+- **Hybrid API + UI Principle (Mandatory):** Follow the industry Test Pyramid / Playwright / Cypress Hybrid pattern (`config/qa-test-standards.json` → `WEB_HYBRID_API_UI_PATTERN` & `docs/adr/ADR-002-api-first-seeding-and-cleanup.md`):
+  - **API for Setup & Teardown:** Any prerequisite flow that is *not* the subject of the test (e.g., creating orders, registering test contractors, toggling company settings, advancing statuses, cleaning up test data) MUST be executed via typed `shared/api/{ds,dsb,common}/*` clients — NEVER click through unrelated multi-step UI wizards.
+  - **UI Strictly for Visual / Interactive Scope:** Use Playwright (`tests/web/`) ONLY for the screens, visual indicators, and interactive user actions actually under test (e.g., Moderation review, Security Check confirmation UI, Filters/Search DOM parity).
+  - **Dual Verification:** After UI mutations, assert both the intercepted HTTP request/DOM update AND persisted backend state via API.
 - Use `AdminWebSession` (Playwright) only when testing real-time Admin UI behavior (e.g., WebSocket updates) or flows without clean API endpoints.
-- Always register created backend entities in `CleanupRegistry` and clean them up in `afterEach`.
+- Always register created backend entities in `CleanupRegistry` and clean them up in `afterEach` / `finally`.
 - Mask secrets/tokens in all logs and Allure attachments.
 
 ## 4. Synchronization, Anti-Flake & Test Independence

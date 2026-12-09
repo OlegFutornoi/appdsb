@@ -88,6 +88,16 @@
             "astRuleId": null,
             "wrongPattern": "Clicking a filter checkbox and dismissing the popover without verifying zero backend requests fired during dismissal.",
             "correctPattern": "Attach a request listener during draft toggle + dismiss and assert 0 list API requests fired before the subsequent search."
+        },
+        {
+            "id": "AP-009",
+            "name": "Async Event Listener Race in Playwright page.on('response' | 'request', async ...)",
+            "severity": "blocker",
+            "scope": ["web"],
+            "caughtInIssue": "#23557",
+            "astRuleId": "NO_ASYNC_PAGE_EVENT_LISTENER",
+            "wrongPattern": "this.page.on('response', async (res) => { payloads.push(await res.json()); }); ... expect(payloads).toEqual([]);",
+            "correctPattern": "Use a synchronous page.on('response', (res) => statuses.push(res.status())) listener for leak/status guards, or await page.waitForResponse(...) when reading response bodies."
         }
     ]
 }

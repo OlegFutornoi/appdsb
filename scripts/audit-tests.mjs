@@ -505,9 +505,51 @@ function auditFile(filePath, violations) {
             }
         }
 
+        // Rule 20 (AP-009): Prevent async `page.on('response' | 'request', async ...)` listeners that race with assertions
+        if (rel.startsWith('tests/web/')) {
+            if (
+                ts.isVariableDeclaration(node) &&
+                ts.isIdentifier(node.name) &&
+                node.initializer &&
+                (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)) &&
+                node.initializer.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
+            ) {
+                asyncHandlerNames.add(node.name.text);
+            }
+            if (
+                ts.isFunctionDeclaration(node) &&
+                node.name &&
+                node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
+            ) {
+                asyncHandlerNames.add(node.name.text);
+            }
+            if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                node.expression.name.text === 'on' &&
+                node.arguments.length >= 2 &&
+                ts.isStringLiteral(node.arguments[0]) &&
+                (node.arguments[0].text === 'response' || node.arguments[0].text === 'request')
+            ) {
+                const handler = node.arguments[1];
+                const isInlineAsync =
+                    (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler)) &&
+                    Boolean(handler.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword));
+                const isNamedAsync = ts.isIdentifier(handler) && asyncHandlerNames.has(handler.text);
+                if (isInlineAsync || isNamedAsync) {
+                    report(
+                        'NO_ASYNC_PAGE_EVENT_LISTENER',
+                        node,
+                        `Avoid async \`page.on('${node.arguments[0].text}', async ...)\` listener — Playwright does not await event handlers, causing silent race conditions on assertions. Use a synchronous listener or \`page.waitForResponse()\`. See config/qa-anti-patterns.json (AP-009).`
+                    );
+                }
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
+    const asyncHandlerNames = new Set();
     let hasBeforeEach = false;
     let hasBeforeEachAuthGuard = false;
     let setsSuiteVideoEnv = false;
@@ -594,4 +636,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 19 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 20 AST guardrail rules, zero violations.`);

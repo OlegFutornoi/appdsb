@@ -90,6 +90,12 @@
 ## DS CRM Web Pages (`tests/web/ds/crm/pages/`)
 
 - **`tests/web/ds/crm/pages/ActiveOrdersPage.ts`** — type `ActiveOrdersRuntimeReport` | type `CrmOrderFilterStatusLabel` | type `CrmOrderFilterDateLabel` | type `CapturedOrderSummary` | type `CapturedOrdersListRequest` | class `ActiveOrdersPage`: startRuntimeGuard(), stopRuntimeGuard(), assertZeroRuntimeErrors(), loginAs(email, password), gotoActiveOrdersTab(), gotoActiveOrdersExpectUnauthenticatedRedirect(), selectOrderByName(orderName, expectedFormNumber, options?), assertDeeplinkVisible(expectedUrl), assertDeeplinkHidden(expectedFormNumber), copyDeeplinkAndVerifyClipboard(expectedUrl), assertReadonlyInputCannotBeEdited(expectedUrl), assertNoHorizontalOverflow(), assertDeeplinkBoundaryResult(expectVisible, expectedFormNumber, expectedClipboardValue?), gotoActiveOrdersTabAndCapture(), searchOrdersAndCapture(query), clearSearchAndCapture(), openFiltersPopover(), applyFiltersAndCapture(options), clearAllFiltersAndCapture(), removeFilterChipAndCapture(chipLabel), getActiveFilterChipLabels(), assertSearchInputValue(expected), assertActiveFilterChips(expected), toggleFilterDraftAndDismissWithoutApplying(statusLabel), applyCustomDateRangeAndCapture(options), switchToApplyRequestsAndBackToOrders(), clickLoadMoreAndVerify(page0, expected), assertOrderVisibleInList(nameFragment), assertOrderHiddenInList(nameFragment), assertEmptyListState(), assertCloneButtonVisible(), cloneSelectedOrderAndCapture(expectedSourceOrderId), assertListResponseMatchesFilter(captured, expected)
+- **`tests/web/ds/crm/pages/CompanySecurityPage.ts`** — type `CompanySecurityRuntimeReport` | type `CapturedCompanySecurityPatch` | class `CompanySecurityPage`: startRuntimeGuard(), stopRuntimeGuard(), assertZeroRuntimeErrors(), loginAs(email, password), gotoCompanyDetail(companyId), gotoCompanyDetailExpectUnauthenticatedRedirect(companyId), openSecurityEditor(), setSecurityCheckbox(checked), saveSecurityFieldsAndCapture(companyId, fields), editDraftAndCancelVerifyZeroRequests(companyId, draft), assertSecurityFieldsInEditor(expected), openCreateCompanyFormAndAssertSecurityCheckbox()
+- **`tests/web/ds/crm/pages/OrderSecurityModerationPage.ts`** — type `OrderSecurityModerationRuntimeReport` | class `OrderSecurityModerationPage`: startRuntimeGuard(), stopRuntimeGuard(), assertZeroRuntimeErrors(), loginAs(email, password), approveOrderOnModeration(orderId, orderTitle), candidateCard(contractorPhone), openApplyRequestsAndVerifySecurityCheckGate(contractorPhone, orderTitle), confirmSecurityCheckInUiAndVerifyUnlock(contractorPhone, contractorShiftId)
+
+## DS HR Web Pages (`tests/web/ds/hr/pages/`)
+
+- **`tests/web/ds/hr/pages/HrOrderSecurityPage.ts`** — type `HrOrderSecurityRuntimeReport` | class `HrOrderSecurityPage`: startRuntimeGuard(), stopRuntimeGuard(), assertZeroRuntimeErrors(), gotoWorkspaceExpectUnauthenticatedRedirect(), loginWithPhoneOtp(phone, otp), openCreateOrderStep2AndCaptureBootstrap(), assertPrefilledSecurityValues(expected), overrideOrderSecurityFields(fields)
 
 ## DSB CRM Web Pages (`tests/web/dsb/crm/pages/`)
 
@@ -98,4 +104,4 @@
 
 ---
 
-_Indexed 73 files._
+_Indexed 76 files._

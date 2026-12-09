@@ -6,7 +6,8 @@
         "Google Testing Standards (Contract-First, Hermetic/Deterministic Isolation, Zero Flake)",
         "Stripe API Reliability Standards (Idempotency, Strict Schema & Persistence Verification, Safe Retries)",
         "OWASP API Security Top 10 (2023) — API1..API10",
-        "Playwright Web-First & Network-to-UI Parity Standards"
+        "Playwright Web-First & Network-to-UI Parity Standards",
+        "Hybrid API + UI Testing (Playwright / Cypress / Test Pyramid: API-first state seeding & teardown, UI strictly for the visual/interactive behavior under test)"
     ],
     "mandatorySuiteStructure": {
         "separatePositiveAndNegativeSpecs": true,
@@ -164,6 +165,22 @@
     },
     "web_crm_hr": {
         "categories": [
+            {
+                "id": "WEB_HYBRID_API_UI_PATTERN",
+                "name": "Hybrid API + UI Architecture (API-First Setup & Teardown, Targeted UI Verification)",
+                "priority": "P0",
+                "envSafety": "@prod_safe_and_@mutating",
+                "checks": [
+                    "Bypass non-core prerequisite flows (multi-step creation wizards, entity seeding, status transitions outside test focus) using typed shared/api/* clients instead of slow UI clicks",
+                    "Reserve Playwright browser interactions strictly for the visual screens, interactive controls, and user-facing flows actually under test",
+                    "Verify critical UI mutations with dual assertions: web-first DOM/network assertions PLUS backend API state verification",
+                    "Always clean up API-seeded entities in finally/afterEach via CleanupRegistry (never rely on UI delete flows for teardown)"
+                ],
+                "antiPatterns": [
+                    "Clicking through a 5-step creation wizard in the browser just to test a moderation or approval screen downstream",
+                    "Testing pure backend persistence/validation rules through slow browser E2E when an API contract test covers them faster and more deterministically"
+                ]
+            },
             {
                 "id": "WEB_AUTH_AND_ROUTE_GUARD",
                 "name": "Authentication & Route Access Control",

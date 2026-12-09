@@ -419,3 +419,27 @@ export function requireDsCrmWebEnv(): DsCrmWebEnv {
         agentPassword: env.CRM_AGENT_PASSWORD,
     };
 }
+
+export interface DsHrWebEnv {
+    apiUrl: string;
+    businessWebUrl: string;
+    envName: AppEnv['TEST_ENV'];
+    hrPhone: string;
+    hrOtp: string;
+}
+
+export function requireDsHrWebEnv(): DsHrWebEnv {
+    const env = getEnv();
+    if (!env.ADMIN_API_URL || !env.BUSINESS_WEB_URL || !env.HR_PHONE || !env.HR_OTP) {
+        throw new Error(
+            `Missing DS HR Web env vars (ADMIN_API_URL, BUSINESS_WEB_URL, HR_PHONE, HR_OTP) for TEST_ENV=${env.TEST_ENV}`
+        );
+    }
+    return {
+        apiUrl: env.ADMIN_API_URL,
+        businessWebUrl: env.BUSINESS_WEB_URL.replace(/\/+$/, ''),
+        envName: env.TEST_ENV,
+        hrPhone: env.HR_PHONE,
+        hrOtp: env.HR_OTP,
+    };
+}
