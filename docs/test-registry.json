@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 185,
+        "totalTests": 191,
         "byDomain": {
             "DS API": 89,
             "Infra": 14,
             "DS CRM Web": 13,
             "DS": 11,
-            "DSB API": 29,
+            "DSB API": 35,
             "DSB": 6,
             "DSB CRM Web": 10,
             "DS E2E": 13
@@ -15,13 +15,13 @@
         "byTag": {
             "@ds_api": 80,
             "@smoke": 51,
-            "@regression": 166,
-            "@positive": 113,
-            "@mutating": 118,
-            "@orders": 104,
-            "@negative": 72,
-            "@boundary": 41,
-            "@security": 46,
+            "@regression": 172,
+            "@positive": 115,
+            "@mutating": 124,
+            "@orders": 110,
+            "@negative": 76,
+            "@boundary": 45,
+            "@security": 50,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 53,
@@ -32,7 +32,7 @@
             "@launch": 9,
             "@dsb_crm_api": 18,
             "@profile": 24,
-            "@dsb_api": 11,
+            "@dsb_api": 17,
             "@dsb": 6,
             "@dsb_crm": 10,
             "@e2e": 13
@@ -3080,8 +3080,8 @@
             "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
-            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating — https://redmine.eco-n-tech.co.uk/issues/23575",
-            "title": "should allow HR to rate an agreed contractor shift that was confirmed without prior rating",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should allow HR to rate an agreed shift (rating 4 with comment) and persist control metadata",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -3091,7 +3091,123 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
-            "line": 14
+            "line": 20
+        },
+        {
+            "id": "DSB-SHIFT-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should allow HR to rate an agreed shift with max rating 5 without comment",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
+            "line": 66
+        },
+        {
+            "id": "DSB-SHIFT-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should allow HR to rate an agreed shift with min boundary rating 1 and comment",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
+            "line": 114
+        },
+        {
+            "id": "DSB-SHIFT-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Negative, BVA & OWASP Security — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should reject rating shifts in applied and assigned statuses without listing agreed in error text",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
+            "line": 34
+        },
+        {
+            "id": "DSB-SHIFT-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Negative, BVA & OWASP Security — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should reject repeat rating on an already-rated agreed shift across both shift-rating and orders endpoints",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
+            "line": 89
+        },
+        {
+            "id": "DSB-SHIFT-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Negative, BVA & OWASP Security — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should reject out-of-range control_rating BVA payloads and invalid contractor_shift_id identifiers",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
+            "line": 150
+        },
+        {
+            "id": "DSB-SHIFT-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-lifecycle",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Negative, BVA & OWASP Security — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "title": "should enforce OWASP API2/API5 auth & RBAC and API3/API8 mass-assignment & injection hygiene",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
+            "line": 202
         },
         {
             "id": "DSB-SMOKE-001",

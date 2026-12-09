@@ -282,6 +282,44 @@ export class ShiftsApi {
         );
     }
 
+    async probeShiftRatingRaw(
+        contractorShiftId: string,
+        body: Record<string, unknown>,
+        options?: {
+            auth?: 'hr' | 'agent' | 'none' | 'invalid' | 'token';
+            token?: string;
+        }
+    ): Promise<HttpResponse<unknown>> {
+        const authMode = options?.auth ?? 'hr';
+        let headers: Record<string, string> | undefined;
+        if (authMode === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (authMode === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (authMode === 'invalid') {
+            headers = { Authorization: 'Bearer invalid.jwt.token' };
+        } else if (authMode === 'token' && options?.token) {
+            headers = { Authorization: `Bearer ${options.token}` };
+        }
+        return this.client.post<unknown>(
+            `/v1/users/contact-person/shift-rating/contractor-shift/${contractorShiftId}/rate/`,
+            body,
+            { headers }
+        );
+    }
+
+    async rateShiftViaOrdersAsHrRaw(
+        contractorShiftId: string,
+        body: Record<string, unknown>
+    ): Promise<HttpResponse<unknown>> {
+        const headers = await this.hrAuth.getAuthHeader();
+        return this.client.post<unknown>(
+            `/v1/users/contact-person/orders/contractor-shift/${contractorShiftId}/rate/`,
+            body,
+            { headers }
+        );
+    }
+
     async rateShiftViaShiftRatingAsHr(
         contractorShiftId: string,
         controlRating: number,

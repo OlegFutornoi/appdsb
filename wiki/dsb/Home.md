@@ -4,8 +4,8 @@
 
 ## Статистика покриття
 
-- **Автотестів (DSB):** 45
-- **По доменах:** DSB: 6 | DSB API: 29 | DSB CRM Web: 10
+- **Автотестів (DSB):** 51
+- **По доменах:** DSB: 6 | DSB API: 35 | DSB CRM Web: 10
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
