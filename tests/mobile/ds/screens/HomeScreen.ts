@@ -60,18 +60,13 @@ export class HomeScreen extends BaseScreen {
         });
     }
 
-    /** Blue "list" FAB on the Map view: unlabeled Button (no name/label); the geolocation FAB below it is the 2nd such button. */
-    private get mapToListButtonSelector(): string {
-        return this.byPredicate('type == "XCUIElementTypeButton" AND visible == 1 AND label == nil');
-    }
-
-    /** If the feed opened in Map view, tap the blue list button and wait for the List (SERP) view. */
+    /** If the feed opened in Map view, tap the right-side blue list FAB and wait for the List (SERP) view. */
     async switchToListIfMap(): Promise<void> {
         if (!(await this.isMapViewDisplayed(1500))) {
             return;
         }
         await allure.step('Feed is in Map view -> tap list button', async () => {
-            await this.tap(this.mapToListButtonSelector, 'Tap blue "list" button on Map');
+            await this.switchToSerp();
             await driver.waitUntil(async () => !(await this.isMapViewDisplayed(500)), {
                 timeout: 10000,
                 timeoutMsg: 'Map view did not switch to List after tapping the list button',

@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 219,
+        "totalTests": 223,
         "byDomain": {
             "DS API": 96,
             "Infra": 14,
             "DS CRM Web": 18,
-            "DS": 11,
+            "DS": 15,
             "DSB API": 42,
             "DSB": 6,
             "DSB CRM Web": 15,
@@ -15,21 +15,21 @@
         },
         "byTag": {
             "@ds_api": 87,
-            "@smoke": 57,
-            "@regression": 197,
-            "@positive": 132,
-            "@mutating": 138,
-            "@orders": 138,
-            "@negative": 86,
-            "@boundary": 51,
+            "@smoke": 58,
+            "@regression": 200,
+            "@positive": 134,
+            "@mutating": 139,
+            "@orders": 142,
+            "@negative": 88,
+            "@boundary": 53,
             "@security": 59,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 54,
-            "@prod_safe": 81,
+            "@prod_safe": 84,
             "@registration": 13,
             "@ds_crm": 18,
-            "@ds": 24,
+            "@ds": 28,
             "@launch": 9,
             "@dsb_crm_api": 25,
             "@profile": 24,
@@ -2519,6 +2519,80 @@
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
             "line": 40
+        },
+        {
+            "id": "DS-FEEDCHIPS-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-chips",
+            "suite": "DS Feed Quick Filter Chips — Parity, Scroll & Map Visibility — https://redmine.eco-n-tech.co.uk/issues/23554",
+            "title": "should render all BE chips in exact order, hide on scroll down, and hide on Map view",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts",
+            "line": 65
+        },
+        {
+            "id": "DS-FEEDCHIPS-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-chips",
+            "suite": "DS Feed Quick Filter Chips — Single, Multi-Select & Combined Filtering — https://redmine.eco-n-tech.co.uk/issues/23554",
+            "title": "should filter feed by single chip, multi-select AND chips, work with sorting, and survive background resume",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts",
+            "line": 169
+        },
+        {
+            "id": "DS-FEEDCHIPS-003",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-chips",
+            "suite": "DS Feed Quick Filter Chips (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23554",
+            "title": "should render unavailable \"Віддалена робота\" chip disabled, ignore taps, and omit out-of-scope subscription UI",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts",
+            "line": 69
+        },
+        {
+            "id": "DS-FEEDCHIPS-004",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-chips",
+            "suite": "DS Feed Quick Filter Chips (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23554",
+            "title": "should show empty state for zero-match multi-chip combination and recover on deselect",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts",
+            "line": 94
         },
         {
             "id": "DS-INVUI-001",

@@ -4,16 +4,20 @@
 
 ## Summary
 
-- **Total tests:** 219
-- **By domain:** DS API: 96 | Infra: 14 | DS CRM Web: 18 | DS: 11 | DSB API: 42 | DSB: 6 | DSB CRM Web: 15 | DS E2E: 13 | DS HR Web: 4
-- **By tag:** `@ds_api`: 87 | `@smoke`: 57 | `@regression`: 197 | `@positive`: 132 | `@mutating`: 138 | `@orders`: 138 | `@negative`: 86 | `@boundary`: 51 | `@security`: 59 | `@auth`: 20 | `@ds_crm_api`: 35 | `@prod`: 54 | `@prod_safe`: 81 | `@registration`: 13 | `@ds_crm`: 18 | `@ds`: 24 | `@launch`: 9 | `@dsb_crm_api`: 25 | `@profile`: 24 | `@dsb_api`: 17 | `@dsb`: 6 | `@dsb_crm`: 15 | `@e2e`: 13 | `@ds_hr`: 4
+- **Total tests:** 223
+- **By domain:** DS API: 96 | Infra: 14 | DS CRM Web: 18 | DS: 15 | DSB API: 42 | DSB: 6 | DSB CRM Web: 15 | DS E2E: 13 | DS HR Web: 4
+- **By tag:** `@ds_api`: 87 | `@smoke`: 58 | `@regression`: 200 | `@positive`: 134 | `@mutating`: 139 | `@orders`: 142 | `@negative`: 88 | `@boundary`: 53 | `@security`: 59 | `@auth`: 20 | `@ds_crm_api`: 35 | `@prod`: 54 | `@prod_safe`: 84 | `@registration`: 13 | `@ds_crm`: 18 | `@ds`: 28 | `@launch`: 9 | `@dsb_crm_api`: 25 | `@profile`: 24 | `@dsb_api`: 17 | `@dsb`: 6 | `@dsb_crm`: 15 | `@e2e`: 13 | `@ds_hr`: 4
 
-## DS (11)
+## DS (15)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
 | `DS-AUTH-001` | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | blocker | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:55`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L55) |
 | `DS-AUTH-002` | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | normal | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:40`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L40) |
+| `DS-FEEDCHIPS-001` | `feed-chips` | should render all BE chips in exact order, hide on scroll down, and hide on Map view | `@ds` `@prod_safe` `@smoke` `@positive` `@orders` | critical | [`tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts:65`](../tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts#L65) |
+| `DS-FEEDCHIPS-002` | `feed-chips` | should filter feed by single chip, multi-select AND chips, work with sorting, and survive background resume | `@ds` `@mutating` `@regression` `@positive` `@orders` | critical | [`tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts:169`](../tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts#L169) |
+| `DS-FEEDCHIPS-003` | `feed-chips` | should render unavailable "Віддалена робота" chip disabled, ignore taps, and omit out-of-scope subscription UI | `@ds` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | normal | [`tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts:69`](../tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts#L69) |
+| `DS-FEEDCHIPS-004` | `feed-chips` | should show empty state for zero-match multi-chip combination and recover on deselect | `@ds` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | normal | [`tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts:94`](../tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts#L94) |
 | `DS-INVUI-001` | `crm-invites` | 1-shift CRM invite (n+1): pulsing badges, "Запрошені" tab, direct accept, badges cleared | `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:139`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L139) |
 | `DS-INVUI-002` | `crm-invites` | 4-shift same-day CRM invite (n+1): pulsing badges, "Запрошені" tab, accept opens shift list, badges cleared | `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:175`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L175) |
 | `DS-INVUI-003` | `crm-invites` | 1-day CRM invite (n+1): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:219`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L219) |
