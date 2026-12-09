@@ -1,13 +1,15 @@
-# DSB Dashboard Part 3 Web UI Tests (`#23505`)
+# DSB Dashboard Web UI Tests (`#23505` / `#23591`)
 
 ## Run Commands
 
-| Scenario / Suite                    | Command                                                                                                                                                  |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full Dashboard Web suite (`dev`)    | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard`                                |
-| Positive FE Guard & Exports (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts` |
-| Negative Auth Redirect (`dev`)      | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts` |
-| Fast FE Smoke via runner (`dev`)    | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                               |
+| Scenario / Suite                            | Command                                                                                                                                                         |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Dashboard Web suite (`dev`)            | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard`                                       |
+| Part 3 positive FE Guard & Exports (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts`        |
+| Part 3 negative Auth Redirect (`dev`)       | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts`        |
+| `#23591` Pending & Refused positive (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts` |
+| `#23591` Pending & Refused negative (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts` |
+| Fast FE Smoke via runner (`dev`)            | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                                      |
 
 ## Coverage Summary
 
@@ -19,3 +21,10 @@
     - `[DSBCRM-DASH-005]` Multi-viewport (`1440px`, `1024px`, `768px`) polled horizontal scroll check on `DashboardStaffTable` (`scrollLeft > 0`) without page-level overflow.
 - **`dashboard.negative.web.spec.ts`** (`[DSBCRM-DASH-006]`, `@prod_safe`, `@security`):
     - `[DSBCRM-DASH-006]` Unauthenticated visitor is redirected to `/login` and cannot load tenant dashboard data.
+- **`pending-rejected.positive.web.spec.ts`** (`[DSBCRM-DASH-007..009]`, `#23591`):
+    - `[DSBCRM-DASH-007]` (`@prod_safe`, `@smoke`) Verifies renamed table «Відгуки чекають підтвердження або Відхилені» (legacy «Відгуки без рішень» absent) and 6 columns including «Відхилено» for both Tenant Admin and Agent with zero runtime errors.
+    - `[DSBCRM-DASH-008]` (`@mutating`) Live BE→FE parity: creates `applied` shift → verifies funnel badge «відхилені або непідтверджені» and `—` in «Відхилено» → refuses as Agent → reloads and verifies ПІБ, `агент`, `Europe/Kyiv` `ДД.ММ.РРРР ГГ:хх`, and waiting tag.
+    - `[DSBCRM-DASH-009]` (`@prod_safe`) Verifies UI rendering across all `rejected_by` role positions (`агент`, `адміністратор`, `HR`, `супервайзер`, `користувач`, `Система`/`автоматично`), dash for `null`, Kyiv timezone formatting, and XSS escaping.
+- **`pending-rejected.negative.web.spec.ts`** (`[DSBCRM-DASH-010..011]`, `#23591`, `@prod_safe`):
+    - `[DSBCRM-DASH-010]` Unauthenticated visitor redirected to `/login` without loading `/pending/`.
+    - `[DSBCRM-DASH-011]` Empty state & responsive check (`1024px`, `768px`) without page-level horizontal overflow or runtime errors.

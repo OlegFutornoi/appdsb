@@ -8,9 +8,11 @@ import {
     applyShiftResponseSchema,
     contractorShiftDetailSchema,
     hrShiftStatusResponseSchema,
+    shiftRefuseReasonsResponseSchema,
     shiftTransitResponseSchema,
     type ContractorShiftDetail,
     type HrShiftStatusResponse,
+    type ShiftRefuseReason,
     type ShiftTransitResponse,
 } from '@shared/api/common/schemas/shift.schema.js';
 
@@ -220,6 +222,53 @@ export class ShiftsApi {
         if (!res.ok) {
             throw new Error(
                 `PATCH /v1/orders/open-shift/${contractorId}/open/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+    }
+
+    async listShiftRefuseReasons(tokenOverride?: string): Promise<ShiftRefuseReason[]> {
+        const headers = tokenOverride
+            ? { Authorization: `Bearer ${tokenOverride}` }
+            : await this.hrAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/orders/shift-refuse-reasons/', { headers });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/shift-refuse-reasons/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const parsed = assertSchema(shiftRefuseReasonsResponseSchema, res.data, 'GET /v1/orders/shift-refuse-reasons/');
+        return Array.isArray(parsed) ? parsed : parsed.results;
+    }
+
+    async getFirstActiveRefuseReasonId(tokenOverride?: string): Promise<string> {
+        const reasons = await this.listShiftRefuseReasons(tokenOverride);
+        const picked = reasons.find((r) => r.is_active && !r.is_system);
+        if (!picked) {
+            throw new Error('No active non-system shift refuse reason found in GET /v1/orders/shift-refuse-reasons/');
+        }
+        return picked.id;
+    }
+
+    async refuseContractorShift(
+        contractorId: string,
+        contractorShiftId: string,
+        refuseReasonId: string,
+        actor: { role: 'hr' | 'agent' } | { token: string } = { role: 'hr' }
+    ): Promise<void> {
+        let headers: Record<string, string>;
+        if ('token' in actor) {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        } else if (actor.role === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else {
+            headers = await this.hrAuth.getAuthHeader();
+        }
+        const res = await this.client.patch<unknown>(
+            `/v1/orders/open-shift/${contractorId}/open/`,
+            { refuse: [contractorShiftId], refuse_reason_id: refuseReasonId },
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `PATCH /v1/orders/open-shift/${contractorId}/open/ (refuse) failed (${res.status}): ${safeErrorBody(res.data)}`
             );
         }
     }

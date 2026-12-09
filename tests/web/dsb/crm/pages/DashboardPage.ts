@@ -1,5 +1,20 @@
 import fs from 'node:fs';
 import { expect, type Download, type Locator, type Page } from '@playwright/test';
+import {
+    FUNNEL_REJECTED_OR_UNCONFIRMED_TEXT,
+    LEGACY_PENDING_TABLE_TITLE,
+    PENDING_TABLE_HEADERS,
+    PENDING_TABLE_TITLE,
+} from '@shared/helpers/dashboardPendingCases.js';
+
+export interface PendingTableRow {
+    contractor: string;
+    store: string;
+    position: string;
+    shift: string;
+    waiting: string;
+    rejectedBy: string;
+}
 
 export interface RuntimeGuardReport {
     pageErrors: string[];
@@ -28,6 +43,7 @@ export class DashboardPage {
     readonly lossesHeading: Locator;
     readonly locationsHeading: Locator;
     readonly outcomesHeading: Locator;
+    readonly pendingTableHeading: Locator;
     readonly staffScrollContainer: Locator;
     readonly exportButtons: Locator;
 
@@ -68,6 +84,7 @@ export class DashboardPage {
         this.lossesHeading = page.getByRole('heading', { name: 'Куди зникають зміни' });
         this.locationsHeading = page.getByRole('heading', { name: 'Магазини', exact: true });
         this.outcomesHeading = page.getByRole('heading', { name: 'Що сталося зі змінами' });
+        this.pendingTableHeading = page.getByRole('heading', { name: PENDING_TABLE_TITLE });
         this.staffScrollContainer = page.locator('.tenant-dashboard-staff-table-container');
         this.exportButtons = page.getByRole('button', { name: 'Вивантажити' });
     }
@@ -205,6 +222,80 @@ export class DashboardPage {
 
     async assertOrdersByStoresDropdownAbsent(): Promise<void> {
         await expect(this.page.getByText('Замовлення по магазинам')).toHaveCount(0);
+    }
+
+    private getPendingTableCard(): Locator {
+        return this.page
+            .locator('section, article, div')
+            .filter({ has: this.pendingTableHeading })
+            .filter({ has: this.page.locator('.ant-table-thead th', { hasText: 'Відхилено' }) })
+            .last();
+    }
+
+    async assertPendingTableStructure(): Promise<void> {
+        await expect(this.pendingTableHeading).toBeVisible({ timeout: 15_000 });
+        await expect(this.page.getByText(LEGACY_PENDING_TABLE_TITLE)).toHaveCount(0);
+        const card = this.getPendingTableCard();
+        const headerCells = card.locator('.ant-table-thead th');
+        await expect(headerCells.first()).toBeVisible({ timeout: 15_000 });
+        const rawHeaders = await headerCells.allInnerTexts();
+        const visibleHeaders = rawHeaders.map((h) => h.trim()).filter(Boolean);
+        expect(visibleHeaders).toEqual([...PENDING_TABLE_HEADERS]);
+    }
+
+    async assertFunnelRejectedOrUnconfirmedBadgeVisible(): Promise<void> {
+        const funnelCard = this.page
+            .locator('section, article, div')
+            .filter({ has: this.funnelHeading })
+            .filter({ hasText: 'Створено змін' })
+            .last();
+        await expect(funnelCard).toBeVisible({ timeout: 15_000 });
+        await expect(funnelCard).toContainText(new RegExp(FUNNEL_REJECTED_OR_UNCONFIRMED_TEXT, 'i'), {
+            timeout: 15_000,
+        });
+    }
+
+    async getPendingTableRows(): Promise<PendingTableRow[]> {
+        await expect(this.pendingTableHeading).toBeVisible({ timeout: 15_000 });
+        const card = this.getPendingTableCard();
+        const rows = card.locator('.ant-table-tbody tr.ant-table-row');
+        const count = await rows.count();
+        const parsed: PendingTableRow[] = [];
+        for (let i = 0; i < count; i += 1) {
+            const cells = rows.nth(i).locator('td');
+            const texts = await cells.allInnerTexts();
+            parsed.push({
+                contractor: (texts[0] ?? '').replace(/\s+/g, ' ').trim(),
+                store: (texts[1] ?? '').replace(/\s+/g, ' ').trim(),
+                position: (texts[2] ?? '').replace(/\s+/g, ' ').trim(),
+                shift: (texts[3] ?? '').replace(/\s+/g, ' ').trim(),
+                waiting: (texts[4] ?? '').replace(/\s+/g, ' ').trim(),
+                rejectedBy: (texts[5] ?? '').replace(/\s+/g, ' ').trim(),
+            });
+        }
+        return parsed;
+    }
+
+    async waitForPendingRowByContractor(
+        nameFragment: string,
+        matcher?: (row: PendingTableRow) => boolean
+    ): Promise<PendingTableRow> {
+        const normalizedNeedle = nameFragment.replace(/\s+/g, ' ').trim();
+        let matched: PendingTableRow | undefined;
+        await expect
+            .poll(
+                async () => {
+                    const rows = await this.getPendingTableRows();
+                    matched = rows.find((r) => r.contractor.includes(normalizedNeedle) && (!matcher || matcher(r)));
+                    return Boolean(matched);
+                },
+                {
+                    timeout: 20_000,
+                    message: `Expected row containing contractor "${normalizedNeedle}" in "${PENDING_TABLE_TITLE}"`,
+                }
+            )
+            .toBe(true);
+        return matched!;
     }
 
     async getRenderedShiftStoreNames(): Promise<string[]> {

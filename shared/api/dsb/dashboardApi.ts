@@ -7,12 +7,14 @@ import {
     dashboardLocationsResponseSchema,
     dashboardOutcomesPageSchema,
     dashboardOverviewSchema,
+    dashboardPendingPageSchema,
     dashboardPeopleCategoriesPageSchema,
     dashboardPeopleLocationsPageSchema,
     dashboardPeopleResponseSchema,
     type DashboardLocationsResponse,
     type DashboardOutcomesPage,
     type DashboardOverview,
+    type DashboardPendingPage,
     type DashboardPeopleCategoriesPage,
     type DashboardPeopleLocationsPage,
     type DashboardPeopleResponse,
@@ -148,6 +150,40 @@ export class DashboardApi {
         return assertSchema(dashboardOutcomesPageSchema, res.data, `POST ${DASHBOARD_PREFIX}/outcomes/`);
     }
 
+    async getPending(filters: DashboardFilterBody = {}, tokenOverride?: string): Promise<DashboardPendingPage> {
+        const headers = tokenOverride
+            ? { Authorization: `Bearer ${tokenOverride}` }
+            : await this.tenantAdminAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(`${DASHBOARD_PREFIX}/pending/`, filters, { headers });
+        if (!res.ok) {
+            throw new Error(`POST ${DASHBOARD_PREFIX}/pending/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(dashboardPendingPageSchema, res.data, `POST ${DASHBOARD_PREFIX}/pending/`);
+    }
+
+    async getPendingViaGet(filters: DashboardFilterBody = {}, tokenOverride?: string): Promise<DashboardPendingPage> {
+        const headers = tokenOverride
+            ? { Authorization: `Bearer ${tokenOverride}` }
+            : await this.tenantAdminAuth.getAuthHeader();
+        const params = new URLSearchParams();
+        if (filters.date_from) params.set('date_from', filters.date_from);
+        if (filters.date_to) params.set('date_to', filters.date_to);
+        if (filters.limit !== undefined) params.set('limit', String(filters.limit));
+        if (filters.offset !== undefined) params.set('offset', String(filters.offset));
+        if (filters.search) params.set('search', filters.search);
+        if (filters.ordering) params.set('ordering', filters.ordering);
+        for (const c of filters.client ?? []) {
+            params.append('client', c);
+        }
+        const qs = params.toString();
+        const endpoint = qs ? `${DASHBOARD_PREFIX}/pending/?${qs}` : `${DASHBOARD_PREFIX}/pending/`;
+        const res = await this.client.get<unknown>(endpoint, { headers });
+        if (!res.ok) {
+            throw new Error(`GET ${DASHBOARD_PREFIX}/pending/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(dashboardPendingPageSchema, res.data, `GET ${DASHBOARD_PREFIX}/pending/`);
+    }
+
     async downloadExport(
         exportPath: DashboardExportPath,
         filters: DashboardFilterBody = {},
@@ -200,5 +236,14 @@ export class DashboardApi {
     async rawPost(subPath: string, body: Record<string, unknown> = {}, token?: string): Promise<HttpResponse<unknown>> {
         const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
         return this.client.post<unknown>(`${DASHBOARD_PREFIX}/${subPath}`, body, { headers });
+    }
+
+    async rawGet(
+        subPath: string,
+        query?: Record<string, string | number | boolean>,
+        token?: string
+    ): Promise<HttpResponse<unknown>> {
+        const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+        return this.client.get<unknown>(`${DASHBOARD_PREFIX}/${subPath}`, { headers, query });
     }
 }
