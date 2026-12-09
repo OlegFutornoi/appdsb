@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 210,
+        "totalTests": 219,
         "byDomain": {
-            "DS API": 89,
+            "DS API": 96,
             "Infra": 14,
             "DS CRM Web": 18,
             "DS": 11,
@@ -11,22 +11,22 @@
             "DSB": 6,
             "DSB CRM Web": 15,
             "DS E2E": 13,
-            "DS HR Web": 2
+            "DS HR Web": 4
         },
         "byTag": {
-            "@ds_api": 80,
+            "@ds_api": 87,
             "@smoke": 57,
-            "@regression": 188,
-            "@positive": 127,
-            "@mutating": 134,
-            "@orders": 129,
-            "@negative": 83,
-            "@boundary": 49,
-            "@security": 57,
+            "@regression": 197,
+            "@positive": 132,
+            "@mutating": 138,
+            "@orders": 138,
+            "@negative": 86,
+            "@boundary": 51,
+            "@security": 59,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 54,
-            "@prod_safe": 76,
+            "@prod_safe": 81,
             "@registration": 13,
             "@ds_crm": 18,
             "@ds": 24,
@@ -37,7 +37,7 @@
             "@dsb": 6,
             "@dsb_crm": 15,
             "@e2e": 13,
-            "@ds_hr": 2
+            "@ds_hr": 4
         }
     },
     "tests": [
@@ -864,6 +864,134 @@
             "severity": "normal",
             "file": "tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts",
             "line": 32
+        },
+        {
+            "id": "API-FEEDFILTER-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "HR order dictionaries contain all required #23553 criteria chips",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
+            "line": 166
+        },
+        {
+            "id": "API-FEEDFILTER-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Positive — Mutating) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "All 7 available feed tags filter active orders with full recall, precision, and feed_tags echo",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
+            "line": 225
+        },
+        {
+            "id": "API-FEEDFILTER-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Positive — Mutating) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "Multi-tag AND intersection, multi-brand OR union, and combined filters work together",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
+            "line": 275
+        },
+        {
+            "id": "API-FEEDFILTER-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Positive — Mutating) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "Combined tag + q text search narrows feed results accurately",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
+            "line": 351
+        },
+        {
+            "id": "API-FEEDFILTER-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Negative & Boundary — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "Unavailable, unknown, mixed, and boundary tags query params return safe 200 responses",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "API-FEEDFILTER-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Negative & Boundary — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "Brand negative & boundary cases (nonexistent, comma-joined, empty, whitespace) behave safely",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
+            "line": 67
+        },
+        {
+            "id": "API-FEEDFILTER-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Security — Mutating) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "OWASP security: SQLi/XSS/wildcard fuzzing, unauthenticated dictionaries (401), and HTTP method restrictions (405)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
+            "line": 96
         },
         {
             "id": "API-INFRA-001",
@@ -3987,6 +4115,43 @@
             "severity": "blocker",
             "file": "tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
             "line": 72
+        },
+        {
+            "id": "HR-CRITERIA-001",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-criteria",
+            "suite": "DS HR Order Creation Criteria Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "HR Create Order Step 2 & Step 3 render all #23553 criteria chips synced with backend dictionaries",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-criteria/order-criteria.positive.web.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "HR-CRITERIA-002",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-criteria",
+            "suite": "DS HR Order Creation Criteria Web UI (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "Unauthenticated /workspace redirects to /login without exposing order criteria chips or dictionaries",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-criteria/order-criteria.negative.web.spec.ts",
+            "line": 18
         },
         {
             "id": "HR-SECCHECK-001",
