@@ -22,6 +22,24 @@ export const dashboardLossSegmentSchema = z.object({
     count: z.number().int().min(0),
 });
 
+export const dashboardPendingSummarySchema = z
+    .object({
+        count: z.number().int().min(0),
+        avg_waiting_days: z.number().nullable(),
+        max_waiting_days: z.number().nullable(),
+        waiting_over_7: z.number().int().min(0),
+    })
+    .passthrough();
+
+export const dashboardFunnelLeaksSchema = z
+    .object({
+        no_apply: z.number().int().min(0),
+        apply_not_confirmed: z.number().int().min(0),
+        confirmed_not_worked: z.number().int().min(0),
+        worked_not_rated: z.number().int().min(0),
+    })
+    .passthrough();
+
 export const dashboardOverviewSchema = z
     .object({
         generated_at: z.string().min(1),
@@ -43,9 +61,11 @@ export const dashboardOverviewSchema = z
                 with_confirmed: z.number().int().min(0),
                 with_worked: z.number().int().min(0),
                 with_rated: z.number().int().min(0),
+                leaks: dashboardFunnelLeaksSchema.optional(),
                 legends: z.record(z.string(), z.string()).optional(),
             })
             .passthrough(),
+        pending_summary: dashboardPendingSummarySchema.optional(),
         kpis: z
             .object({
                 worked: z.unknown(),
@@ -155,9 +175,55 @@ export const dashboardOutcomesPageSchema = z.object({
     results: z.array(dashboardOutcomeItemSchema),
 });
 
+export const PENDING_REJECTED_POSITIONS = [
+    'агент',
+    'адміністратор',
+    'HR',
+    'супервайзер',
+    'користувач',
+    'автоматично',
+] as const;
+
+export type PendingRejectedPosition = (typeof PENDING_REJECTED_POSITIONS)[number];
+
+/**
+ * Strict schema for `rejected_by` on `/v1/tenants/dashboard/pending/` (#23591).
+ * `.strict()` guarantees no PII/internal fields (`phone`, `email`, `id`, `user_id`) leak.
+ */
+export const dashboardPendingRejectedBySchema = z
+    .object({
+        full_name: z.string().min(1),
+        position: z.enum(PENDING_REJECTED_POSITIONS),
+        rejected_at: z.string().datetime({ offset: true }),
+    })
+    .strict();
+
+export const dashboardPendingItemSchema = z
+    .object({
+        contractor_shift_id: z.string().uuid(),
+        contractor_id: z.string().uuid(),
+        full_name: z.string().min(1),
+        client: dashboardClientRefSchema.nullable(),
+        category_name: z.string().nullable(),
+        shift_start: z.string().datetime({ offset: true }),
+        waiting_days: z.number().int().min(0),
+        rejected_by: dashboardPendingRejectedBySchema.nullable(),
+    })
+    .passthrough();
+
+export const dashboardPendingPageSchema = z.object({
+    count: z.number().int().min(0),
+    next: z.string().nullable(),
+    previous: z.string().nullable(),
+    results: z.array(dashboardPendingItemSchema),
+});
+
 export type DashboardOverview = z.infer<typeof dashboardOverviewSchema>;
 export type DashboardLocationsResponse = z.infer<typeof dashboardLocationsResponseSchema>;
 export type DashboardPeopleResponse = z.infer<typeof dashboardPeopleResponseSchema>;
 export type DashboardPeopleLocationsPage = z.infer<typeof dashboardPeopleLocationsPageSchema>;
 export type DashboardPeopleCategoriesPage = z.infer<typeof dashboardPeopleCategoriesPageSchema>;
 export type DashboardOutcomesPage = z.infer<typeof dashboardOutcomesPageSchema>;
+export type DashboardPendingRejectedBy = z.infer<typeof dashboardPendingRejectedBySchema>;
+export type DashboardPendingItem = z.infer<typeof dashboardPendingItemSchema>;
+export type DashboardPendingPage = z.infer<typeof dashboardPendingPageSchema>;

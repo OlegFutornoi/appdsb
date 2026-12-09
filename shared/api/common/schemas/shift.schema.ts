@@ -85,6 +85,22 @@ export const hrShiftStatusResponseSchema = z.looseObject({
     control_phone: z.string().nullable().optional(),
 });
 
+export const shiftRefuseReasonSchema = z.looseObject({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    is_active: z.boolean(),
+    is_system: z.boolean(),
+    sort_order: z.number().int(),
+});
+
+export const shiftRefuseReasonsResponseSchema = z.union([
+    z.array(shiftRefuseReasonSchema),
+    z.looseObject({
+        results: z.array(shiftRefuseReasonSchema),
+    }),
+]);
+
 export type ContractorShiftDetail = z.infer<typeof contractorShiftDetailSchema>;
 export type ShiftTransitResponse = z.infer<typeof shiftTransitResponseSchema>;
 export type HrShiftStatusResponse = z.infer<typeof hrShiftStatusResponseSchema>;
+export type ShiftRefuseReason = z.infer<typeof shiftRefuseReasonSchema>;

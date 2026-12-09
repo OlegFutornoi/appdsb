@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 191 paths, 218 operations, 158 schemas
+- **Coverage:** 192 paths, 219 operations, 162 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=ds]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
@@ -366,13 +366,14 @@
 | `GET`  | `/v2/orders/contractor/shifts/`      | v2_orders_contractor_shifts_list |
 | `GET`  | `/v2/orders/contractor/shifts/{id}/` | v2_orders_contractor_shifts_read |
 
-## V2 Orders (3)
+## V2 Orders (4)
 
-| Method | Path                            | Summary                   |
-| ------ | ------------------------------- | ------------------------- |
-| `GET`  | `/v2/orders/order/open/`        | Open orders (mobile)      |
-| `GET`  | `/v2/orders/order/{id}/`        | Get order (mobile)        |
-| `GET`  | `/v2/orders/order/{id}/shifts/` | Get order shifts (mobile) |
+| Method | Path                             | Summary                     |
+| ------ | -------------------------------- | --------------------------- |
+| `GET`  | `/v2/orders/order/feed-filters/` | Feed quick filters (mobile) |
+| `GET`  | `/v2/orders/order/open/`         | Open orders (mobile)        |
+| `GET`  | `/v2/orders/order/{id}/`         | Get order (mobile)          |
+| `GET`  | `/v2/orders/order/{id}/shifts/`  | Get order shifts (mobile)   |
 
 ## V2 Shifts (1)
 

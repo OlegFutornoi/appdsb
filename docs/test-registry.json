@@ -1,40 +1,40 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 191,
+        "totalTests": 203,
         "byDomain": {
             "DS API": 89,
             "Infra": 14,
             "DS CRM Web": 13,
             "DS": 11,
-            "DSB API": 35,
+            "DSB API": 42,
             "DSB": 6,
-            "DSB CRM Web": 10,
+            "DSB CRM Web": 15,
             "DS E2E": 13
         },
         "byTag": {
             "@ds_api": 80,
-            "@smoke": 51,
-            "@regression": 172,
-            "@positive": 115,
-            "@mutating": 124,
-            "@orders": 110,
-            "@negative": 76,
-            "@boundary": 45,
-            "@security": 50,
+            "@smoke": 54,
+            "@regression": 181,
+            "@positive": 122,
+            "@mutating": 130,
+            "@orders": 122,
+            "@negative": 81,
+            "@boundary": 49,
+            "@security": 55,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 53,
-            "@prod_safe": 67,
+            "@prod_safe": 73,
             "@registration": 13,
             "@ds_crm": 13,
             "@ds": 24,
             "@launch": 9,
-            "@dsb_crm_api": 18,
+            "@dsb_crm_api": 25,
             "@profile": 24,
             "@dsb_api": 17,
             "@dsb": 6,
-            "@dsb_crm": 10,
+            "@dsb_crm": 15,
             "@e2e": 13
         }
     },
@@ -2801,6 +2801,137 @@
             "line": 385
         },
         {
+            "id": "DSB-DASH-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "POST & GET /v1/tenants/dashboard/pending/ match schema, support pagination & client filter, allow both Admin and Agent, and never leak PII in rejected_by",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
+            "line": 49
+        },
+        {
+            "id": "DSB-DASH-013",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Applied shift appears with rejected_by: null; after HR refuse it stays in /pending/ with position=\"HR\", decrements pending_summary.count, and retains funnel apply_not_confirmed",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
+            "line": 109
+        },
+        {
+            "id": "DSB-DASH-014",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Refuse by Agent maps to position=\"агент\", refuse by Tenant Admin maps to position=\"адміністратор\", and assigned shift is excluded from /pending/",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
+            "line": 162
+        },
+        {
+            "id": "DSB-DASH-015",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "/pending/ filters rows by shift start date period and by client[] store UUID",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
+            "line": 231
+        },
+        {
+            "id": "DSB-DASH-016",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Negative Auth Guard) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Unauthenticated POST & GET /v1/tenants/dashboard/pending/ return 401 with zero server info leak",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
+            "line": 34
+        },
+        {
+            "id": "DSB-DASH-017",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Negative RBAC, BVA & Security Fuzzing) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Non-CRM roles (HR and Contractor) receive 403 Forbidden on both POST & GET /v1/tenants/dashboard/pending/",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
+            "line": 67
+        },
+        {
+            "id": "DSB-DASH-018",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Negative RBAC, BVA & Security Fuzzing) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "BVA & injection payloads on /v1/tenants/dashboard/pending/ never return 500 or leak stack traces",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
+            "line": 95
+        },
+        {
             "id": "DSB-INVITE-001",
             "domain": "DSB API",
             "runner": "playwright-api",
@@ -3414,6 +3545,100 @@
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts",
             "line": 18
+        },
+        {
+            "id": "DSBCRM-DASH-007",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 6 columns including «Відхилено» and zero runtime errors",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
+            "line": 39
+        },
+        {
+            "id": "DSBCRM-DASH-008",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Positive Live E2E) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Live BE->FE parity: applied shift shows funnel badge «відхилені або непідтверджені» and dash in «Відхилено»; after Agent refuse, row displays ПІБ, «агент», Kyiv DD.MM.YYYY HH:mm, and waiting tag",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
+            "line": 138
+        },
+        {
+            "id": "DSBCRM-DASH-009",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Pending/Refused table renders all rejected_by role positions, Система/автоматично, dash for applied, Kyiv DD.MM.YYYY HH:mm time, and escapes XSS safely",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
+            "line": 68
+        },
+        {
+            "id": "DSBCRM-DASH-010",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Unauthenticated visitor is redirected to /login and never receives 200 from /v1/tenants/dashboard/pending/",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
+            "line": 19
+        },
+        {
+            "id": "DSBCRM-DASH-011",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Empty pending/refused state renders cleanly without page overflow across 1024px and 768px viewports",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
+            "line": 29
         },
         {
             "id": "E2E-ANALYTICS-001",
