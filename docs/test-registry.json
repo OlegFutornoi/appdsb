@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 223,
+        "totalTests": 230,
         "byDomain": {
-            "DS API": 96,
+            "DS API": 101,
             "Infra": 14,
-            "DS CRM Web": 18,
+            "DS CRM Web": 20,
             "DS": 15,
             "DSB API": 42,
             "DSB": 6,
@@ -16,19 +16,19 @@
         "byTag": {
             "@ds_api": 87,
             "@smoke": 58,
-            "@regression": 200,
-            "@positive": 134,
-            "@mutating": 139,
-            "@orders": 142,
-            "@negative": 88,
-            "@boundary": 53,
-            "@security": 59,
+            "@regression": 207,
+            "@positive": 139,
+            "@mutating": 146,
+            "@orders": 149,
+            "@negative": 90,
+            "@boundary": 55,
+            "@security": 61,
             "@auth": 20,
-            "@ds_crm_api": 35,
+            "@ds_crm_api": 40,
             "@prod": 54,
             "@prod_safe": 84,
             "@registration": 13,
-            "@ds_crm": 18,
+            "@ds_crm": 20,
             "@ds": 28,
             "@launch": 9,
             "@dsb_crm_api": 25,
@@ -2128,6 +2128,100 @@
             "line": 45
         },
         {
+            "id": "API-WITHDRAW-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS CRM Withdrawn Apply Requests API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "include_withdrawn flag matrix (1/true/True vs 0/false/FALSE/yes/empty) and withdrawn_at contract semantics",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
+            "line": 47
+        },
+        {
+            "id": "API-WITHDRAW-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS CRM Withdrawn Apply Requests API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Full-withdraw card dismiss lifecycle: 200 hidden, idempotent repeat, status stays withdrawn, and re-apply creates new group",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
+            "line": 178
+        },
+        {
+            "id": "API-WITHDRAW-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS CRM Withdrawn Apply Requests API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Partial-withdraw group stays intact and confirming remaining shifts leaves withdrawn shift untouched",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
+            "line": 260
+        },
+        {
+            "id": "API-WITHDRAW-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS CRM Withdrawn Apply Requests API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Enforces RBAC and endpoint boundaries: HR ignores include_withdrawn and gets 403 on dismiss, unauth gets 401, open-shift ignores flag",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.negative.api.spec.ts",
+            "line": 37
+        },
+        {
+            "id": "API-WITHDRAW-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-withdraw",
+            "suite": "DS CRM Withdrawn Apply Requests API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Rejects dismiss on partial card (400), archived order (404), invalid/unknown UUID (400/404), and refuse on withdrawn shift (400)",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.negative.api.spec.ts",
+            "line": 129
+        },
+        {
             "id": "CRM-CLONE-001",
             "domain": "DS CRM Web",
             "runner": "playwright-crm",
@@ -2479,6 +2573,42 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/company-security/company-security.positive.web.spec.ts",
             "line": 100
+        },
+        {
+            "id": "CRM-WITHDRAW-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "withdrawn-apply-requests",
+            "suite": "DS CRM Withdrawn Apply Requests Web UI (Positive, Hybrid API+UI) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Full-withdraw card renders \"Відгук відкликано\" with timestamp and dismiss button removes card in UI and backend",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/withdrawn-apply-requests/withdrawn-apply-requests.positive.web.spec.ts",
+            "line": 29
+        },
+        {
+            "id": "CRM-WITHDRAW-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "withdrawn-apply-requests",
+            "suite": "DS CRM Withdrawn Apply Requests Web UI (Positive, Hybrid API+UI) — https://redmine.eco-n-tech.co.uk/issues/23571",
+            "title": "Partial-withdraw card renders \"Кандидат змінив відгук\" and confirming assigns only remaining applied shifts",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/withdrawn-apply-requests/withdrawn-apply-requests.positive.web.spec.ts",
+            "line": 111
         },
         {
             "id": "DS-AUTH-001",

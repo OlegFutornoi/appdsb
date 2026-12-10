@@ -7,10 +7,14 @@ import { openOrdersResponseSchema, type OpenOrderItem } from '@shared/api/common
 import {
     applyShiftResponseSchema,
     contractorShiftDetailSchema,
+    crmApplyRequestsListSchema,
+    dismissApplyRequestResponseSchema,
     hrShiftStatusResponseSchema,
     shiftRefuseReasonsResponseSchema,
     shiftTransitResponseSchema,
     type ContractorShiftDetail,
+    type CrmApplyRequestGroup,
+    type DismissApplyRequestResponse,
     type HrShiftStatusResponse,
     type ShiftRefuseReason,
     type ShiftTransitResponse,
@@ -478,6 +482,89 @@ export class ShiftsApi {
             return (res.data as { results: unknown[] }).results;
         }
         return [];
+    }
+
+    async listApplyRequestsRaw(options?: {
+        auth?: 'agent' | 'hr' | 'none' | 'invalid';
+        query?: Record<string, string | number | boolean>;
+    }): Promise<HttpResponse<unknown>> {
+        const authMode = options?.auth ?? 'agent';
+        let headers: Record<string, string> | undefined;
+        if (authMode === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (authMode === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (authMode === 'invalid') {
+            headers = { Authorization: 'Bearer invalid.jwt.token' };
+        }
+        return this.client.get<unknown>('/v1/orders/apply-requests/', {
+            headers,
+            query: options?.query,
+        });
+    }
+
+    async listApplyRequestsTypedAsCrm(
+        query?: Record<string, string | number | boolean>
+    ): Promise<CrmApplyRequestGroup[]> {
+        const res = await this.listApplyRequestsRaw({ auth: 'agent', query });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/apply-requests/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(crmApplyRequestsListSchema, res.data, 'GET /v1/orders/apply-requests/');
+    }
+
+    async dismissApplyRequestRaw(
+        applyRequestId: string,
+        options?: { auth?: 'agent' | 'hr' | 'none' | 'invalid' }
+    ): Promise<HttpResponse<unknown>> {
+        const authMode = options?.auth ?? 'agent';
+        let headers: Record<string, string> | undefined;
+        if (authMode === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (authMode === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (authMode === 'invalid') {
+            headers = { Authorization: 'Bearer invalid.jwt.token' };
+        }
+        return this.client.post<unknown>(`/v1/orders/apply-requests/${applyRequestId}/dismiss/`, undefined, {
+            headers,
+        });
+    }
+
+    async dismissApplyRequestAsCrm(applyRequestId: string): Promise<DismissApplyRequestResponse> {
+        const res = await this.dismissApplyRequestRaw(applyRequestId, { auth: 'agent' });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/apply-requests/${applyRequestId}/dismiss/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            dismissApplyRequestResponseSchema,
+            res.data,
+            `POST /v1/orders/apply-requests/${applyRequestId}/dismiss/`
+        );
+    }
+
+    async getOpenShiftRaw(
+        contractorId: string,
+        options?: { auth?: 'agent' | 'hr'; query?: Record<string, string | number | boolean> }
+    ): Promise<HttpResponse<unknown>> {
+        const authMode = options?.auth ?? 'agent';
+        const headers = authMode === 'hr' ? await this.hrAuth.getAuthHeader() : await this.crmAuth.getAuthHeader();
+        return this.client.get<unknown>(`/v1/orders/open-shift/${contractorId}/open/`, {
+            headers,
+            query: options?.query,
+        });
+    }
+
+    async patchOpenShiftRaw(
+        contractorId: string,
+        body: Record<string, unknown>,
+        options?: { auth?: 'agent' | 'hr' }
+    ): Promise<HttpResponse<unknown>> {
+        const authMode = options?.auth ?? 'agent';
+        const headers = authMode === 'hr' ? await this.hrAuth.getAuthHeader() : await this.crmAuth.getAuthHeader();
+        return this.client.patch<unknown>(`/v1/orders/open-shift/${contractorId}/open/`, body, { headers });
     }
 
     async getHrShiftDetail(contractorShiftId: string): Promise<HrShiftStatusResponse> {
