@@ -1,32 +1,34 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 223,
+        "totalTests": 229,
         "byDomain": {
             "DS API": 96,
             "Infra": 14,
+            "DSB API": 45,
             "DS CRM Web": 18,
             "DS": 15,
-            "DSB API": 42,
             "DSB": 6,
             "DSB CRM Web": 15,
             "DS E2E": 13,
-            "DS HR Web": 4
+            "DS HR Web": 4,
+            "DSB HR Web": 3
         },
         "byTag": {
             "@ds_api": 87,
             "@smoke": 58,
-            "@regression": 200,
-            "@positive": 134,
-            "@mutating": 139,
-            "@orders": 142,
-            "@negative": 88,
-            "@boundary": 53,
-            "@security": 59,
+            "@regression": 206,
+            "@positive": 138,
+            "@mutating": 142,
+            "@orders": 148,
+            "@negative": 90,
+            "@boundary": 55,
+            "@security": 60,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 54,
-            "@prod_safe": 84,
+            "@prod_safe": 87,
+            "@dsb_hr_api": 3,
             "@registration": 13,
             "@ds_crm": 18,
             "@ds": 28,
@@ -37,7 +39,8 @@
             "@dsb": 6,
             "@dsb_crm": 15,
             "@e2e": 13,
-            "@ds_hr": 4
+            "@ds_hr": 4,
+            "@dsb_hr": 3
         }
     },
     "tests": [
@@ -1230,6 +1233,62 @@
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
             "line": 250
+        },
+        {
+            "id": "API-ONBOARD-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Verifies portal-features flag, /me/ non-leak, strict GET /onboarding/ contract, and query-param invariance",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
+            "line": 21
+        },
+        {
+            "id": "API-ONBOARD-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "POST /onboarding/ with action=\"start\" is idempotent and resists mass-assignment of started/celebration_seen",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "API-ONBOARD-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Rejects invalid/legacy/fuzz POST actions (400 Unknown action.) and enforces role/auth isolation (403/401)",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.negative.api.spec.ts",
+            "line": 25
         },
         {
             "id": "API-ORDERSEARCH-002",
@@ -4226,6 +4285,61 @@
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-criteria/order-criteria.negative.web.spec.ts",
             "line": 18
+        },
+        {
+            "id": "HR-ONBOARD-001",
+            "domain": "DSB HR Web",
+            "runner": "playwright-hr",
+            "feature": "onboarding-checklist",
+            "suite": "DSB Manager Onboarding Checklist Web UI (Positive, Desktop & Mobile) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Live BE+FE integration on Desktop and Mobile: renders progress, collapses to ring, expands, and navigates to /shift-rating",
+            "tags": [
+                "@dsb_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
+            "line": 65
+        },
+        {
+            "id": "HR-ONBOARD-002",
+            "domain": "DSB HR Web",
+            "runner": "playwright-hr",
+            "feature": "onboarding-checklist",
+            "suite": "DSB Manager Onboarding Checklist Web UI (Positive, Desktop & Mobile) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Full state-machine UI integration: start card (POST start), 0% unavailable steps, no-HR-access copy, celebration screen (POST celebration_seen), and hidden state",
+            "tags": [
+                "@dsb_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
+            "line": 140
+        },
+        {
+            "id": "HR-ONBOARD-003",
+            "domain": "DSB HR Web",
+            "runner": "playwright-hr",
+            "feature": "onboarding-checklist",
+            "suite": "DSB Manager Onboarding Checklist Web UI (Negative & Feature Flag Gate) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Feature flag OFF blocks widget and /onboarding/ API calls; 400 Unknown action. never leaks to UI",
+            "tags": [
+                "@dsb_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.negative.web.spec.ts",
+            "line": 21
         },
         {
             "id": "HR-SECCHECK-001",
