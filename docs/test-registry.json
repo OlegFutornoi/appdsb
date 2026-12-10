@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 229,
+        "totalTests": 232,
         "byDomain": {
             "DS API": 96,
             "Infra": 14,
-            "DSB API": 45,
+            "DSB API": 48,
             "DS CRM Web": 18,
             "DS": 15,
             "DSB": 6,
@@ -17,18 +17,18 @@
         "byTag": {
             "@ds_api": 87,
             "@smoke": 58,
-            "@regression": 206,
-            "@positive": 138,
-            "@mutating": 142,
-            "@orders": 148,
-            "@negative": 90,
-            "@boundary": 55,
-            "@security": 60,
+            "@regression": 209,
+            "@positive": 140,
+            "@mutating": 145,
+            "@orders": 151,
+            "@negative": 91,
+            "@boundary": 56,
+            "@security": 61,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 54,
             "@prod_safe": 87,
-            "@dsb_hr_api": 3,
+            "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 18,
             "@ds": 28,
@@ -1250,7 +1250,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 21
+            "line": 42
         },
         {
             "id": "API-ONBOARD-002",
@@ -1268,7 +1268,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 54
+            "line": 75
         },
         {
             "id": "API-ONBOARD-003",
@@ -1288,7 +1288,63 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.negative.api.spec.ts",
-            "line": 25
+            "line": 37
+        },
+        {
+            "id": "API-ONBOARD-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Full real BE onboarding lifecycle 0% -> 25% -> 50% -> 75% -> 100% -> celebration_seen on freshly reset supervisor",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
+            "line": 100
+        },
+        {
+            "id": "API-ONBOARD-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Supervisor cross-role 403, invalid POST 400 non-mutation, refused/archived/deleted order boundaries, and premature celebration_seen",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.negative.api.spec.ts",
+            "line": 105
+        },
+        {
+            "id": "API-ONBOARD-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "onboarding",
+            "suite": "DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Edge transitions: assigned-then-rejected preserves pick_workers.done and compliance confirms shift & unlocks rating",
+            "tags": [
+                "@dsb_hr_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
+            "line": 333
         },
         {
             "id": "API-ORDERSEARCH-002",
