@@ -237,12 +237,20 @@ test.describe
                     expect(SECURITY_PUBLIC_ENDPOINTS).toHaveLength(6);
 
                     const callers = [
-                        { label: 'anon', token: null },
-                        { label: 'contractor', token: contractorToken },
+                        { label: 'anon', token: null, expectedV1Status: 401 },
+                        { label: 'contractor', token: contractorToken, expectedV1Status: 403 },
                     ];
 
                     for (const caller of callers) {
-                        for (const ep of SECURITY_PUBLIC_ENDPOINTS) {
+                        for (const ep of SECURITY_PUBLIC_ENDPOINTS.filter((e) => e.version === 'v1')) {
+                            const res = await companySecurityApi.probePublicEndpoint(ep, order.id, caller.token);
+                            expect(
+                                res.status,
+                                `${ep.label} as ${caller.label} must return ${caller.expectedV1Status} (MR 677 lockdown)`
+                            ).toBe(caller.expectedV1Status);
+                            assertNoSecurityContactLeak(res.data, sentinels, `${ep.label} (${caller.label})`);
+                        }
+                        for (const ep of SECURITY_PUBLIC_ENDPOINTS.filter((e) => e.version === 'v2')) {
                             const res = await companySecurityApi.probePublicEndpoint(ep, order.id, caller.token);
                             expect(res.status, `${ep.label} as ${caller.label} must return 200`).toBe(200);
                             assertPublicEndpointContainsOrder(ep, res.data, order.id, `${ep.label} (${caller.label})`);
