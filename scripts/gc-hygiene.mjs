@@ -98,7 +98,7 @@ if (fs.existsSync(activePlansDir)) {
         const done = (text.match(/^\s*-\s*\[[xX]\]\s+/gm) || []).length;
         const open = (text.match(/^\s*-\s*\[\s\]\s+/gm) || []).length;
 
-        const idMatch = entry.match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
+        const idMatch = entry.replace(/^\d{4}-\d{2}-\d{2}-/, '').match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
         let isMergedToMain = false;
         if (idMatch) {
             try {
