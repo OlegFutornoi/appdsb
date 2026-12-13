@@ -86,7 +86,7 @@ Stress-test both the requirements and the architecture (inspired by *Amazon Work
 
 ---
 
-## Phase 5: Write the Plan (`plans/active/YYYY-MM-DD-<slug>.md`)
+## Phase 5: Write the Plan (`plans/active/task-<id>.md`)
 
 Write the plan in **concise, structured English** (tables, bullets, exact paths, ordered `- [ ]` checkboxes). Keep chat replies brief in the user's language.
 

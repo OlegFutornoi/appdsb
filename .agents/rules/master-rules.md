@@ -17,7 +17,7 @@ Whenever the user provides a Redmine / task tracker URL or ticket ID (even as a 
    - **Lightweight Test Principle (`LIGHTWEIGHT_API_SETUP_UI_SCOPE`):** Handle ALL setup/teardown under the hood via fast API calls (`ContractorsApi`, `OrdersApi`, `CleanupRegistry`). UI tests MUST ONLY exercise the feature under test — **NEVER** include UI registration, unnecessary login/logout loops, or unrelated creation flows in feature UI tests.
    - **Codebase Grounding:** Check `npm run api:lookup`, `docs/repo-map.md`, and `docs/test-registry.json`. Never guess endpoints, fields, selectors, or test IDs.
 3. **Create Task Branch:** Immediately create/switch to `task-<id>` (e.g., `task-23555`) when starting a new task.
-4. **Write Structured Plan:** Create `plans/active/YYYY-MM-DD-<id>-<slug>.md` using the **Mandatory 5-Part Plan Structure** below. The plan must be concise yet sufficiently detailed for any model/agent to execute without guesswork.
+4. **Write Structured Plan:** Create `plans/active/task-<id>.md` (strictly `task-<id>.md`, no date prefix) using the **Mandatory 5-Part Plan Structure** below. The plan must be concise yet sufficiently detailed for any model/agent to execute without guesswork.
 5. **Mechanical Gate:** Validate the plan with:
    ```bash
    node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<plan-file>.md
