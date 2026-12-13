@@ -38,6 +38,8 @@ for (const arg of argv) {
             'Usage: node scripts/gc-hygiene.mjs [--json] [--strict] [--fix] [--archive-days=7] [--stale-plan-days=14] [--openapi-max-hours=72]'
         );
         process.exit(0);
+    } else if (arg === '--fix-plans') {
+        // Handled in done-plans retention cleanup
     } else if (arg.startsWith('--archive-days=')) {
         archiveDays = Number.parseInt(arg.slice('--archive-days='.length), 10) || 7;
     } else if (arg.startsWith('--stale-plan-days=')) {
@@ -118,6 +120,37 @@ if (fs.existsSync(activePlansDir)) {
                 rel,
                 `Untouched for ${ageDays.toFixed(1)}d (> ${stalePlanDays}d) with ${open} open step(s).`
             );
+        }
+    }
+}
+
+// 1b. Done plans retention (auto-delete plans/done/*.md older than 5 days)
+const donePlansDir = path.join(repoRoot, 'plans/done');
+const doneRetentionDays = Number(process.env.AQA_DONE_PLAN_RETENTION_DAYS || 5);
+if (fs.existsSync(donePlansDir)) {
+    for (const entry of fs.readdirSync(donePlansDir)) {
+        if (!entry.endsWith('.md')) continue;
+        const fullPath = path.join(donePlansDir, entry);
+        const rel = `plans/done/${entry}`;
+        const lastTouchedMs = getPlanLastTouchedMs(rel, fullPath, entry);
+        const ageDays = Math.max(0, (nowMs - lastTouchedMs) / (1000 * 60 * 60 * 24));
+        if (ageDays > doneRetentionDays) {
+            if (fixMode || process.argv.includes('--fix-plans')) {
+                fs.unlinkSync(fullPath);
+                addFinding(
+                    'warn',
+                    'deleted-done-plan',
+                    rel,
+                    `Auto-deleted done plan (${ageDays.toFixed(1)}d > ${doneRetentionDays}d).`
+                );
+            } else {
+                addFinding(
+                    'warn',
+                    'expired-done-plan',
+                    rel,
+                    `Done plan older than ${doneRetentionDays}d (${ageDays.toFixed(1)}d) — run with --fix-plans to clean up.`
+                );
+            }
         }
     }
 }
