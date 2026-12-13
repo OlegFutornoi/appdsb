@@ -158,7 +158,9 @@ export class VacancyDetailsScreen extends BaseScreen {
                 escA === escB
                     ? `(label CONTAINS "${escA}" OR name CONTAINS "${escA}")`
                     : `(label CONTAINS "${escA}" OR name CONTAINS "${escA}" OR label CONTAINS "${escB}" OR name CONTAINS "${escB}")`;
-            const selector = this.byPredicate(`type == "XCUIElementTypeButton" AND ${matchClause}`);
+            const selector = this.byPredicate(
+                `(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeOther" OR type == "XCUIElementTypeStaticText") AND ${matchClause}`
+            );
             await this.waitForDisplayed(selector, 10_000);
             await this.tap(selector, `Tap shift time slot "${startTimeFragment}"`);
         });
@@ -203,5 +205,139 @@ export class VacancyDetailsScreen extends BaseScreen {
 
     async isShiftPickerVisible(): Promise<boolean> {
         return this.isDisplayed(this.selectShiftHeaderSelector, 3000);
+    }
+
+    async waitForDetailsLoaded(timeout = 15000, options?: { requireApplyButton?: boolean }): Promise<void> {
+        const requireApplyButton = options?.requireApplyButton ?? true;
+        if (requireApplyButton) {
+            await this.waitForLoaded(timeout);
+            return;
+        }
+        await allure.step('Wait for Vacancy Details screen (no CTA required)', async () => {
+            await this.dismissCoachMarks();
+            const anchor = this.byPredicate(
+                'type == "XCUIElementTypeButton" AND (' +
+                    'label BEGINSWITH "Пн" OR label BEGINSWITH "Вт" OR label BEGINSWITH "Ср" OR ' +
+                    'label BEGINSWITH "Чт" OR label BEGINSWITH "Пт" OR label BEGINSWITH "Сб" OR label BEGINSWITH "Нд")'
+            );
+            await this.waitForDisplayed(anchor, timeout);
+        });
+    }
+
+    async getVisibleCalendarDayLabels(): Promise<string[]> {
+        const dayPredicate =
+            'type == "XCUIElementTypeButton" AND (' +
+            'label BEGINSWITH "Пн" OR label BEGINSWITH "Вт" OR label BEGINSWITH "Ср" OR ' +
+            'label BEGINSWITH "Чт" OR label BEGINSWITH "Пт" OR label BEGINSWITH "Сб" OR label BEGINSWITH "Нд")';
+        const dayButtons = await $$(this.byPredicate(dayPredicate));
+        const labels: string[] = [];
+        for (const btn of dayButtons) {
+            try {
+                const lbl = (await btn.getAttribute('label')) || '';
+                if (lbl.trim()) {
+                    labels.push(lbl.trim());
+                }
+            } catch {
+                continue;
+            }
+        }
+        return labels;
+    }
+
+    async selectCalendarDay(dayNumber: string, maxScrolls = 4): Promise<void> {
+        await allure.step(`Select calendar day "${dayNumber}" (exact token match + horizontal scroll)`, async () => {
+            const dayPredicate =
+                'type == "XCUIElementTypeButton" AND (' +
+                'label BEGINSWITH "Пн" OR label BEGINSWITH "Вт" OR label BEGINSWITH "Ср" OR ' +
+                'label BEGINSWITH "Чт" OR label BEGINSWITH "Пт" OR label BEGINSWITH "Сб" OR label BEGINSWITH "Нд")';
+            const daySelector = this.byPredicate(dayPredicate);
+            await this.waitForDisplayed(daySelector, 10_000);
+
+            for (let attempt = 0; attempt <= maxScrolls; attempt++) {
+                const dayButtons = await $$(daySelector);
+                for (const btn of dayButtons) {
+                    try {
+                        const label = (await btn.getAttribute('label')) || '';
+                        const tokens = label.split(/\s+/).filter(Boolean);
+                        if (tokens.includes(dayNumber)) {
+                            await btn.click();
+                            return;
+                        }
+                    } catch {
+                        continue;
+                    }
+                }
+                if (attempt < maxScrolls && (await dayButtons.length) > 0) {
+                    const lastBtn = dayButtons[(await dayButtons.length) - 1];
+                    const firstBtn = dayButtons[0];
+                    const lastLoc = await lastBtn.getLocation();
+                    const firstLoc = await firstBtn.getLocation();
+                    await driver.execute('mobile: dragFromToForDuration', {
+                        duration: 0.3,
+                        fromX: Math.round(lastLoc.x),
+                        fromY: Math.round(lastLoc.y + 10),
+                        toX: Math.round(firstLoc.x),
+                        toY: Math.round(firstLoc.y + 10),
+                    });
+                }
+            }
+            throw new Error(`Calendar day "${dayNumber}" not found after ${maxScrolls} horizontal scrolls`);
+        });
+    }
+
+    async confirmSelectedShiftTimesStrict(): Promise<void> {
+        const confirmTimeBtn = this.byPredicate('type == "XCUIElementTypeButton" AND label == "Обрати час"');
+        await this.waitForDisplayed(confirmTimeBtn, 5000);
+        await this.tap(confirmTimeBtn, 'Tap "Обрати час" on shift time sheet (strict)');
+    }
+
+    async hasLegacyStartEndDateLabels(): Promise<boolean> {
+        const legacySel = this.byPredicate('label CONTAINS "Початок зміни" OR label CONTAINS "Кінець зміни"');
+        return this.isDisplayed(legacySel, 1500);
+    }
+
+    async isTimeSheetVisible(): Promise<boolean> {
+        const confirmTimeBtn = this.byPredicate('type == "XCUIElementTypeButton" AND label == "Обрати час"');
+        return this.isDisplayed(confirmTimeBtn, 3000);
+    }
+
+    async dismissTimeSheetWithoutConfirm(): Promise<void> {
+        const confirmTimeBtn = this.byPredicate('type == "XCUIElementTypeButton" AND label == "Обрати час"');
+        const win = await driver.getWindowRect();
+        await driver.execute('mobile: tap', {
+            x: Math.round(win.width * 0.5),
+            y: Math.round(win.height * 0.15),
+        });
+        if (await this.isDisplayed(confirmTimeBtn, 1200)) {
+            await this.swipe('down');
+        }
+        await this.waitForNotDisplayed(confirmTimeBtn, 5000);
+    }
+
+    async getApplyButtonLabel(): Promise<string> {
+        await this.waitForDisplayed(this.applyButtonSelector, 5000);
+        return (await $(this.applyButtonSelector).getAttribute('label')) || '';
+    }
+
+    async hasSecurityCheck60hWarning(): Promise<boolean> {
+        const sel = this.byPredicate(
+            'label CONTAINS "60" AND (label CONTAINS "перевір" OR label CONTAINS "безпек" OR label CONTAINS "год")'
+        );
+        return this.isDisplayed(sel, 3000);
+    }
+
+    async hasShiftStatusBadge(kind: 'confirmed' | 'pending' | 'queued' | 'security_check'): Promise<boolean> {
+        const fragments: Record<typeof kind, string> = {
+            confirmed: 'label CONTAINS "Підтверджено"',
+            pending: 'label CONTAINS "Очікує підтвердження"',
+            queued: 'label CONTAINS "В черзі"',
+            security_check: 'label CONTAINS "Перевірка безпеки" OR label CONTAINS "Очікує перевірки"',
+        };
+        return this.isDisplayed(this.byPredicate(fragments[kind]), 3000);
+    }
+
+    async hasYourShiftLabel(expectedFragment: string): Promise<boolean> {
+        const escaped = this.escapePredicate(expectedFragment);
+        return this.isDisplayed(this.byPredicate(`label CONTAINS "Ваша зміна:" AND label CONTAINS "${escaped}"`), 5000);
     }
 }

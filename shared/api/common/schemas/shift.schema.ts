@@ -38,6 +38,7 @@ export const contractorShiftDetailSchema = z.looseObject({
     id: z.string().min(1),
     status: z.enum(CONTRACTOR_SHIFT_STATUSES),
     order: z.union([z.string(), z.looseObject({ id: z.string().min(1) })]).optional(),
+    shift: z.union([z.string(), z.looseObject({ id: z.string().min(1) })]).optional(),
     date_start: z.string().nullable().optional(),
     date_end: z.string().nullable().optional(),
     work_time: z.union([z.string(), z.number()]).nullable().optional(),

@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 299,
+        "totalTests": 317,
         "byDomain": {
-            "DS API": 137,
+            "DS API": 145,
             "Infra": 14,
             "DSB API": 57,
             "DS CRM Web": 20,
-            "DS": 27,
+            "DS": 37,
             "DSB": 6,
             "DSB CRM Web": 18,
             "DS E2E": 13,
@@ -15,23 +15,23 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 123,
-            "@smoke": 75,
-            "@regression": 263,
-            "@positive": 179,
-            "@mutating": 196,
-            "@orders": 218,
-            "@negative": 114,
-            "@boundary": 71,
-            "@security": 81,
+            "@ds_api": 131,
+            "@smoke": 81,
+            "@regression": 275,
+            "@positive": 189,
+            "@mutating": 213,
+            "@orders": 236,
+            "@negative": 122,
+            "@boundary": 75,
+            "@security": 85,
             "@auth": 28,
             "@ds_crm_api": 40,
             "@prod": 54,
-            "@prod_safe": 103,
+            "@prod_safe": 104,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 20,
-            "@ds": 40,
+            "@ds": 50,
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
@@ -2861,6 +2861,158 @@
             "line": 140
         },
         {
+            "id": "API-SHIFTCAL-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Smoke shift calendar contracts",
+            "title": "Multi-day batch apply persistence and date_start/date_end gap & post-overnight filtering",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.positive.api.spec.ts",
+            "line": 48
+        },
+        {
+            "id": "API-SHIFTCAL-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Smoke shift calendar contracts",
+            "title": "60h security check can_apply gating, negative control, and CRM confirm unlock lifecycle",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.positive.api.spec.ts",
+            "line": 108
+        },
+        {
+            "id": "API-SHIFTCAL-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Regression shift calendar status & classification contracts",
+            "title": "3-status + same-day mixed-status shifts/my parity and Actor A/B BOLA isolation",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.positive.api.spec.ts",
+            "line": 185
+        },
+        {
+            "id": "API-SHIFTCAL-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Regression shift calendar status & classification contracts",
+            "title": "Day vs evening vs overnight is_night classification boundaries",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.positive.api.spec.ts",
+            "line": 236
+        },
+        {
+            "id": "API-SHIFTCAL-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Mutating security-check, duplicate apply, BOLA & OWASP fuzzing",
+            "title": "Mixed <60h + >=60h batch apply rejects atomically with 400 and zero partial creation",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.negative.api.spec.ts",
+            "line": 133
+        },
+        {
+            "id": "API-SHIFTCAL-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Mutating security-check, duplicate apply, BOLA & OWASP fuzzing",
+            "title": "Duplicate re-apply to already-confirmed/pending/queued shifts never duplicates rows or increments count",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.negative.api.spec.ts",
+            "line": 160
+        },
+        {
+            "id": "API-SHIFTCAL-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Read-only auth, BFLA & UUID boundary validation",
+            "title": "Pure  OWASP API2 401 anon/invalid JWT, API5 403 HR/CRM BFLA, and nil/malformed UUID BVA",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.negative.api.spec.ts",
+            "line": 59
+        },
+        {
+            "id": "API-SHIFTCAL-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-calendar",
+            "suite": "Mutating security-check, duplicate apply, BOLA & OWASP fuzzing",
+            "title": "Inactive-order BOLA apply rejection, anon PII guard, BVA payloads, and OWASP API8 SQLi/XSS fuzzing",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-calendar/order-shift-calendar.negative.api.spec.ts",
+            "line": 201
+        },
+        {
             "id": "API-WITHDRAW-001",
             "domain": "DS API",
             "runner": "playwright-api",
@@ -3881,6 +4033,186 @@
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
             "line": 52
+        },
+        {
+            "id": "DS-SHIFTCAL-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Horizontal calendar replaces start/end dates, scrolls 7+ days, excludes gaps, and allows overnight shift",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 89
+        },
+        {
+            "id": "DS-SHIFTCAL-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Multi-slot same-day selection, reopen preservation, deselection, and cross-day batch apply",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 119
+        },
+        {
+            "id": "DS-SHIFTCAL-003",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Cross-day mixed full+free queue sheet \"Обрати інший час\" recovery to free-only apply",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 167
+        },
+        {
+            "id": "DS-SHIFTCAL-004",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "60h security check <60h shield/warning block, >=60h apply, and post-CRM-confirm unlock",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 222
+        },
+        {
+            "id": "DS-SHIFTCAL-005",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "3 status badges (confirmed, pending, queued) and same-day mixed-status priority",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 284
+        },
+        {
+            "id": "DS-SHIFTCAL-006",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Positive) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Order opened from \"Завдання\" shows \"Ваша зміна: <Дн>, <HH:MM–HH:MM>\" vs absent from Feed",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
+            "line": 319
+        },
+        {
+            "id": "DS-SHIFTCAL-007",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Negative) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Zero-selection and dismissed time-sheet tap apply sends zero backend applications",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
+            "line": 76
+        },
+        {
+            "id": "DS-SHIFTCAL-008",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Negative) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Guest browses horizontal calendar & time sheet without crash and apply opens login modal",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
+            "line": 100
+        },
+        {
+            "id": "DS-SHIFTCAL-009",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Negative) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Already-confirmed/pending/queued shifts cannot be duplicate-submitted",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
+            "line": 126
+        },
+        {
+            "id": "DS-SHIFTCAL-010",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "order-shift-calendar",
+            "suite": "DS Order Shift Calendar (Negative) — https://redmine.eco-n-tech.co.uk/issues/23609",
+            "title": "Stale-full race when Actor A fills a free shift between opening Order Details and tapping apply",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
+            "line": 145
         },
         {
             "id": "DS-SMOKE-001",
