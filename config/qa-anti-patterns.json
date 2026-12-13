@@ -98,6 +98,16 @@
             "astRuleId": "NO_ASYNC_PAGE_EVENT_LISTENER",
             "wrongPattern": "this.page.on('response', async (res) => { payloads.push(await res.json()); }); ... expect(payloads).toEqual([]);",
             "correctPattern": "Use a synchronous page.on('response', (res) => statuses.push(res.status())) listener for leak/status guards, or await page.waitForResponse(...) when reading response bodies."
+        },
+        {
+            "id": "AP-010",
+            "name": "Assuming Legacy/V1 Endpoints Are Intentionally Public Without OWASP Auth/PII Audit",
+            "severity": "blocker",
+            "scope": ["api", "planning"],
+            "caughtInIssue": "#23573",
+            "astRuleId": null,
+            "wrongPattern": "Asserting 200 OK for anonymous or lower-role callers on legacy/v1 endpoints without verifying OWASP API2/API5 auth boundaries and PII/contact/shift-ID leaks.",
+            "correctPattern": "During planning and authoring, explicitly verify whether each endpoint should be public or restricted (401 anon / 403 lower role / 404 cross-tenant BOLA) and assert zero HR PII or sensitive ID exposure."
         }
     ]
 }
