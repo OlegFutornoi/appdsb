@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 251,
+        "totalTests": 266,
         "byDomain": {
-            "DS API": 101,
+            "DS API": 109,
             "Infra": 14,
             "DSB API": 57,
             "DS CRM Web": 20,
-            "DS": 15,
+            "DS": 22,
             "DSB": 6,
             "DSB CRM Web": 18,
             "DS E2E": 13,
@@ -15,23 +15,23 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 87,
-            "@smoke": 60,
-            "@regression": 226,
-            "@positive": 153,
-            "@mutating": 160,
-            "@orders": 170,
-            "@negative": 97,
-            "@boundary": 59,
-            "@security": 67,
-            "@auth": 20,
+            "@ds_api": 95,
+            "@smoke": 65,
+            "@regression": 240,
+            "@positive": 162,
+            "@mutating": 167,
+            "@orders": 185,
+            "@negative": 103,
+            "@boundary": 64,
+            "@security": 71,
+            "@auth": 24,
             "@ds_crm_api": 40,
             "@prod": 54,
-            "@prod_safe": 91,
+            "@prod_safe": 99,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 20,
-            "@ds": 28,
+            "@ds": 35,
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
@@ -867,6 +867,162 @@
             "severity": "normal",
             "file": "tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts",
             "line": 32
+        },
+        {
+            "id": "API-FEEDCAL-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Smoke read-only feed calendar access",
+            "title": "Guest and contractor open feed work with shift_date omitted or valid Kyiv date",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 107
+        },
+        {
+            "id": "API-FEEDCAL-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Smoke mutating multi-shift date_start parity",
+            "title": "Multi-shift Day+2/Day+5 filtering returns exact matching orders with Day date_start parity",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 189
+        },
+        {
+            "id": "API-FEEDCAL-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Regression mutating shift_date filter composition",
+            "title": "shift_date composes via AND with tags, brand, category, city, q, and search",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 278
+        },
+        {
+            "id": "API-FEEDCAL-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Regression read-only empty state handling",
+            "title": "Empty result for non-matching date + city/q returns 200 empty list without fallback",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 141
+        },
+        {
+            "id": "API-FEEDCAL-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
+            "title": "shift_date BVA rejects invalid/impossible dates with 400 and handles empty/out-of-range dates cleanly",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 68
+        },
+        {
+            "id": "API-FEEDCAL-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Mutating OWASP fuzzing on shift_date",
+            "title": "OWASP shift_date fuzzing (SQLi, XSS, traversal, CRLF, 10KB) never leaks 5xx or stack traces",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 124
+        },
+        {
+            "id": "API-FEEDCAL-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
+            "title": "Mutating HTTP methods on /v2/orders/order/open/ with shift_date are rejected (401/403/405)",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 77
+        },
+        {
+            "id": "API-FEEDCAL-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
+            "title": "MR 677 lockdown: anonymous /v1/orders/order/* endpoints return 401 while v2 open feed stays public",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 92
         },
         {
             "id": "API-FEEDFILTER-002",
@@ -2764,6 +2920,137 @@
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
             "line": 40
+        },
+        {
+            "id": "DS-FEEDCAL-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar — Layout, Scroll Collapse & Map Visibility — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should render horizontal calendar starting today, collapse greeting on scroll, and hide on Map view",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
+            "line": 72
+        },
+        {
+            "id": "DS-FEEDCAL-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar — Date Selection, Multi-Shift Parity & Filter Composition — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should filter feed by selected calendar day and restore full feed on re-tap",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
+            "line": 181
+        },
+        {
+            "id": "DS-FEEDCAL-003",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar — Date Selection, Multi-Shift Parity & Filter Composition — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should compose selected calendar date with quick filter chip",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
+            "line": 230
+        },
+        {
+            "id": "DS-FEEDCAL-004",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should show empty state without Ukraine-wide fallback or subscription banner and recover on deselect",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.negative.spec.ts",
+            "line": 75
+        },
+        {
+            "id": "DS-FEEDCAL-005",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should reset selected calendar date cleanly on app relaunch without stale selection",
+            "tags": [
+                "@ds",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.negative.spec.ts",
+            "line": 107
+        },
+        {
+            "id": "DS-FEEDCAL-006",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar — Top Filter Buttons Combinatorial Matrix — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should verify calendar + top filter buttons (no_experience, weekend, night_shift) combinations without UI auth",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
+            "line": 349
+        },
+        {
+            "id": "DS-FEEDCAL-007",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "feed-calendar",
+            "suite": "DS Feed Header Calendar — Authenticated Contractor — https://redmine.eco-n-tech.co.uk/issues/23555",
+            "title": "should render calendar, filter Day+1 order, and collapse greeting for API-created authenticated contractor",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
+            "line": 537
         },
         {
             "id": "DS-FEEDCHIPS-001",

@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev-business.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 238 paths, 305 operations, 232 schemas
+- **Coverage:** 238 paths, 305 operations, 233 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=dsb]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 

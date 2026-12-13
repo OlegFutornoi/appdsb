@@ -81,7 +81,32 @@ export const experienceRequirementsPageSchema = z.looseObject({
 
 export type ExperienceRequirementsPage = z.infer<typeof experienceRequirementsPageSchema>;
 
-/** Open order item returned by GET /v2/orders/order/open/ with feed_tags and criteria fields. */
+export const feedOpenOrderCategorySchema = z.looseObject({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    image: z.string().nullable().optional(),
+});
+
+export type FeedOpenOrderCategory = z.infer<typeof feedOpenOrderCategorySchema>;
+
+const feedOpenOrderAddressSchema = z
+    .looseObject({
+        street: z.string().nullable().optional(),
+        house_number: z.string().nullable().optional(),
+        city: z.string().nullable().optional(),
+        country: z.string().nullable().optional(),
+    })
+    .refine(
+        (addr) =>
+            Object.keys(addr).length === 0 ||
+            addr.street !== undefined ||
+            addr.house_number !== undefined ||
+            addr.city !== undefined ||
+            addr.country !== undefined,
+        { message: 'Expected valid address_dict fields' }
+    );
+
+/** Open order item returned by GET /v2/orders/order/open/ with feed_tags, shift dates, and criteria fields. */
 export const feedOpenOrderItemSchema = z.looseObject({
     id: z.string().uuid(),
     name: z.string().min(1),
@@ -90,6 +115,10 @@ export const feedOpenOrderItemSchema = z.looseObject({
         name: z.string().min(1),
         logo: z.string().nullable().optional(),
     }),
+    date_start: z.iso.datetime({ offset: true }).nullable().optional(),
+    date_end: z.iso.datetime({ offset: true }).nullable().optional(),
+    address_dict: feedOpenOrderAddressSchema.nullable().optional(),
+    categories: z.array(feedOpenOrderCategorySchema).optional(),
     order_advantages: z
         .array(
             z.looseObject({
@@ -128,3 +157,10 @@ export const feedOpenOrdersPageSchema = z.looseObject({
 });
 
 export type FeedOpenOrdersPage = z.infer<typeof feedOpenOrdersPageSchema>;
+
+/** Validation error payload returned by GET /v2/orders/order/open/ on invalid `shift_date`. */
+export const shiftDateErrorSchema = z.looseObject({
+    shift_date: z.array(z.string().min(1)).min(1),
+});
+
+export type ShiftDateError = z.infer<typeof shiftDateErrorSchema>;

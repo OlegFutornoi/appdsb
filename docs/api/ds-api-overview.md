@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 192 paths, 219 operations, 162 schemas
+- **Coverage:** 194 paths, 221 operations, 163 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=ds]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
@@ -206,39 +206,41 @@
 | `GET`   | `/v1/orders/open-shift/{id}/open/`       | Get current contractor open shifts                           |
 | `PATCH` | `/v1/orders/open-shift/{id}/open/`       | Apply or refuse contractor for open shifts                   |
 
-## Orders (29)
+## Orders (31)
 
-| Method   | Path                                          | Summary                                             |
-| -------- | --------------------------------------------- | --------------------------------------------------- |
-| `GET`    | `/v1/orders/complete-reason/`                 | Complete reasons list.                              |
-| `GET`    | `/v1/orders/crm/agent/order/{id}/`            | Get order details for CRM agent (HR-shaped payload) |
-| `GET`    | `/v1/orders/expirience-requirements/`         | Experience requirements list.                       |
-| `POST`   | `/v1/orders/external/`                        | Create a company order request                      |
-| `GET`    | `/v1/orders/external/addresses/`              | Previous order addresses for current company        |
-| `GET`    | `/v1/orders/external/shifts/`                 | Find a shift by integration reference               |
-| `GET`    | `/v1/orders/external/{id}/`                   | Get order details for HR/HR-supervisor              |
-| `PATCH`  | `/v1/orders/external/{id}/`                   | Update an existing order request                    |
-| `POST`   | `/v1/orders/external/{id}/archive/`           | Archive order                                       |
-| `POST`   | `/v1/orders/external/{id}/change-status/`     | Change order status                                 |
-| `POST`   | `/v1/orders/external/{id}/shifts/`            | Add order shift                                     |
-| `PUT`    | `/v1/orders/external/{id}/shifts/{shift_id}/` | Update order shift                                  |
-| `DELETE` | `/v1/orders/external/{id}/shifts/{shift_id}/` | Delete order shift                                  |
-| `GET`    | `/v1/orders/key-requirements/`                | Key requirements list.                              |
-| `GET`    | `/v1/orders/order-advantages/`                | Order advantages list.                              |
-| `GET`    | `/v1/orders/order-search-reason/`             | Order search reasons list.                          |
-| `GET`    | `/v1/orders/order/`                           | Orders list (role-scoped)                           |
-| `GET`    | `/v1/orders/order/my/`                        | User orders                                         |
-| `GET`    | `/v1/orders/order/open/`                      | Open orders                                         |
-| `GET`    | `/v1/orders/order/{id}/`                      | Get order                                           |
-| `POST`   | `/v1/orders/order/{id}/clone/`                | Clone an order                                      |
-| `GET`    | `/v1/orders/order/{id}/invites/`              | List contractor invites for order                   |
-| `POST`   | `/v1/orders/order/{id}/invites/`              | Send contractor invite push for order               |
-| `GET`    | `/v1/orders/order/{id}/matched-contractors/`  | List matched contractors for order                  |
-| `GET`    | `/v1/orders/order/{id}/shifts/`               | Get shifts for the order                            |
-| `GET`    | `/v1/orders/pause-reason/`                    | Pause reasons list.                                 |
-| `GET`    | `/v1/orders/proposed-candidates/`             | Proposed candidates list.                           |
-| `GET`    | `/v1/orders/required-documents/`              | Required documents list.                            |
-| `GET`    | `/v1/orders/required-documents2/`             | Required documents 2 list.                          |
+| Method   | Path                                            | Summary                                             |
+| -------- | ----------------------------------------------- | --------------------------------------------------- |
+| `GET`    | `/v1/orders/complete-reason/`                   | Complete reasons list.                              |
+| `GET`    | `/v1/orders/crm/agent/order/{id}/`              | Get order details for CRM agent (HR-shaped payload) |
+| `GET`    | `/v1/orders/expirience-requirements/`           | Experience requirements list.                       |
+| `POST`   | `/v1/orders/external/`                          | Create a company order request                      |
+| `GET`    | `/v1/orders/external/addresses/`                | Previous order addresses for current company        |
+| `GET`    | `/v1/orders/external/shifts/`                   | Find a shift by integration reference               |
+| `GET`    | `/v1/orders/external/{id}/`                     | Get order details for HR/HR-supervisor              |
+| `PATCH`  | `/v1/orders/external/{id}/`                     | Update an existing order request                    |
+| `POST`   | `/v1/orders/external/{id}/archive/`             | Archive order                                       |
+| `POST`   | `/v1/orders/external/{id}/change-status/`       | Change order status                                 |
+| `POST`   | `/v1/orders/external/{id}/shifts/`              | Add order shift                                     |
+| `PUT`    | `/v1/orders/external/{id}/shifts/{shift_id}/`   | Update order shift                                  |
+| `DELETE` | `/v1/orders/external/{id}/shifts/{shift_id}/`   | Delete order shift                                  |
+| `GET`    | `/v1/orders/key-requirements/`                  | Key requirements list.                              |
+| `GET`    | `/v1/orders/order-advantages/`                  | Order advantages list.                              |
+| `GET`    | `/v1/orders/order-search-reason/`               | Order search reasons list.                          |
+| `GET`    | `/v1/orders/order/`                             | Orders list (role-scoped)                           |
+| `GET`    | `/v1/orders/order/my/`                          | User orders                                         |
+| `GET`    | `/v1/orders/order/open/`                        | Open orders                                         |
+| `GET`    | `/v1/orders/order/{id}/`                        | Get order                                           |
+| `POST`   | `/v1/orders/order/{id}/clone/`                  | Clone an order                                      |
+| `GET`    | `/v1/orders/order/{id}/invites/`                | List contractor invites for order                   |
+| `POST`   | `/v1/orders/order/{id}/invites/`                | Send contractor invite push for order               |
+| `GET`    | `/v1/orders/order/{id}/matched-contractors/`    | List matched contractors for order                  |
+| `GET`    | `/v1/orders/order/{id}/shift-queue/`            | Shift queue of the order (CRM)                      |
+| `GET`    | `/v1/orders/order/{id}/shift-queue/{shift_id}/` | Applications in the queue of one shift (CRM)        |
+| `GET`    | `/v1/orders/order/{id}/shifts/`                 | Get shifts for the order                            |
+| `GET`    | `/v1/orders/pause-reason/`                      | Pause reasons list.                                 |
+| `GET`    | `/v1/orders/proposed-candidates/`               | Proposed candidates list.                           |
+| `GET`    | `/v1/orders/required-documents/`                | Required documents list.                            |
+| `GET`    | `/v1/orders/required-documents2/`               | Required documents 2 list.                          |
 
 ## R2R (3)
 

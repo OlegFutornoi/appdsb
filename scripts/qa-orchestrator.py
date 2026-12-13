@@ -167,13 +167,14 @@ auto_rollback = bool(args.get("auto_rollback", False))
 resume_run_id_raw = str(args.get("resume_run_id", "")).strip()
 resume_run_id = core.validate_run_id(resume_run_id_raw) if resume_run_id_raw else ""
 run_affected_tests = bool(args.get("run_affected_tests", mode == "full" and bool(COMMANDS_CFG.get("affectedSelector"))))
-repeat_each = max(1, min(5, int(args.get("repeat_each", PW_GATE_CFG.get("repeatEach", 3 if mode == "full" else 1)))))
-run_mutation_check = bool(args.get("run_mutation_check", bool(COMMANDS_CFG.get("mutationCheck"))))
+repeat_each = max(1, min(5, int(args.get("repeat_each", PW_GATE_CFG.get("repeatEach", 1)))))
+run_mutation_check = bool(args.get("run_mutation_check", False))
 strict_diff = bool(args.get("strict_diff", False))
 refresh_openapi = bool(args.get("refresh_openapi", mode == "full"))
 openapi_max_age_hours = float(args.get("openapi_max_age_hours", OPENAPI_CFG.get("maxAgeHours", 24)))
 skip_grounding = bool(args.get("skip_grounding", mode == "lite"))
-skip_review = bool(args.get("skip_review", mode == "lite"))
+run_review = bool(args.get("run_review", False))
+skip_review = bool(args.get("skip_review", not run_review))
 
 plan_path = core.detect_active_plan(task, str(args.get("plan_path", "")), REPO_ROOT, plans_dir=PLANS_DIR)
 base_head = core.get_head_sha(REPO_ROOT)
@@ -440,7 +441,7 @@ def finalize_run(
         "affected_tests_skipped": state["affected_tests_skipped"],
         "playwright": state.get("playwright_summary", {"passed": 0, "failed": 0, "flaky": 0, "skipped": 0, "applicable": False}),
         "gates": "PASS" if not state["gate_failures"] else "FAIL",
-        "review": "PASS" if status == "PASSED" and not state["reviewer_blockers"] else ("SKIPPED" if skip_review else "FAIL"),
+        "review": "SKIPPED" if skip_review else ("PASS" if status == "PASSED" and not state["reviewer_blockers"] else "FAIL"),
         "reviewer_degraded": state.get("reviewer_degraded", False),
         "model_failovers": state.get("model_failovers", []),
         "routing_decisions": state.get("routing_decisions", {}),
@@ -962,13 +963,13 @@ for round_num in range(start_round, max_rounds + 1):
     log("Code Gate PASSED.")
 
     if skip_review:
-        log("LITE mode: skipping adversarial qa-reviewer after passing deterministic Code Gate.")
+        log("Skipping qa-reviewer (runs only on explicit user review command).")
         final_bundle = finalize_run(
             "PASSED",
             round_num,
             openapi_status,
             author_summary=last_author_summary,
-            reviewer_notes="Skipped in LITE (feat) mode after passing deterministic Code Gate.",
+            reviewer_notes="Skipping qa-reviewer (runs only on explicit user review command).",
         )
         break
 

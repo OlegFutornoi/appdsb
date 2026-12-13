@@ -53,11 +53,14 @@ const planStatus = statusMatch ? statusMatch[1].toUpperCase() : 'READY';
 // 2. Check mandatory sections
 const requiredPatterns = [
     { name: 'Source of Truth', regex: /Source of Truth:/i },
+    { name: 'Requirements Checklist', regex: /^\s*##+ .*Requirements Checklist/im },
+    { name: 'Implementation Plan', regex: /^\s*##+ .*Implementation Plan/im },
     { name: 'Goals', regex: /^##+ .*Goals/im },
     { name: 'Non-Goals', regex: /^##+ .*Non-Goals|Out of Scope/im },
     { name: 'Verified Facts (Evidence Ledger)', regex: /^##+ .*Verified Facts|Evidence Ledger/im },
     { name: 'Tasks', regex: /^##+ .*Tasks/im },
     { name: 'Review Focus', regex: /^##+ .*Review Focus/im },
+    { name: 'Test List', regex: /^\s*##+ .*Test List/im },
 ];
 
 for (const req of requiredPatterns) {

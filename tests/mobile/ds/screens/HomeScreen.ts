@@ -8,7 +8,7 @@ export class HomeScreen extends BaseScreen {
     }
 
     private get authenticatedBannerSelector(): string {
-        return this.byPredicate('label CONTAINS "Завдання поруч. До Справи!"');
+        return this.byPredicate('label CONTAINS "Завдання поруч. До Справи!" OR label BEGINSWITH "Привіт,"');
     }
 
     private get profileTabSelector(): string {

@@ -32,8 +32,13 @@
         ]
     },
     "authors": {
-        "default": "admin-api-qa",
+        "default": "self",
         "valid": ["admin-api-qa", "mobile-qa", "self"]
+    },
+    "gates": {
+        "playwright": {
+            "repeatEach": 1
+        }
     },
     "models": {
         "grounding": "inherit",

@@ -254,5 +254,30 @@
                 ]
             }
         ]
+    },
+    "lightweightTestPrinciples": {
+        "description": "Mandatory Big Tech Lightweight Test & Combinatorial Data Seeding standard for Mobile, Web, and API suites.",
+        "principles": [
+            {
+                "id": "LIGHTWEIGHT_API_SETUP_UI_SCOPE",
+                "name": "API-First Setup & Narrow UI Scope",
+                "priority": "P0",
+                "rules": [
+                    "Handle ALL preparatory work (user deletion/creation, order seeding, status transitions, attribute assignment, and CleanupRegistry teardown) under the hood via fast API calls — NEVER run UI registration, repeated UI login/logout wizards, or unrelated creation flows inside feature UI tests.",
+                    "UI tests MUST strictly exercise ONLY the visual and interactive behavior of the feature under test (e.g., calendar strip rendering, date selection/deselection, filter composition, scroll collapse, empty state).",
+                    "Verify core backend filtering/combinatorial logic in fast API tests first; use UI tests to confirm visual rendering, user interactions, and API-to-UI parity."
+                ]
+            },
+            {
+                "id": "COMBINATORIAL_DATA_SEEDING",
+                "name": "Pre-Planned Combinatorial Test Data Matrix",
+                "priority": "P0",
+                "rules": [
+                    "Every test plan MUST define a Step 1 Data Preparation Matrix BEFORE any test code is written, specifying exact entities for every positive, negative, single-filter, and multi-filter combination.",
+                    "Never test a filter or combination (e.g. 'no_experience', 'no_experience + weekend', 'no_experience + night_shift + weekend') without first seeding deterministic API data that guarantees a non-empty positive match AND an exclusion record that proves precision.",
+                    "Separate empty-state negative tests (e.g. far-future date with 0 seeded orders) from positive filter tests so zero results never occur by accident."
+                ]
+            }
+        ]
     }
 }

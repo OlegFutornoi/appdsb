@@ -23,6 +23,7 @@ import {
 } from '@shared/api/httpClient.js';
 
 export interface OpenFeedFilterQuery {
+    shift_date?: string;
     tags?: string | readonly string[];
     brands?: readonly string[];
     q?: string;
@@ -42,6 +43,7 @@ function safeErrorBody(data: unknown): string {
 function buildOpenFeedEndpoint(query?: OpenFeedFilterQuery): string {
     const params = new URLSearchParams();
     if (query) {
+        if (query.shift_date !== undefined) params.append('shift_date', query.shift_date);
         if (query.tags !== undefined) {
             const tagsVal = Array.isArray(query.tags) ? query.tags.join(',') : (query.tags as string);
             params.append('tags', tagsVal);

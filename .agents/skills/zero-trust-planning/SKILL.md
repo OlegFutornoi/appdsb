@@ -70,39 +70,52 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 ### Mandatory Plan Skeleton
 
 ```markdown
-# [Feature Name] — Zero-Trust Plan
+# #<id> — [Brief Feature Description]
 
-> **Source of Truth:** Redmine [#<id>](https://redmine.eco-n-tech.co.uk/issues/<id>) (or explicit spec/prompt)
+> **Source of Truth:** Redmine [#<id>](https://redmine.eco-n-tech.co.uk/issues/<id>) (plus paired BE/FE/Figma links)
+> **Branch:** `task-<id>`
 > **Plan Mode:** `LITE` | `FULL`
 > **Plan Status:** `DRAFT` | `READY`
 
-## Goals & Non-Goals
+## 1. Requirements Checklist
+
+| Status | Requirement (Source) | Coverage / Test ID(s) |
+| :--- | :--- | :--- |
+| - [ ] | **R1 — [Requirement]:** [Concise, verifiable acceptance criteria] | `API-FEATURE-001` |
+
+## 2. Implementation Plan
 
 ### Goals
 - [Concrete, verifiable outcome 1]
 
-### Non-Goals (Out of Scope)
+### Non-Goals
 - [Explicitly excluded work to prevent agent scope drift]
 
-## Verified Facts (Evidence Ledger)
+### Test Data & Clean-State Matrix
+| Layer | Precondition / User State | Seeded Entities & Attributes | Teardown / Cleanup |
+| :--- | :--- | :--- | :--- |
+| API (`#BE`) | Guest + `DS_CONTRACTOR_1` token | Order A (`Day+2`, `Day+5`), Order B (`tag` + `city`) | `CleanupRegistry` (`afterEach`) |
+| Mobile (`#App`) | Guest + fresh API-created user (`deleteByPhoneIfExists` + `createViaCrm`, NO UI registration) | Distinct orders covering every button, filter chip, and combination + exclusion order | UI logout + `CleanupRegistry` (orders + user) |
+
+### Verified Facts (Evidence Ledger)
 
 | Fact / Contract | Verification Source / Command | Status |
 | :--- | :--- | :--- |
 | `GET /api/...` returns `{ ... }` | `npm run api:lookup -- ...` | `VERIFIED` |
 | `shared/api/{ds,dsb,common}/...ts` exists | `read_file` | `VERIFIED` |
 
-## Architectural Trade-offs (Mandatory in FULL mode)
+### Architectural Trade-offs (Mandatory in FULL mode)
 
 - **Option A (Chosen):** ... — pros / cons
 - **Option B (Rejected):** ... — why rejected
 - **10x Change-Cost & Negative Constraints:** Adding a new case/entity requires editing only `<single-source-of-truth>`; DO NOT hardcode repeated cases inline in `*.spec.ts`.
 
-## Tasks & Dependency Graph
+### Implementation Tasks
 
 > Slice vertically: each task produces a testable deliverable with exact file paths, tags, and a runnable verification command.
 > Mark dependencies explicitly: `[depends: T1]` or `[parallel]`.
 
-### T1: [Short Task Title] `[parallel]`
+#### T1: [Short Task Title] `[parallel]`
 - **Files:**
   - Modify: `exact/existing/file.ts`
   - Create: `exact/new/file.spec.ts`
@@ -110,9 +123,15 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 - [ ] Step 1: ...
 - [ ] Step 2: Verify via: `npm run verify` (or targeted test command)
 
-## Review Focus (Top Failure Modes)
+### Review Focus (Top Failure Modes)
 1. [Failure mode 1 + expected behavior + which task tests it]
 2. [Failure mode 2 + ...]
+
+## 3. Test List
+
+| ID | File | Tags | Scenario & Assertions | Cleanup |
+| :--- | :--- | :--- | :--- | :--- |
+| `API-FEATURE-001` | `feature.positive.api.spec.ts` | `@ds_api` `@prod_safe` `@smoke` `@positive` | ... | Read-only |
 
 ## Findings & Discovered Weak Spots
 - *(Updated during execution)*
@@ -129,7 +148,7 @@ node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<yo
 ```
 
 ### What `verify-plan.mjs` Enforces Mechanically
-1. **Required Sections:** `Source of Truth`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`.
+1. **Required Sections:** `Source of Truth`, `Requirements Checklist`, `Implementation Plan`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`, and `Test List`.
 2. **Non-Empty `Non-Goals`:** Fails if `Non-Goals` has no concrete bullet items.
 3. **Real Existing File Paths:** Every path listed under `Modify:` / `Read:` / `Existing:` is checked on disk (`fs.existsSync`). Missing paths fail the gate.
 4. **No Unresolved Blockers in `READY` Plans:** If `Plan Status: READY`, any `[UNVERIFIED`, `TBD`, or `TODO` marker fails the gate.
