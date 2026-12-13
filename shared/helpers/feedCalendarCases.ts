@@ -73,6 +73,22 @@ export function buildKyivOrderTimeEntryForDay(
     };
 }
 
+/**
+ * Builds an overnight Europe/Kyiv `order_time` entry starting late on `today + startOffsetDays`
+ * (default 23:00 -> 03:00 next day). Used to verify MR 676 day-start classification.
+ */
+export function buildKyivNightShiftOrderTimeEntry(
+    startOffsetDays: number,
+    options?: { startTime?: string; endTime?: string; hourlyRate?: string; amount?: number }
+): KyivOrderTimeEntry {
+    return buildKyivOrderTimeEntryForDay(startOffsetDays, {
+        startTime: options?.startTime ?? '23:00',
+        endTime: options?.endTime ?? '03:00',
+        hourlyRate: options?.hourlyRate,
+        amount: options?.amount,
+    });
+}
+
 export interface FeedCalendarDateBvaCase {
     readonly id: string;
     readonly shiftDate: string;
@@ -204,25 +220,93 @@ export interface Mr677LockedEndpointSpec {
     readonly description: string;
 }
 
-/** MR 677 (#23573): legacy v1 public order endpoints locked down to 401 for anonymous callers. */
+/** MR 677 (#23573): legacy v1 order endpoints locked down for anonymous / unauthorized callers. */
 export function buildMr677LockedV1Endpoints(orderId: string): readonly Mr677LockedEndpointSpec[] {
     return [
         {
+            id: 'v1-orders-list',
+            path: '/v1/orders/order/',
+            description: 'GET /v1/orders/order/ must be locked down for anonymous/unauthorized callers',
+        },
+        {
             id: 'v1-open-orders',
             path: '/v1/orders/order/open/',
-            description: 'Anonymous GET /v1/orders/order/open/ must return 401',
+            description: 'GET /v1/orders/order/open/ must be locked down for anonymous/unauthorized callers',
         },
         {
             id: 'v1-order-detail',
             path: `/v1/orders/order/${orderId}/`,
-            description: 'Anonymous GET /v1/orders/order/{id}/ must return 401',
+            description: 'GET /v1/orders/order/{id}/ must be locked down for anonymous/unauthorized callers',
         },
         {
             id: 'v1-order-shifts',
             path: `/v1/orders/order/${orderId}/shifts/`,
-            description: 'Anonymous GET /v1/orders/order/{id}/shifts/ must return 401',
+            description: 'GET /v1/orders/order/{id}/shifts/ must be locked down for anonymous/unauthorized callers',
         },
     ];
+}
+
+/** MR 677 (#23573): v2 public order endpoints that remain accessible (200) to guests without PII leaks. */
+export function buildMr677PublicV2Endpoints(orderId: string): readonly Mr677LockedEndpointSpec[] {
+    return [
+        {
+            id: 'v2-open-orders',
+            path: '/v2/orders/order/open/',
+            description: 'Guest GET /v2/orders/order/open/ must return 200',
+        },
+        {
+            id: 'v2-order-detail',
+            path: `/v2/orders/order/${orderId}/`,
+            description: 'Guest GET /v2/orders/order/{id}/ must return 200',
+        },
+        {
+            id: 'v2-order-shifts',
+            path: `/v2/orders/order/${orderId}/shifts/`,
+            description: 'Guest GET /v2/orders/order/{id}/shifts/ must return 200',
+        },
+    ];
+}
+
+/**
+ * Recursively asserts that a public or contractor-facing order/shifts payload
+ * does not expose HR `contacts` (`email`/`phone`), `created_by` PII, or non-empty `accepted_contractor_shifts`.
+ */
+export function assertNoHrPiiOrQrShiftLeak(payload: unknown, context: string): void {
+    const walk = (node: unknown, path: string): void => {
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i += 1) {
+                walk(node[i], `${path}[${i}]`);
+            }
+            return;
+        }
+        if (node === null || typeof node !== 'object') {
+            return;
+        }
+        const record = node as Record<string, unknown>;
+        if ('accepted_contractor_shifts' in record) {
+            const shifts = record.accepted_contractor_shifts;
+            if (Array.isArray(shifts) && shifts.length > 0) {
+                throw new Error(`${context}: leaked non-empty accepted_contractor_shifts at ${path}`);
+            }
+        }
+        if ('created_by' in record && record.created_by !== null && record.created_by !== undefined) {
+            throw new Error(`${context}: leaked created_by PII at ${path}`);
+        }
+        if ('contacts' in record && Array.isArray(record.contacts) && record.contacts.length > 0) {
+            for (const contact of record.contacts) {
+                if (contact && typeof contact === 'object') {
+                    const c = contact as Record<string, unknown>;
+                    if (c.phone || c.email) {
+                        throw new Error(`${context}: leaked HR contact PII (phone/email) at ${path}.contacts`);
+                    }
+                }
+            }
+        }
+        for (const [key, value] of Object.entries(record)) {
+            walk(value, `${path}.${key}`);
+        }
+    };
+    walk(payload, 'root');
 }
 
 const UK_WEEKDAYS_SHORT = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as const;

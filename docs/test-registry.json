@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 266,
+        "totalTests": 272,
         "byDomain": {
-            "DS API": 109,
+            "DS API": 115,
             "Infra": 14,
             "DSB API": 57,
             "DS CRM Web": 20,
@@ -15,19 +15,19 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 95,
+            "@ds_api": 101,
             "@smoke": 65,
-            "@regression": 240,
-            "@positive": 162,
-            "@mutating": 167,
-            "@orders": 185,
-            "@negative": 103,
-            "@boundary": 64,
-            "@security": 71,
-            "@auth": 24,
+            "@regression": 246,
+            "@positive": 165,
+            "@mutating": 171,
+            "@orders": 191,
+            "@negative": 106,
+            "@boundary": 66,
+            "@security": 74,
+            "@auth": 28,
             "@ds_crm_api": 40,
             "@prod": 54,
-            "@prod_safe": 99,
+            "@prod_safe": 101,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 20,
@@ -885,7 +885,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 107
+            "line": 108
         },
         {
             "id": "API-FEEDCAL-002",
@@ -904,7 +904,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 189
+            "line": 190
         },
         {
             "id": "API-FEEDCAL-003",
@@ -922,7 +922,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 278
+            "line": 279
         },
         {
             "id": "API-FEEDCAL-004",
@@ -940,7 +940,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 141
+            "line": 142
         },
         {
             "id": "API-FEEDCAL-005",
@@ -961,14 +961,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 68
+            "line": 155
         },
         {
             "id": "API-FEEDCAL-006",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "feed-calendar",
-            "suite": "Mutating OWASP fuzzing on shift_date",
+            "suite": "Mutating OWASP fuzzing and v2 public parity leak guard",
             "title": "OWASP shift_date fuzzing (SQLi, XSS, traversal, CRLF, 10KB) never leaks 5xx or stack traces",
             "tags": [
                 "@ds_api",
@@ -976,11 +976,12 @@
                 "@regression",
                 "@negative",
                 "@security",
+                "@auth",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 124
+            "line": 315
         },
         {
             "id": "API-FEEDCAL-007",
@@ -1001,7 +1002,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 77
+            "line": 164
         },
         {
             "id": "API-FEEDCAL-008",
@@ -1009,7 +1010,7 @@
             "runner": "playwright-api",
             "feature": "feed-calendar",
             "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
-            "title": "MR 677 lockdown: anonymous /v1/orders/order/* endpoints return 401 while v2 open feed stays public",
+            "title": "MR 677 lockdown: anonymous and invalid-JWT /v1/orders/order/* endpoints return 401 while v2 open feed stays public",
             "tags": [
                 "@ds_api",
                 "@prod_safe",
@@ -1022,7 +1023,123 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 92
+            "line": 179
+        },
+        {
+            "id": "API-FEEDCAL-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Regression mutating shift_date filter composition",
+            "title": "ordering=date_start sorts by selected shift_date shift rather than earliest shift on another day",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 397
+        },
+        {
+            "id": "API-FEEDCAL-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Regression mutating shift_date filter composition",
+            "title": "Europe/Kyiv night shift (23:00 -> 03:00) matches start day and excludes next day",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 465
+        },
+        {
+            "id": "API-FEEDCAL-011",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Regression mutating shift_date filter composition",
+            "title": "shift_date composes via AND with geo-radius (lat/lng)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
+            "line": 533
+        },
+        {
+            "id": "API-FEEDCAL-012",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Mutating OWASP fuzzing and v2 public parity leak guard",
+            "title": "MR 677 v2 public parity: guest access to v2 open/detail/shifts returns 200 without HR PII or QR shift leak",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 323
+        },
+        {
+            "id": "API-FEEDCAL-013",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
+            "title": "MR 677 BFLA: authenticated Contractor is blocked (403) on all 4 v1 order endpoints",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 205
+        },
+        {
+            "id": "API-FEEDCAL-014",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-calendar",
+            "suite": "Read-only shift_date BVA, method enforcement, and MR 677 lockdown",
+            "title": "MR 677 RBAC & BOLA: CRM Agent gets 200 on v1, HR gets 200 on own detail/shifts, 403 on v1 open, and 404 on Company B detail/shifts",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
+            "line": 220
         },
         {
             "id": "API-FEEDFILTER-002",
@@ -2058,7 +2175,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 272
+            "line": 280
         },
         {
             "id": "API-SECCHECK-008",
@@ -2076,7 +2193,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 365
+            "line": 373
         },
         {
             "id": "API-SHIFT-001",

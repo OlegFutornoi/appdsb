@@ -8,6 +8,7 @@ import { FeedFiltersApi } from '@shared/api/ds/feedFiltersApi.js';
 import type { FeedOpenOrderItem } from '@shared/api/ds/schemas/feedFilters.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import {
+    buildKyivNightShiftOrderTimeEntry,
     buildKyivOrderTimeEntryForDay,
     getKyivCalendarDate,
     getKyivDateOffset,
@@ -391,6 +392,234 @@ test.describe('DS Feed Header Calendar API (Positive) — https://redmine.eco-n-
                     },
                     'shift_date+tags+brand+category+city+search'
                 );
+            });
+
+            test('[API-FEEDCAL-009] ordering=date_start sorts by selected shift_date shift rather than earliest shift on another day', async () => {
+                test.setTimeout(120_000);
+
+                const leafCategories = await contractorsApi.getLeafCategories();
+                const category = requireDefined(leafCategories[0], 'Expected at least 1 leaf category');
+
+                const day1 = buildKyivOrderTimeEntryForDay(1, { startTime: '09:00', endTime: '13:00' });
+                const day3Early = buildKyivOrderTimeEntryForDay(3, { startTime: '08:00', endTime: '12:00' });
+                const day3Late = buildKyivOrderTimeEntryForDay(3, { startTime: '18:00', endTime: '22:00' });
+
+                const orderEarly = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    testId: `FEEDCAL-009-EARLY-${Date.now()}`,
+                    extraPayloadFields: { order_time: [day3Early.orderTimeEntry] },
+                });
+                cleanup.register(`cleanup orderEarly ${orderEarly.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(orderEarly.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(orderEarly.order.id, 'active');
+
+                const orderLate = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    testId: `FEEDCAL-009-LATE-${Date.now()}`,
+                    extraPayloadFields: { order_time: [day1.orderTimeEntry, day3Late.orderTimeEntry] },
+                });
+                cleanup.register(`cleanup orderLate ${orderLate.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(orderLate.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(orderLate.order.id, 'active');
+
+                const ascPage = await feedApi.listOpenOrders({
+                    shift_date: day3Early.dateStr,
+                    ordering: 'date_start',
+                    limit: 100,
+                });
+                expect(ascPage.results.length).toBeGreaterThanOrEqual(2);
+                const ascEarlyIdx = ascPage.results.findIndex((o) => o.id === orderEarly.order.id);
+                const ascLateIdx = ascPage.results.findIndex((o) => o.id === orderLate.order.id);
+                expect(ascEarlyIdx, `orderEarly ${orderEarly.order.id} must be in asc results`).toBeGreaterThanOrEqual(
+                    0
+                );
+                expect(ascLateIdx, `orderLate ${orderLate.order.id} must be in asc results`).toBeGreaterThanOrEqual(0);
+                expect(ascEarlyIdx, 'ordering=date_start must place 08:00 before 18:00 on Day+3').toBeLessThan(
+                    ascLateIdx
+                );
+
+                const descPage = await feedApi.listOpenOrders({
+                    shift_date: day3Early.dateStr,
+                    ordering: '-date_start',
+                    limit: 100,
+                });
+                expect(descPage.results.length).toBeGreaterThanOrEqual(2);
+                const descEarlyIdx = descPage.results.findIndex((o) => o.id === orderEarly.order.id);
+                const descLateIdx = descPage.results.findIndex((o) => o.id === orderLate.order.id);
+                expect(
+                    descEarlyIdx,
+                    `orderEarly ${orderEarly.order.id} must be in desc results`
+                ).toBeGreaterThanOrEqual(0);
+                expect(descLateIdx, `orderLate ${orderLate.order.id} must be in desc results`).toBeGreaterThanOrEqual(
+                    0
+                );
+                expect(descLateIdx, 'ordering=-date_start must place 18:00 before 08:00 on Day+3').toBeLessThan(
+                    descEarlyIdx
+                );
+            });
+
+            test('[API-FEEDCAL-010] Europe/Kyiv night shift (23:00 -> 03:00) matches start day and excludes next day', async () => {
+                test.setTimeout(120_000);
+
+                const leafCategories = await contractorsApi.getLeafCategories();
+                const category = requireDefined(leafCategories[0], 'Expected at least 1 leaf category');
+
+                const nightDay3 = buildKyivNightShiftOrderTimeEntry(3, { startTime: '23:00', endTime: '03:00' });
+                const decoyDay4 = buildKyivOrderTimeEntryForDay(4, { startTime: '10:00', endTime: '14:00' });
+
+                const nightOrder = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    testId: `FEEDCAL-010-NIGHT-${Date.now()}`,
+                    extraPayloadFields: { order_time: [nightDay3.orderTimeEntry] },
+                });
+                cleanup.register(`cleanup nightOrder ${nightOrder.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(nightOrder.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(nightOrder.order.id, 'active');
+
+                const decoyOrder = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    testId: `FEEDCAL-010-DECOY-${Date.now()}`,
+                    extraPayloadFields: { order_time: [decoyDay4.orderTimeEntry] },
+                });
+                cleanup.register(`cleanup decoyOrder ${decoyOrder.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(decoyOrder.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(decoyOrder.order.id, 'active');
+
+                const nightShift = requireDefined(
+                    nightOrder.order.shifts?.[0],
+                    `Expected shift on seeded night order ${nightOrder.order.id}`
+                );
+                expect(
+                    toKyivCalendarDateFromIso(nightShift.date_start),
+                    `Night shift date_start must be ${nightDay3.dateStr}`
+                ).toBe(nightDay3.dateStr);
+                expect(
+                    toKyivCalendarDateFromIso(nightShift.date_end),
+                    `Night shift date_end must roll over to ${decoyDay4.dateStr}`
+                ).toBe(decoyDay4.dateStr);
+
+                const day3Page = await feedApi.listOpenOrders({ shift_date: nightDay3.dateStr, limit: 100 });
+                expect(day3Page.results.length).toBeGreaterThan(0);
+                expect(
+                    day3Page.results.some((o) => o.id === nightOrder.order.id),
+                    `Night order ${nightOrder.order.id} starting 23:00 on ${nightDay3.dateStr} must appear on ${nightDay3.dateStr}`
+                ).toBe(true);
+                expect(
+                    day3Page.results.some((o) => o.id === decoyOrder.order.id),
+                    `Day+4 decoy ${decoyOrder.order.id} must NOT appear on ${nightDay3.dateStr}`
+                ).toBe(false);
+                assertAllOrdersMatchShiftDate(day3Page.results, nightDay3.dateStr, `shift_date=${nightDay3.dateStr}`);
+
+                const day4Page = await feedApi.listOpenOrders({ shift_date: decoyDay4.dateStr, limit: 100 });
+                expect(day4Page.results.length).toBeGreaterThan(0);
+                expect(
+                    day4Page.results.some((o) => o.id === decoyOrder.order.id),
+                    `Day+4 decoy ${decoyOrder.order.id} must appear on ${decoyDay4.dateStr}`
+                ).toBe(true);
+                expect(
+                    day4Page.results.some((o) => o.id === nightOrder.order.id),
+                    `Night order ${nightOrder.order.id} must NOT appear on ${decoyDay4.dateStr}`
+                ).toBe(false);
+            });
+
+            test('[API-FEEDCAL-011] shift_date composes via AND with geo-radius (lat/lng)', async () => {
+                test.setTimeout(120_000);
+
+                const leafCategories = await contractorsApi.getLeafCategories();
+                const category = requireDefined(leafCategories[0], 'Expected at least 1 leaf category');
+
+                const city = 'Київ';
+                const kyivLat = 50.4501;
+                const kyivLng = 30.5234;
+                const odesaLat = 46.4825;
+                const odesaLng = 30.7233;
+                const day3 = buildKyivOrderTimeEntryForDay(3);
+                const day4 = buildKyivOrderTimeEntryForDay(4);
+
+                const kyivGeoOrder = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    city,
+                    testId: `FEEDCAL-011-GEO-${Date.now()}`,
+                    extraPayloadFields: {
+                        order_time: [day3.orderTimeEntry],
+                        addresses: [
+                            {
+                                city,
+                                street: 'Хрещатик',
+                                house_number: '1',
+                                latitude: String(kyivLat),
+                                longitude: String(kyivLng),
+                            },
+                        ],
+                    },
+                });
+                cleanup.register(`cleanup kyivGeoOrder ${kyivGeoOrder.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(kyivGeoOrder.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(kyivGeoOrder.order.id, 'active');
+
+                const wrongDayDecoy = await ordersApi.createVacancyAsHr({
+                    categoryId: category.id,
+                    categoryName: category.name,
+                    city,
+                    testId: `FEEDCAL-011-DECOY-${Date.now()}`,
+                    extraPayloadFields: {
+                        order_time: [day4.orderTimeEntry],
+                        addresses: [
+                            {
+                                city,
+                                street: 'Хрещатик',
+                                house_number: '1',
+                                latitude: String(kyivLat),
+                                longitude: String(kyivLng),
+                            },
+                        ],
+                    },
+                });
+                cleanup.register(`cleanup wrongDayDecoy ${wrongDayDecoy.order.id}`, async () => {
+                    await ordersApi.cleanupOrderAsCrm(wrongDayDecoy.order.id);
+                });
+                await ordersApi.changeOrderStatusAsCrm(wrongDayDecoy.order.id, 'active');
+
+                const geoPage = await feedApi.listOpenOrders({
+                    shift_date: day3.dateStr,
+                    lat: kyivLat,
+                    lng: kyivLng,
+                    limit: 100,
+                });
+                expect(
+                    geoPage.results.length,
+                    `Expected non-empty results for shift_date=${day3.dateStr} + Kyiv lat/lng`
+                ).toBeGreaterThan(0);
+                expect(
+                    geoPage.results.some((o) => o.id === kyivGeoOrder.order.id),
+                    `Kyiv geo order ${kyivGeoOrder.order.id} must appear for shift_date=${day3.dateStr} + Kyiv lat/lng`
+                ).toBe(true);
+                expect(
+                    geoPage.results.some((o) => o.id === wrongDayDecoy.order.id),
+                    `Wrong-day decoy ${wrongDayDecoy.order.id} must NOT appear for shift_date=${day3.dateStr}`
+                ).toBe(false);
+                assertAllOrdersMatchShiftDate(geoPage.results, day3.dateStr, `shift_date+geo=${day3.dateStr}`);
+
+                const farGeoPage = await feedApi.listOpenOrders({
+                    shift_date: day3.dateStr,
+                    lat: odesaLat,
+                    lng: odesaLng,
+                    limit: 100,
+                });
+                expect(
+                    farGeoPage.results.some((o) => o.id === kyivGeoOrder.order.id),
+                    `Kyiv geo order ${kyivGeoOrder.order.id} must NOT appear for Odesa lat/lng radius`
+                ).toBe(false);
             });
         }
     );

@@ -34,6 +34,8 @@ export interface OpenFeedFilterQuery {
     limit?: number;
     offset?: number;
     ordering?: string;
+    lat?: number;
+    lng?: number;
 }
 
 function safeErrorBody(data: unknown): string {
@@ -61,6 +63,8 @@ function buildOpenFeedEndpoint(query?: OpenFeedFilterQuery): string {
         if (query.limit !== undefined) params.append('limit', String(query.limit));
         if (query.offset !== undefined) params.append('offset', String(query.offset));
         if (query.ordering !== undefined) params.append('ordering', query.ordering);
+        if (query.lat !== undefined) params.append('lat', String(query.lat));
+        if (query.lng !== undefined) params.append('lng', String(query.lng));
     }
     const qs = params.toString();
     return qs ? `/v2/orders/order/open/?${qs}` : '/v2/orders/order/open/';
@@ -114,10 +118,12 @@ export class FeedFiltersApi {
     /** Raw probe for arbitrary HTTP method on any feed-filters or dictionary endpoint. */
     async probeRaw(
         endpoint: string,
-        options?: { method?: HttpMethod; body?: unknown; auth?: 'none' | 'crm' | 'hr' }
+        options?: { method?: HttpMethod; body?: unknown; auth?: 'none' | 'crm' | 'hr'; token?: string }
     ): Promise<HttpResponse<unknown>> {
         let headers: Record<string, string> | undefined;
-        if (options?.auth === 'crm') {
+        if (options?.token !== undefined) {
+            headers = { Authorization: `Bearer ${options.token}` };
+        } else if (options?.auth === 'crm') {
             headers = await this.crmAuth.getAuthHeader();
         } else if (options?.auth === 'hr') {
             headers = await this.hrAuth.getAuthHeader();
