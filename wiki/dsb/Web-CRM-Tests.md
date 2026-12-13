@@ -38,18 +38,20 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 
 <a id="dashboard"></a>
 
-## DSB Dashboard Web UI Tests (`#23505` / `#23591`)
+## DSB Dashboard Web UI Tests (`#23505` / `#23591` / `#23570`)
 
 ### Run Commands
 
-| Scenario / Suite                            | Command                                                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full Dashboard Web suite (`dev`)            | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard`                                       |
-| Part 3 positive FE Guard & Exports (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts`        |
-| Part 3 negative Auth Redirect (`dev`)       | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts`        |
-| `#23591` Pending & Refused positive (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts` |
-| `#23591` Pending & Refused negative (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts` |
-| Fast FE Smoke via runner (`dev`)            | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                                      |
+| Scenario / Suite                               | Command                                                                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Dashboard Web suite (`dev`)               | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard`                                       |
+| Part 3 positive FE Guard & Exports (`dev`)     | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.positive.web.spec.ts`        |
+| Part 3 negative Auth Redirect (`dev`)          | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/dashboard.negative.web.spec.ts`        |
+| `#23591` Pending & Refused positive (`dev`)    | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts` |
+| `#23591` Pending & Refused negative (`dev`)    | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts` |
+| `#23570` Funnel `with_worked` positive (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts`      |
+| `#23570` Funnel `with_worked` negative (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.negative.web.spec.ts`      |
+| Fast FE Smoke via runner (`dev`)               | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                                      |
 
 ### Coverage Summary
 
@@ -68,5 +70,10 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 - **`pending-rejected.negative.web.spec.ts`** (`[DSBCRM-DASH-010..011]`, `#23591`, `@prod_safe`):
     - `[DSBCRM-DASH-010]` Unauthenticated visitor redirected to `/login` without loading `/pending/`.
     - `[DSBCRM-DASH-011]` Empty state & responsive check (`1024px`, `768px`) without page-level horizontal overflow or runtime errors.
+- **`with-worked.positive.web.spec.ts`** (`[DSBCRM-DASH-012..013]`, `#23570`):
+    - `[DSBCRM-DASH-012]` (`@prod_safe`, `@smoke`) Network-to-UI parity for both Tenant Admin and Agent: verifies «Відпрацьовано змін» and «Підтверджено керуючим» labels & counts match live API `funnel.with_worked` / `funnel.with_rated` with `with_worked >= with_rated`, no `>100%` anomaly, and zero runtime errors.
+    - `[DSBCRM-DASH-013]` (`@mutating`) Hybrid API + UI (`#23510`): captures baseline UI counts on `/` (`7 дн.`), seeds a same-day direct-`agreed` shift via API + Django Admin (no `completed` transition), reloads `/` and verifies exact `+1` UI & API delta on both stages without `>100%` anomaly, cleaning up in `afterEach`.
+- **`with-worked.negative.web.spec.ts`** (`[DSBCRM-DASH-014]`, `#23570`, `@prod_safe`, `@security`):
+    - `[DSBCRM-DASH-014]` Unauthenticated visitor is redirected to `/login` with zero leaked dashboard funnel data.
 
 ---

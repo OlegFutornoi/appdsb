@@ -74,7 +74,7 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 <a id="dashboard"></a>
 
-## DSB Dashboard API Tests (`#23505` / `#23504` / `#23591`)
+## DSB Dashboard API Tests (`#23505` / `#23504` / `#23591` / `#23570`)
 
 ### Run Commands
 
@@ -85,6 +85,8 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 | Part 3 negative & RBAC security (`dev`)         | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/dashboard.negative.api.spec.ts`        |
 | `#23591` Pending & Refused positive (`dev`)     | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts` |
 | `#23591` Pending & Refused negative/BVA (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts` |
+| `#23570` Funnel `with_worked` positive (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.positive.api.spec.ts`      |
+| `#23570` Funnel `with_worked` negative (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.negative.api.spec.ts`      |
 | Via unified runner (`dev` smoke)                | `npm run run:tests -- api --env=dev --tag=@dsb_crm_api,@smoke`                                                                                        |
 
 ### Coverage Summary
@@ -107,6 +109,17 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
     - `[DSB-DASH-016]` (`@prod_safe`, `@security`) Unauthenticated & invalid-token `401` on `POST` & `GET /pending/` with zero info leak.
     - `[DSB-DASH-017]` (`@mutating`, `@security`) Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` on `POST` & `GET /pending/`.
     - `[DSB-DASH-018]` (`@mutating`, `@boundary`, `@security`) Data-driven BVA & SQLi/XSS fuzzing on `/pending/` filter body with zero 500s or info leaks.
+- **`with-worked.positive.api.spec.ts`** (`[DSB-DASH-019..024]`, `#23570`):
+    - `[DSB-DASH-019]` (`@prod_safe`, `@smoke`) Verifies `POST` & `GET /v1/tenants/dashboard/` parity for Tenant Admin and Agent, `with_worked >= with_rated`, `leaks.worked_not_rated === with_worked - with_rated`, updated `funnel.legends.with_worked` tokens, and typed `kpis.worked` schema.
+    - `[DSB-DASH-020]` (`@mutating`) Full contractor FSM progression (`applied` → `assigned` → `working` → `completed` → `reported` → `agreed` without star rating) verifying exact deltas on `with_worked`, `with_rated`, `worked_not_rated`, and `agreed_assignments`.
+    - `[DSB-DASH-021]` (`@mutating`) Direct status updates without contractor transition (`#23510`): `assigned` → direct `agreed` increments both `with_worked` & `with_rated` (+1); `assigned` → direct `completed` increments only `with_worked` (+1).
+    - `[DSB-DASH-022]` (`@mutating`) Transition history retention: shifts reaching `reported` or `completed` retain `with_worked` (+1) even if status later changes to `cancelled`.
+    - `[DSB-DASH-023]` (`@mutating`) Shift-level deduplication (`amount: 2`): 2 agreed contractors increment `with_worked` & `with_rated` by `+1` (`agreed_assignments` `+2`); mixed `agreed` + `miss_work` increments by `+1`.
+    - `[DSB-DASH-024]` (`@mutating`) Excluded statuses (`refused`, `miss_work`, `cancelled`, `withdrawn`) never increment `with_worked`, `with_rated`, or `agreed_assignments`.
+- **`with-worked.negative.api.spec.ts`** (`[DSB-DASH-025..027]`, `#23570`):
+    - `[DSB-DASH-025]` (`@mutating`, `@security`) RBAC & Auth guard: unauthenticated & invalid JWT receive `401`; HR, Supervisor, and Contractor receive `403` on `POST` & `GET /v1/tenants/dashboard/` with zero server info leak.
+    - `[DSB-DASH-026]` (`@mutating`, `@boundary`, `@security`) Data-driven BVA & OWASP API8 SQLi/XSS fuzzing on `POST` & `GET /v1/tenants/dashboard/` returning `400`/`422` with zero 5xx or info leaks.
+    - `[DSB-DASH-027]` (`@prod_safe`, `@security`) Foreign/unknown `client` UUID returns `200` with zero funnel counters and zero cross-tenant leakage.
 
 ---
 

@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import { requireDsbShiftApiEnv, type DsbShiftApiEnv } from '@config/env.js';
-import { getShiftTestConfig, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
+import { getShiftTestConfig, type ComputedShiftSchedule, type ShiftTimingConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
-import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { OrdersApi, type ExplicitShiftSchedule } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import type { HrProfile } from '@shared/api/common/schemas/order.schema.js';
 import type { HrShiftStatusResponse } from '@shared/api/common/schemas/shift.schema.js';
@@ -26,6 +26,7 @@ export interface DsbShiftSetupContext {
     orderId: string;
     orderShiftId: string;
     contractorShiftId: string;
+    schedule: ComputedShiftSchedule;
     agreedShift?: HrShiftStatusResponse;
 }
 
@@ -34,6 +35,19 @@ export interface CreateDsbShiftOptions {
     targetStage: DsbShiftTargetStage;
     cleanup: CleanupRegistry;
     alwaysCleanup?: boolean;
+    explicitSchedule?: ExplicitShiftSchedule;
+}
+
+/** Formats the clamped planned shift duration (`plannedEndUtc - plannedStartUtc`) as `HH:MM:SS`. */
+export function formatPlannedDurationHms(schedule: ComputedShiftSchedule): string {
+    const expectedPaidSeconds = Math.max(
+        60,
+        Math.round((schedule.plannedEndUtc.getTime() - schedule.plannedStartUtc.getTime()) / 1000)
+    );
+    const h = Math.floor(expectedPaidSeconds / 3600);
+    const m = Math.floor((expectedPaidSeconds % 3600) / 60);
+    const s = expectedPaidSeconds % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export async function createDsbShiftForRating(options: CreateDsbShiftOptions): Promise<DsbShiftSetupContext> {
@@ -76,6 +90,7 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
             hourlyRate: pickedCategory.hourlyRate,
             omitAddresses: true,
             timingOverrides: shiftCfg,
+            explicitSchedule: options.explicitSchedule,
             trackOrder: true,
         })
     );
@@ -123,6 +138,7 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
             orderId: order.id,
             orderShiftId: shiftId,
             contractorShiftId,
+            schedule,
         };
     }
 
@@ -143,6 +159,7 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
             orderId: order.id,
             orderShiftId: shiftId,
             contractorShiftId,
+            schedule,
         };
     }
 
@@ -165,14 +182,7 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
     );
     expect(reportRes.status).toBe('reported');
 
-    const expectedPaidSeconds = Math.max(
-        60,
-        Math.round((schedule.plannedEndUtc.getTime() - schedule.plannedStartUtc.getTime()) / 1000)
-    );
-    const h = Math.floor(expectedPaidSeconds / 3600);
-    const m = Math.floor((expectedPaidSeconds % 3600) / 60);
-    const s = expectedPaidSeconds % 60;
-    const plannedNewTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    const plannedNewTime = formatPlannedDurationHms(schedule);
 
     const agreedShift = await telemetry.measure('6.hr_confirm_shift_agreed_without_rating', () =>
         shiftsApi.confirmShiftAsHr(contractorShiftId, 'agreed', plannedNewTime)
@@ -196,6 +206,7 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
         orderId: order.id,
         orderShiftId: shiftId,
         contractorShiftId,
+        schedule,
         agreedShift,
     };
 }

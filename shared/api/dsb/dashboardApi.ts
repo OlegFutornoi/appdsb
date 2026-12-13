@@ -88,13 +88,34 @@ export class DashboardApi {
         });
     }
 
-    async getOverview(filters: DashboardFilterBody = {}): Promise<DashboardOverview> {
-        const headers = await this.tenantAdminAuth.getAuthHeader();
+    async getOverview(filters: DashboardFilterBody = {}, tokenOverride?: string): Promise<DashboardOverview> {
+        const headers = tokenOverride
+            ? { Authorization: `Bearer ${tokenOverride}` }
+            : await this.tenantAdminAuth.getAuthHeader();
         const res = await this.client.post<unknown>(`${DASHBOARD_PREFIX}/`, filters, { headers });
         if (!res.ok) {
             throw new Error(`POST ${DASHBOARD_PREFIX}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(dashboardOverviewSchema, res.data, `POST ${DASHBOARD_PREFIX}/`);
+    }
+
+    async getOverviewViaGet(filters: DashboardFilterBody = {}, tokenOverride?: string): Promise<DashboardOverview> {
+        const headers = tokenOverride
+            ? { Authorization: `Bearer ${tokenOverride}` }
+            : await this.tenantAdminAuth.getAuthHeader();
+        const params = new URLSearchParams();
+        if (filters.date_from) params.set('date_from', filters.date_from);
+        if (filters.date_to) params.set('date_to', filters.date_to);
+        for (const c of filters.client ?? []) {
+            params.append('client', c);
+        }
+        const qs = params.toString();
+        const endpoint = qs ? `${DASHBOARD_PREFIX}/?${qs}` : `${DASHBOARD_PREFIX}/`;
+        const res = await this.client.get<unknown>(endpoint, { headers });
+        if (!res.ok) {
+            throw new Error(`GET ${DASHBOARD_PREFIX}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        return assertSchema(dashboardOverviewSchema, res.data, `GET ${DASHBOARD_PREFIX}/`);
     }
 
     async getLocations(filters: DashboardFilterBody = {}): Promise<DashboardLocationsResponse> {

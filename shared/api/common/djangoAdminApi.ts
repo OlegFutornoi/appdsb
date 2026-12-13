@@ -451,4 +451,172 @@ export class DjangoAdminApi {
         }
         return 'hard_deleted';
     }
+
+    private static decodeHtmlEntities(value: string): string {
+        return value
+            .replace(/&quot;/g, '"')
+            .replace(/&#x27;|&#39;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&');
+    }
+
+    private static parseHtmlFormFields(formHtml: string): URLSearchParams {
+        const params = new URLSearchParams();
+
+        const readAttr = (tag: string, attr: string): string | null => {
+            const match = tag.match(new RegExp(`\\b${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+            if (!match) return null;
+            return DjangoAdminApi.decodeHtmlEntities(match[1] ?? match[2] ?? match[3] ?? '');
+        };
+
+        const hasBoolAttr = (tag: string, attr: string): boolean =>
+            new RegExp(`\\b${attr}(?:\\s*=|\\s|>|\\/)`, 'i').test(tag);
+
+        for (const match of formHtml.matchAll(/<input\b[^>]*>/gi)) {
+            const tag = match[0];
+            if (hasBoolAttr(tag, 'disabled')) continue;
+            const name = readAttr(tag, 'name');
+            if (!name || name.includes('__prefix__')) continue;
+            const type = (readAttr(tag, 'type') ?? 'text').toLowerCase();
+            if (type === 'submit' || type === 'button' || type === 'image' || type === 'reset' || type === 'file') {
+                continue;
+            }
+            if (type === 'checkbox' || type === 'radio') {
+                if (!hasBoolAttr(tag, 'checked')) continue;
+                params.append(name, readAttr(tag, 'value') ?? 'on');
+                continue;
+            }
+            params.append(name, readAttr(tag, 'value') ?? '');
+        }
+
+        for (const match of formHtml.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/gi)) {
+            const attrs = match[1];
+            const inner = match[2];
+            if (hasBoolAttr(attrs, 'disabled')) continue;
+            const name = readAttr(attrs, 'name');
+            if (!name || name.includes('__prefix__')) continue;
+            const isMultiple = hasBoolAttr(attrs, 'multiple');
+            const selectedValues: string[] = [];
+            for (const optMatch of inner.matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/gi)) {
+                const optAttrs = optMatch[1];
+                if (!hasBoolAttr(optAttrs, 'selected')) continue;
+                const val = readAttr(optAttrs, 'value');
+                selectedValues.push(val !== null ? val : DjangoAdminApi.decodeHtmlEntities(optMatch[2].trim()));
+            }
+            if (selectedValues.length > 0) {
+                for (const val of isMultiple ? selectedValues : [selectedValues[0]]) {
+                    params.append(name, val);
+                }
+            } else if (!isMultiple) {
+                const firstOpt = inner.match(/<option\b([^>]*)>([\s\S]*?)<\/option>/i);
+                if (firstOpt) {
+                    const val = readAttr(firstOpt[1], 'value');
+                    params.append(name, val !== null ? val : DjangoAdminApi.decodeHtmlEntities(firstOpt[2].trim()));
+                }
+            }
+        }
+
+        for (const match of formHtml.matchAll(/<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/gi)) {
+            const attrs = match[1];
+            const inner = match[2];
+            if (hasBoolAttr(attrs, 'disabled')) continue;
+            const name = readAttr(attrs, 'name');
+            if (!name || name.includes('__prefix__')) continue;
+            params.append(name, DjangoAdminApi.decodeHtmlEntities(inner));
+        }
+
+        return params;
+    }
+
+    /**
+     * Directly updates `ContractorShift.status` via Django Admin change form
+     * (`/contractor/contractorshift/<id>/change/`) without going through contractor FSM transitions.
+     * Used on non-prod environments to reproduce system/admin/Excel direct status updates (#23570 / #23510).
+     * Unconditionally blocked on `TEST_ENV=prod` regardless of `ALLOW_PROD_HARD_DELETE`.
+     */
+    async updateContractorShiftStatus(
+        contractorShiftId: string,
+        newStatus: string,
+        allowRelogin = true
+    ): Promise<void> {
+        if (this.isProd) {
+            throw new Error(
+                `Refusing updateContractorShiftStatus(${contractorShiftId} -> ${newStatus}) on TEST_ENV=prod`
+            );
+        }
+
+        await this.login();
+        const changeUrl = `${this.baseUrl}/contractor/contractorshift/${encodeURIComponent(contractorShiftId)}/change/`;
+        const getRes = await this.fetchWithNetworkRetry(changeUrl, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(getRes);
+
+        if (getRes.status === 302) {
+            const location = getRes.headers.get('location') ?? '';
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(
+                        `Django Admin session expired during GET /contractor/contractorshift/${contractorShiftId}/change/`
+                    );
+                }
+                this.loggedIn = false;
+                return this.updateContractorShiftStatus(contractorShiftId, newStatus, false);
+            }
+            throw new Error(
+                `Django Admin GET /contractor/contractorshift/${contractorShiftId}/change/ unexpected redirect (302 -> ${location})`
+            );
+        }
+        if (!getRes.ok) {
+            throw new Error(
+                `Django Admin GET /contractor/contractorshift/${contractorShiftId}/change/ failed (HTTP ${getRes.status})`
+            );
+        }
+
+        const html = await getRes.text();
+        const formMatch =
+            html.match(/<form\b[^>]*id="contractorshift_form"[^>]*>([\s\S]*?)<\/form>/i) ??
+            html.match(/<form\b[^>]*method="post"[^>]*>([\s\S]*?)<\/form>/i);
+        const formHtml = formMatch ? formMatch[1] : html;
+
+        const params = DjangoAdminApi.parseHtmlFormFields(formHtml);
+        const csrf = this.extractCsrfToken(html);
+        if (csrf) {
+            params.set('csrfmiddlewaretoken', csrf);
+        }
+        params.set('status', newStatus);
+        params.set('_save', 'Save');
+
+        const postRes = await this.fetchWithNetworkRetry(changeUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Cookie: this.getCookieHeader(),
+                Referer: changeUrl,
+            },
+            body: params.toString(),
+            redirect: 'manual',
+        });
+        this.absorbCookies(postRes);
+
+        const postLocation = postRes.headers.get('location') ?? '';
+        if (postRes.status !== 302 || postLocation.includes('/login/')) {
+            const bodyText = await postRes.text();
+            const errorListMatches = [...bodyText.matchAll(/<ul class="errorlist[^"]*">([\s\S]*?)<\/ul>/gi)]
+                .map((m) =>
+                    m[1]
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                )
+                .filter(Boolean);
+            const detail = errorListMatches.length > 0 ? ` | errors: ${errorListMatches.join(' ; ')}` : '';
+            throw new Error(
+                `Django Admin POST updateContractorShiftStatus(${contractorShiftId} -> ${newStatus}) failed ` +
+                    `(HTTP ${postRes.status}, location="${postLocation}"${detail})`
+            );
+        }
+    }
 }

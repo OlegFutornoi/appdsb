@@ -1,43 +1,43 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 232,
+        "totalTests": 244,
         "byDomain": {
             "DS API": 96,
             "Infra": 14,
-            "DSB API": 48,
+            "DSB API": 57,
             "DS CRM Web": 18,
             "DS": 15,
             "DSB": 6,
-            "DSB CRM Web": 15,
+            "DSB CRM Web": 18,
             "DS E2E": 13,
             "DS HR Web": 4,
             "DSB HR Web": 3
         },
         "byTag": {
             "@ds_api": 87,
-            "@smoke": 58,
-            "@regression": 209,
-            "@positive": 140,
-            "@mutating": 145,
-            "@orders": 151,
-            "@negative": 91,
-            "@boundary": 56,
-            "@security": 61,
+            "@smoke": 60,
+            "@regression": 219,
+            "@positive": 148,
+            "@mutating": 153,
+            "@orders": 163,
+            "@negative": 95,
+            "@boundary": 57,
+            "@security": 65,
             "@auth": 20,
             "@ds_crm_api": 35,
             "@prod": 54,
-            "@prod_safe": 87,
+            "@prod_safe": 91,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 18,
             "@ds": 28,
             "@launch": 9,
-            "@dsb_crm_api": 25,
+            "@dsb_crm_api": 34,
             "@profile": 24,
             "@dsb_api": 17,
             "@dsb": 6,
-            "@dsb_crm": 15,
+            "@dsb_crm": 18,
             "@e2e": 13,
             "@ds_hr": 4,
             "@dsb_hr": 3
@@ -3345,6 +3345,172 @@
             "line": 95
         },
         {
+            "id": "DSB-DASH-019",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "POST & GET /v1/tenants/dashboard/ match for Admin and Agent, enforce with_worked invariants, expose updated legend, and validate kpis.worked schema",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 72
+        },
+        {
+            "id": "DSB-DASH-020",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Contractor FSM progression (applied -> assigned -> working -> completed -> reported -> agreed without rating) updates with_worked, with_rated, worked_not_rated, and agreed_assignments accurately",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 145
+        },
+        {
+            "id": "DSB-DASH-021",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Direct status updates without contractor transition (#23510): assigned -> direct agreed increments both with_worked & with_rated; assigned -> direct completed increments only with_worked",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 224
+        },
+        {
+            "id": "DSB-DASH-022",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Transition history retention: shifts that reached reported or completed retain with_worked +1 even if status later changes to cancelled",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 264
+        },
+        {
+            "id": "DSB-DASH-023",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Shift-level deduplication (amount: 2): 2 agreed contractors increment with_worked & with_rated by +1 (agreed_assignments +2); mixed agreed + miss_work increments by +1",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 338
+        },
+        {
+            "id": "DSB-DASH-024",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Excluded statuses (refused, miss_work, cancelled, withdrawn) never increment with_worked, with_rated, or agreed_assignments",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
+            "line": 446
+        },
+        {
+            "id": "DSB-DASH-025",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Negative RBAC & Auth Guard) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "RBAC & Auth guard: HR, Supervisor, and Contractor receive 403 while unauthenticated and invalid JWT receive 401 on POST & GET /v1/tenants/dashboard/",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
+            "line": 75
+        },
+        {
+            "id": "DSB-DASH-026",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Negative BVA & Security Fuzzing) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Data-driven BVA & OWASP API8 fuzzing on POST & GET /v1/tenants/dashboard/ returns 400/422 with zero 5xx and zero server info leaks",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
+            "line": 136
+        },
+        {
+            "id": "DSB-DASH-027",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked API (Negative Foreign Tenant Isolation) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Foreign or unknown client UUID returns 200 with zero funnel counters and zero cross-tenant leakage on POST & GET /v1/tenants/dashboard/",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
+            "line": 35
+        },
+        {
             "id": "DSB-INVITE-001",
             "domain": "DSB API",
             "runner": "playwright-api",
@@ -4052,6 +4218,61 @@
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
             "line": 29
+        },
+        {
+            "id": "DSBCRM-DASH-012",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Both Tenant Admin and Agent see «Відпрацьовано змін» and «Підтверджено керуючим» matching live API funnel.with_worked and funnel.with_rated with zero runtime errors",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts",
+            "line": 37
+        },
+        {
+            "id": "DSBCRM-DASH-013",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked Web UI (Positive Live Hybrid E2E) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Hybrid API + UI (#23510): same-day direct-agreed shift (no completed transition) increments both «Відпрацьовано змін» and «Підтверджено керуючим» by +1 on / without >100% anomaly",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts",
+            "line": 106
+        },
+        {
+            "id": "DSBCRM-DASH-014",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Funnel with_worked Web UI (Negative Auth Guard) — https://redmine.eco-n-tech.co.uk/issues/23570",
+            "title": "Unauthenticated visitor is redirected to /login with zero leaked dashboard funnel data",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/with-worked.negative.web.spec.ts",
+            "line": 18
         },
         {
             "id": "E2E-ANALYTICS-001",

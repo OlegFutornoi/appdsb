@@ -40,6 +40,18 @@ export const dashboardFunnelLeaksSchema = z
     })
     .passthrough();
 
+const nonNegativeNumericSchema = z.union([z.number().finite().min(0), z.string().regex(/^\d+(\.\d+)?$/)]);
+const isoCurrencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
+
+export const dashboardKpiWorkedSchema = z
+    .object({
+        agreed_assignments: z.number().int().min(0),
+        confirmed_assignments: z.number().int().min(0),
+        worked_hours: nonNegativeNumericSchema,
+        pay_by_currency: z.record(isoCurrencyCodeSchema, nonNegativeNumericSchema),
+    })
+    .passthrough();
+
 export const dashboardOverviewSchema = z
     .object({
         generated_at: z.string().min(1),
@@ -68,7 +80,7 @@ export const dashboardOverviewSchema = z
         pending_summary: dashboardPendingSummarySchema.optional(),
         kpis: z
             .object({
-                worked: z.unknown(),
+                worked: dashboardKpiWorkedSchema,
             })
             .passthrough()
             .optional(),
@@ -218,6 +230,7 @@ export const dashboardPendingPageSchema = z.object({
     results: z.array(dashboardPendingItemSchema),
 });
 
+export type DashboardKpiWorked = z.infer<typeof dashboardKpiWorkedSchema>;
 export type DashboardOverview = z.infer<typeof dashboardOverviewSchema>;
 export type DashboardLocationsResponse = z.infer<typeof dashboardLocationsResponseSchema>;
 export type DashboardPeopleResponse = z.infer<typeof dashboardPeopleResponseSchema>;

@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import { expect, type Download, type Locator, type Page } from '@playwright/test';
+import type { DashboardOverview } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import {
     FUNNEL_REJECTED_OR_UNCONFIRMED_TEXT,
     LEGACY_PENDING_TABLE_TITLE,
     PENDING_TABLE_HEADERS,
     PENDING_TABLE_TITLE,
 } from '@shared/helpers/dashboardPendingCases.js';
+import { FUNNEL_STAGE_RATED_LABEL, FUNNEL_STAGE_WORKED_LABEL } from '@shared/helpers/dashboardWorkedCases.js';
 
 export interface PendingTableRow {
     contractor: string;
@@ -243,16 +245,115 @@ export class DashboardPage {
         expect(visibleHeaders).toEqual([...PENDING_TABLE_HEADERS]);
     }
 
-    async assertFunnelRejectedOrUnconfirmedBadgeVisible(): Promise<void> {
-        const funnelCard = this.page
+    private getFunnelCard(): Locator {
+        return this.page
             .locator('section, article, div')
             .filter({ has: this.funnelHeading })
             .filter({ hasText: 'Створено змін' })
             .last();
+    }
+
+    async assertFunnelRejectedOrUnconfirmedBadgeVisible(): Promise<void> {
+        const funnelCard = this.getFunnelCard();
         await expect(funnelCard).toBeVisible({ timeout: 15_000 });
         await expect(funnelCard).toContainText(new RegExp(FUNNEL_REJECTED_OR_UNCONFIRMED_TEXT, 'i'), {
             timeout: 15_000,
         });
+    }
+
+    private parseFunnelStageCountFromText(rawText: string, stageLabel: string): number | null {
+        const lines = rawText
+            .replace(/\u00a0/g, ' ')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+        const labelIdx = lines.indexOf(stageLabel);
+        const countCandidate = labelIdx > 0 ? lines[labelIdx - 1] : undefined;
+        const match = countCandidate?.match(/^(\d+(?:\s\d{3})*)$/);
+        return match ? Number.parseInt(match[1].replace(/\s+/g, ''), 10) : null;
+    }
+
+    private async tryGetFunnelStageCount(stageLabel: string): Promise<number | null> {
+        try {
+            const funnelCard = this.getFunnelCard();
+            if (!(await funnelCard.isVisible())) return null;
+            const labelLocator = funnelCard.getByText(stageLabel, { exact: true }).first();
+            if (!(await labelLocator.isVisible())) return null;
+            return this.parseFunnelStageCountFromText(await funnelCard.innerText(), stageLabel);
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * Reads the integer count rendered for a specific stage inside the «Шлях зміни» funnel card
+     * (e.g. «Відпрацьовано змін» or «Підтверджено керуючим») using a scoped container locator
+     * tied to `this.funnelHeading`.
+     */
+    async getFunnelStageCount(stageLabel: string): Promise<number> {
+        const funnelCard = this.getFunnelCard();
+        await expect(funnelCard).toBeVisible({ timeout: 15_000 });
+        const labelLocator = funnelCard.getByText(stageLabel, { exact: true }).first();
+        await expect(labelLocator).toBeVisible({ timeout: 15_000 });
+
+        const rawText = await funnelCard.innerText();
+        const parsed = this.parseFunnelStageCountFromText(rawText, stageLabel);
+        if (parsed === null) {
+            throw new Error(`Could not parse numeric funnel count for stage "${stageLabel}"`);
+        }
+        return parsed;
+    }
+
+    /**
+     * Asserts network-to-UI parity for `funnel.with_worked` («Відпрацьовано змін») and
+     * `funnel.with_rated` («Підтверджено керуючим») using non-throwing `expect.poll()` retries,
+     * and guarantees no >100% anomaly is rendered inside the funnel card.
+     */
+    async assertFunnelWorkedParity(overview: DashboardOverview): Promise<{ worked: number; rated: number }> {
+        await this.assertFunnelLegendsPresent();
+        expect(
+            overview.funnel.with_worked,
+            'API invariant violated: funnel.with_worked must be >= funnel.with_rated'
+        ).toBeGreaterThanOrEqual(overview.funnel.with_rated);
+
+        const pollStageCount = async (stageLabel: string, expectedValue: number): Promise<number> => {
+            let observed = -1;
+            await expect
+                .poll(
+                    async () => {
+                        const count = await this.tryGetFunnelStageCount(stageLabel);
+                        if (count !== null) {
+                            observed = count;
+                        }
+                        return count;
+                    },
+                    {
+                        timeout: 15_000,
+                        message: `Expected UI «${stageLabel}» to match API value=${expectedValue}`,
+                    }
+                )
+                .toBe(expectedValue);
+            return observed;
+        };
+
+        const worked = await pollStageCount(FUNNEL_STAGE_WORKED_LABEL, overview.funnel.with_worked);
+        const rated = await pollStageCount(FUNNEL_STAGE_RATED_LABEL, overview.funnel.with_rated);
+
+        const funnelText = await this.getFunnelCard().innerText();
+        const percentages = [...funnelText.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)].map((m) =>
+            Number.parseFloat(m[1].replace(',', '.'))
+        );
+        if (overview.funnel.created > 0) {
+            expect(
+                percentages.length,
+                'Expected rendered percentage labels inside funnel card when created > 0'
+            ).toBeGreaterThan(0);
+        }
+        for (const pct of percentages) {
+            expect(pct, `Funnel card must not render >100% anomaly (found ${pct}%)`).toBeLessThanOrEqual(100);
+        }
+
+        return { worked, rated };
     }
 
     async getPendingTableRows(): Promise<PendingTableRow[]> {
