@@ -18,7 +18,7 @@ Before doing heavy ceremony, classify the task into one of two tracks:
 | Mode | When to Use | Required Depth |
 | :--- | :--- | :--- |
 | **`LITE`** | User prompt starts with **`feat`**, OR 1–2 files, isolated bug fix, single spec update, clear contract | Grounding check + short plan (`Goals`, `Non-Goals`, `Verified Facts`, 3–5 `- [ ]` tasks) + `verify-plan.mjs` + direct execution & `npm run verify` |
-| **`FULL`** | User prompt starts with **`task`** (100% mandatory!), OR new feature, Redmine issue, API + Web/Mobile, cross-system E2E, 3+ files, or ambiguous requirements | All 5 phases below + mandatory `run_workflow` via `scripts/qa-orchestrator.py` (Phase 0 -> Author -> Code Gate -> Independent Adversarial `qa-reviewer`) |
+| **`FULL`** | User prompt starts with **`task`** (100% mandatory!), OR new feature, Redmine issue, API + Web/Mobile, cross-system E2E, 3+ files, or ambiguous requirements | All 6 phases below (including Big Tech Dataset Architecture & 3-Stage Sequence) + mandatory `run_workflow` via `scripts/qa-orchestrator.py` |
 
 ---
 
@@ -47,7 +47,30 @@ Verify every claim against ground truth BEFORE proposing a plan. Record every ve
 
 ---
 
-## Phase 3: Adversarial Interrogation & Scalability Check (Before Locking the Plan)
+## Phase 3: Big Tech Dataset Architecture & Precondition Analysis (Mandatory Before Tasks)
+
+> **Why this is Priority #1:** Shallow plans assume "1 contractor + 1 order" and fail in execution with empty lists, cross-test contamination, missing edge states, or untestable permissions. Before designing implementation tasks, derive the **complete dataset** directly from your Requirements Checklist (`R1..Rn`) by answering these 5 Big Tech questions:
+
+1. **Multi-Actor & Multi-Role Topology (Think Beyond 1 User):**
+   - Which distinct actors/roles are required to prove the feature end-to-end AND prove access boundaries?
+   - Consider: Guest, Fresh/New Contractor, Verified Contractor, Blocked/Inactive Contractor, **Actor A vs Actor B** (for BOLA/IDOR, shift competition, capacity limits, visibility isolation), **Company A HR vs Company B HR** (cross-tenant isolation), CRM Manager/Agent, Supervisor.
+2. **Entity Graph & Precondition States:**
+   - What interconnected entities must exist *before* tests run, and in what exact states?
+   - Map every relationship: Company → Location → Order (`active`, `paused`, `cancelled`, `archived`, `draft`) → Shifts (`today`, `day+2`, `weekend`, `night_shift`, `far_future`, `spots_count=1` vs `5`) → Tags/Attributes (`no_experience`, `city`, `category`, `tariff`) → Contractor Assignments / Permits / Billing Snapshots / Security Checks.
+3. **Inclusion + Exclusion (Decoy) + Boundary/Empty Triplet:**
+   - **Inclusion Set (Recall):** Deterministic records guaranteeing non-empty matches for EVERY single filter, state, and multi-filter combination.
+   - **Exclusion / Decoy Set (Precision):** Records sharing partial attributes (e.g., same unique search token or date, but different status/tag/company) to prove strict precision and zero cross-contamination.
+   - **Boundary / Empty Set:** Explicit 0-result condition (e.g., far-future date, non-matching token), capacity-full condition, pagination boundary (`limit` / `offset`).
+4. **Requirement-to-Dataset Traceability (`R -> D`):**
+   - Assign every dataset unit a unique ID (`D1`, `D2`, `D3`, ...) and map every requirement `R1..Rn` to the exact Dataset ID(s) that verify it. If a requirement has no dataset backing it, your analysis is incomplete.
+5. **Strict 3-Stage Execution Sequence (Mandatory Order):**
+   - **Stage A — Dataset Definition & Data Builders/Factories:** Define typed payload builders, seed catalogs, or API helper methods that construct `D1..Dk` with run-scoped unique tokens (portable across `dev`/`staging`/`prod`).
+   - **Stage B — API-Level Initial Setup & Precondition Seeding (`beforeAll` / `beforeEach`):** Execute fast API preparation *first* — clean slate (`deleteByPhoneIfExists` / cleanup), create/configure actors (users, roles, company flags), seed interconnected entities (`D1..Dk`) in dependency order, and register EVERY created resource in `CleanupRegistry`.
+   - **Stage C — Test Execution, Dual Verification & Teardown:** Execute targeted API/Web/Mobile/E2E tests strictly against the prepared dataset (never clicking through unrelated UI creation/registration wizards), assert UI + persisted backend state, and run guaranteed `CleanupRegistry` teardown in `afterEach`/`finally`.
+
+---
+
+## Phase 4: Adversarial Interrogation & Scalability Check (Before Locking the Plan)
 
 Stress-test both the requirements and the architecture (inspired by *Amazon Working Backwards*, *Google Design Docs*, and *grill-me*):
 
@@ -56,18 +79,18 @@ Stress-test both the requirements and the architecture (inspired by *Amazon Work
    - **Rule of Three (Data-Driven First):** If the task involves **3+ similar entities** (analytics events, roles, permission matrices, statuses, validation/BVA rows), **DO NOT** hardcode them inline inside `*.spec.ts`. Define a typed **Single Source of Truth** (catalog/registry/schema) and drive tests declaratively from it.
    - **10x Change-Cost Test:** Ask *"What changes if we add the 101st event or update a field across 30 cases?"* Target **O(1) change cost** (1 place to edit, tests pick it up automatically).
    - **2+ Options Before Code (`FULL` mode):** Compare at least 2 concrete architectural options with pros/cons and explicit **Negative Constraints** (what NOT to hardcode/duplicate).
-3. **Top 5 Failure Modes (`Review Focus`):** List the 5 most likely ways this feature or test suite could fail or give false positives (e.g., wrong role/BOLA, empty/boundary inputs, leaked test data without `CleanupRegistry`, hardcoded env values breaking `staging`/`prod`, async race conditions).
+3. **Top 5 Failure Modes (`Review Focus`):** List the 5 most likely ways this feature, dataset, or test suite could fail or give false positives (e.g., wrong role/BOLA, insufficient/shared mutable dataset causing empty filters or state leakage, boundary inputs, leaked test data without `CleanupRegistry`, hardcoded env values breaking `staging`/`prod`, async race conditions).
 4. **Targeted User Questions (Only If Needed):**
    - If scope, business rules, or test data have real ambiguity, ask **at most 3–5 concise questions** (prefer multiple-choice with a `(Recommended)` option).
    - Do NOT ask trivial questions you can answer by reading the codebase or OpenAPI spec.
 
 ---
 
-## Phase 4: Write the Plan (`plans/active/YYYY-MM-DD-<slug>.md`)
+## Phase 5: Write the Plan (`plans/active/YYYY-MM-DD-<slug>.md`)
 
 Write the plan in **concise, structured English** (tables, bullets, exact paths, ordered `- [ ]` checkboxes). Keep chat replies brief in the user's language.
 
-### Mandatory Plan Skeleton
+### Mandatory 5-Part Plan Skeleton
 
 ```markdown
 # #<id> — [Brief Feature Description]
@@ -79,23 +102,36 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 
 ## 1. Requirements Checklist
 
-| Status | Requirement (Source) | Coverage / Test ID(s) |
-| :--- | :--- | :--- |
-| - [ ] | **R1 — [Requirement]:** [Concise, verifiable acceptance criteria] | `API-FEATURE-001` |
+| Status | Requirement (Source) | Dataset ID(s) | Coverage / Test ID(s) |
+| :--- | :--- | :--- | :--- |
+| - [ ] | **R1 — [Requirement]:** [Concise, verifiable acceptance criteria] | `D1`, `D2` | `API-FEATURE-001` |
 
-## 2. Implementation Plan
+## 2. Dataset & Setup Architecture
+
+### Dataset Discovery Analysis
+- **Actors & Roles:** [List every actor/role needed — e.g. Guest, Fresh Contractor A, Verified Contractor B, Company A HR, Company B HR, CRM Manager]
+- **Entity Graph & Conditions:** [Interconnected entities & states — e.g. Orders across active/paused/cancelled, Shifts on Day+2/Weekend/Night, Decoy records sharing search token, Far-future empty window]
+- **Isolation & Reuse Strategy:** [Which entities are `@prod_safe` read-only vs `@mutating` freshly seeded with run-scoped unique tokens]
+
+### Required Dataset Matrix
+| Dataset ID | Actors / Entities | Exact States, Attributes & Conditions | Covers Req(s) | Creation Method (API / Fixture) | Teardown / Cleanup |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `D1` | Fresh Contractor A | Clean phone slot (`deleteByPhoneIfExists` + `createViaCrm`), verified status | `R1`, `R2` | `ContractorsApi` (API) | `CleanupRegistry` (`afterEach`) |
+| `D2` | Order A + Shifts (Inclusion) | `status=active`, `no_experience=true`, `weekend=true`, unique token | `R1` | `OrdersApi` (API) | `CleanupRegistry` (`afterEach`) |
+| `D3` | Order B (Decoy / Exclusion) | `status=paused`, same unique token, `no_experience=false` (proves precision) | `R1`, `R2` | `OrdersApi` (API) | `CleanupRegistry` (`afterEach`) |
+
+### Execution Sequence (3-Stage Pipeline)
+1. **Stage A — Dataset & Factories:** Build/reuse typed data factories & API helpers for `D1..D3` (run-scoped unique tokens, env-portable via `getEnv()`).
+2. **Stage B — API-Level Initial Setup:** Clean stale state → create actors (`D1`) → seed dependent entities & decoys (`D2`, `D3`) → register all IDs in `CleanupRegistry`.
+3. **Stage C — Test Execution & Verification:** Run targeted API/Web/Mobile/E2E specs against `D1..D3` → dual UI+API persistence assertions → guaranteed `CleanupRegistry` teardown.
+
+## 3. Implementation Plan
 
 ### Goals
 - [Concrete, verifiable outcome 1]
 
 ### Non-Goals
 - [Explicitly excluded work to prevent agent scope drift]
-
-### Test Data & Clean-State Matrix
-| Layer | Precondition / User State | Seeded Entities & Attributes | Teardown / Cleanup |
-| :--- | :--- | :--- | :--- |
-| API (`#BE`) | Guest + `DS_CONTRACTOR_1` token | Order A (`Day+2`, `Day+5`), Order B (`tag` + `city`) | `CleanupRegistry` (`afterEach`) |
-| Mobile (`#App`) | Guest + fresh API-created user (`deleteByPhoneIfExists` + `createViaCrm`, NO UI registration) | Distinct orders covering every button, filter chip, and combination + exclusion order | UI logout + `CleanupRegistry` (orders + user) |
 
 ### Verified Facts (Evidence Ledger)
 
@@ -112,26 +148,38 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 
 ### Implementation Tasks
 
-> Slice vertically: each task produces a testable deliverable with exact file paths, tags, and a runnable verification command.
+> Order tasks strictly by the 3-Stage Pipeline: **Stage A (Dataset/Helpers/Schemas)** → **Stage B (API Setup/Seeding Fixtures)** → **Stage C (Test Specs + Docs/Sync)**.
 > Mark dependencies explicitly: `[depends: T1]` or `[parallel]`.
 
-#### T1: [Short Task Title] `[parallel]`
+#### T1 (Stage A): [Dataset Builders / API Helpers / Zod Schemas] `[parallel]`
 - **Files:**
   - Modify: `exact/existing/file.ts`
-  - Create: `exact/new/file.spec.ts`
-- **Test IDs & Tags:** `[API-FEATURE-001]` `@ds_api @smoke @prod_safe @positive`
-- [ ] Step 1: ...
-- [ ] Step 2: Verify via: `npm run verify` (or targeted test command)
+  - Create: `exact/new/helper.ts`
+- - [ ] Step 1: Implement typed builder/API helpers for `D1..D3`
+- - [ ] Step 2: Verify via: `npm run typecheck`
+
+#### T2 (Stage B): [API-Level Initial Setup & Precondition Seeding] `[depends: T1]`
+- **Files:**
+  - Create: `exact/new/setup.fixture.ts` (in `shared/helpers/`)
+- - [ ] Step 1: Implement idempotent setup (`D1` actors → `D2..D3` entities → `CleanupRegistry`)
+- - [ ] Step 2: Verify via: `npm run typecheck`
+
+#### T3 (Stage C): [Feature Test Specs & Verification] `[depends: T2]`
+- **Files:**
+  - Create: `exact/new/file.positive.api.spec.ts`
+- **Test IDs & Tags:** `[API-FEATURE-001]` `@ds_api @smoke @mutating @positive`
+- - [ ] Step 1: Implement tests consuming `D1..D3` with recall + precision + persistence assertions
+- - [ ] Step 2: Verify via: `npm run verify` (and targeted test command)
 
 ### Review Focus (Top Failure Modes)
-1. [Failure mode 1 + expected behavior + which task tests it]
+1. [Failure mode 1 + expected behavior + which task/dataset covers it]
 2. [Failure mode 2 + ...]
 
-## 3. Test List
+## 4. Test List
 
-| ID | File | Tags | Scenario & Assertions | Cleanup |
-| :--- | :--- | :--- | :--- | :--- |
-| `API-FEATURE-001` | `feature.positive.api.spec.ts` | `@ds_api` `@prod_safe` `@smoke` `@positive` | ... | Read-only |
+| ID | File | Tags | Dataset | Scenario & Assertions | Cleanup |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `API-FEATURE-001` | `feature.positive.api.spec.ts` | `@ds_api` `@mutating` `@smoke` `@positive` | `D1`, `D2`, `D3` | ... | `CleanupRegistry` |
 
 ## Findings & Discovered Weak Spots
 - *(Updated during execution)*
@@ -139,7 +187,7 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 
 ---
 
-## Phase 5: Mechanical Verification Gate (Mandatory Before Sign-Off)
+## Phase 6: Mechanical Verification Gate (Mandatory Before Sign-Off)
 
 **NEVER declare a plan ready based on self-review alone.** Run the deterministic plan verifier:
 
@@ -148,12 +196,13 @@ node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<yo
 ```
 
 ### What `verify-plan.mjs` Enforces Mechanically
-1. **Required Sections:** `Source of Truth`, `Requirements Checklist`, `Implementation Plan`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`, and `Test List`.
+1. **Required Sections:** `Source of Truth`, `Requirements Checklist`, `Dataset & Setup Architecture`, `Implementation Plan`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`, and `Test List`.
 2. **Non-Empty `Non-Goals`:** Fails if `Non-Goals` has no concrete bullet items.
-3. **Real Existing File Paths:** Every path listed under `Modify:` / `Read:` / `Existing:` is checked on disk (`fs.existsSync`). Missing paths fail the gate.
-4. **No Unresolved Blockers in `READY` Plans:** If `Plan Status: READY`, any `[UNVERIFIED`, `TBD`, or `TODO` marker fails the gate.
-5. **Zero Duplicate Test Case IDs:** Every `[PREFIX-FEATURE-NNN]` ID in the plan is checked against `docs/test-registry.json` (excluding paths marked `Modify:`) to catch collisions early.
-6. **Actionable Checkboxes & Verification Commands:** Verifies the plan has `- [ ]` tasks and at least one explicit verification command (`npm run ...` / `npx ...` / `node ...`).
+3. **Multi-Entity Dataset Matrix & 3-Stage Execution Sequence (`FULL` mode):** Fails (`MISSING_DATASET_MATRIX` / `MISSING_EXECUTION_SEQUENCE`) if the `Dataset & Setup Architecture` section lacks concrete dataset rows (`D1`, entities/conditions) or fails to define the explicit 3-stage sequence (`Stage A` Dataset -> `Stage B` API Setup -> `Stage C` Test Execution).
+4. **Real Existing File Paths:** Every path listed under `Modify:` / `Read:` / `Existing:` is checked on disk (`fs.existsSync`). Missing paths fail the gate.
+5. **No Unresolved Blockers in `READY` Plans:** If `Plan Status: READY`, any `[UNVERIFIED`, `TBD`, or `TODO` marker fails the gate.
+6. **Zero Duplicate Test Case IDs:** Every `[PREFIX-FEATURE-NNN]` ID in the plan is checked against `docs/test-registry.json` (excluding paths marked `Modify:`) to catch collisions early.
+7. **Actionable Checkboxes & Verification Commands:** Verifies the plan has `- [ ]` tasks and at least one explicit verification command (`npm run ...` / `npx ...` / `node ...`).
 
 ### Independent Critic Check (`FULL` Mode Only)
 For `FULL` plans touching 3+ files or cross-system E2E flows:

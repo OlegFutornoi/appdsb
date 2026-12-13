@@ -145,6 +145,55 @@ try {
         `exit=${planRes.status}`
     );
 
+    // 2b. Plan Verifier Dataset Matrix & 3-Stage Sequence Gate
+    const shallowDatasetPlan = path.join(tmpRoot, 'shallow-dataset-plan.md');
+    fs.writeFileSync(
+        shallowDatasetPlan,
+        [
+            '# #99999 — Shallow Dataset Plan',
+            '> **Source of Truth:** Redmine [#99999](https://redmine.eco-n-tech.co.uk/issues/99999)',
+            '> **Plan Mode:** `FULL`',
+            '> **Plan Status:** `READY`',
+            '## 1. Requirements Checklist',
+            '- [ ] R1: Verify filter',
+            '## 2. Dataset & Setup Architecture',
+            '- Just use one contractor.',
+            '## 3. Implementation Plan',
+            '### Goals',
+            '- Test filter',
+            '### Non-Goals',
+            '- Out of scope item',
+            '### Verified Facts (Evidence Ledger)',
+            '| `GET /api/orders` | `api:lookup` | `VERIFIED` |',
+            '### Architectural Trade-offs',
+            '- Option A (Chosen): Data-driven',
+            '- Option B (Rejected): Hardcoded',
+            '### Implementation Tasks',
+            '- [ ] Run `npm run verify`',
+            '### Review Focus',
+            '1. Failure mode 1',
+            '## 4. Test List',
+            '| ID | File | Tags | Dataset | Scenario | Cleanup |',
+            '| :--- | :--- | :--- | :--- | :--- | :--- |',
+            '| `API-TMP-001` | `tmp.positive.api.spec.ts` | `@ds_api` | `D1` | Check | None |',
+        ].join('\n'),
+        'utf8'
+    );
+    const shallowRes = runCmd('node', [
+        '.agents/skills/zero-trust-planning/scripts/verify-plan.mjs',
+        shallowDatasetPlan,
+    ]);
+    const shallowCaught =
+        shallowRes.status !== 0 &&
+        shallowRes.combined.includes('MISSING_DATASET_MATRIX') &&
+        shallowRes.combined.includes('MISSING_EXECUTION_SEQUENCE');
+    recordEval(
+        'EVAL-PLAN-02',
+        'verify-plan catches FULL plan missing Dataset Matrix table and 3-Stage Execution Sequence (Stage A -> B -> C)',
+        shallowCaught,
+        `exit=${shallowRes.status}`
+    );
+
     // 3. Schema Mutation Gate Poisoned Schema Trap (in-repo temp dir so tsx resolves zod from node_modules)
     const mutTmpDir = path.join(repoRoot, 'shared', 'api', '.tmp-eval-mut');
     fs.mkdirSync(mutTmpDir, { recursive: true });

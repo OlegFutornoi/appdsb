@@ -15,8 +15,10 @@
 
 | Правило | Що ловить |
 | :--- | :--- |
-| `MISSING_SECTION` | Відсутність обов’язкових секцій (`Source of Truth`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`). |
+| `MISSING_SECTION` | Відсутність обов’язкових секцій (`Source of Truth`, `Requirements Checklist`, `Dataset & Setup Architecture`, `Implementation Plan`, `Goals`, `Non-Goals`, `Verified Facts`, `Tasks`, `Review Focus`, `Test List`). |
 | `EMPTY_NON_GOALS` | Порожня секція `Non-Goals / Out of Scope` (захист від розповзання скоупу). |
+| `MISSING_DATASET_MATRIX` | У плані режиму `FULL` секція `Dataset & Setup Architecture` не містить таблиці датасету з конкретними сутностями/умовами (`D1`, ролі, стани, створення/очищення). |
+| `MISSING_EXECUTION_SEQUENCE` | У плані режиму `FULL` не визначена обов’язкова 3-етапна послідовність виконання (`Stage A` Dataset -> `Stage B` API-level Setup -> `Stage C` Test Execution). |
 | `NO_VERIFIED_EVIDENCE` | У таблиці `Verified Facts` немає жодного рядка зі статусом `VERIFIED`. |
 | `MISSING_FILE` | Існуючий файл під `Modify:` / `Read:` / `Existing:` відсутній на диску (`fs.existsSync`). |
 | `UNRESOLVED_BLOCKER` | У плані зі статусом `Plan Status: READY` залишилися `[UNVERIFIED]`, `TBD`, `TODO` або `???`. |

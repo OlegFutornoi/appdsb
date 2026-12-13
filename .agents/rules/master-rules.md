@@ -9,14 +9,15 @@
 Whenever the user provides a Redmine / task tracker URL or ticket ID (even as a bare URL without the `task` prefix), **immediately** execute Stage 1 (`qa-planner`):
 
 1. **Fetch Full Context:** Fetch the ticket (description, comments/journals, attachments, linked BE/FE/related issues, and Figma comments if referenced).
-2. **Big Tech, Lightweight-Test & Combinatorial Data Planning:** Before drafting tasks, follow this mandatory step-by-step analysis:
+2. **Big Tech, Multi-Entity Dataset & 3-Stage Pipeline Planning:** Before drafting tasks, follow this mandatory step-by-step analysis:
    - **Big Tech Lookup:** Consult `config/qa-test-standards.json` (and use `perplexity_search` when needed) to ask *"How would Big Tech test this? What tools, approaches, and principles apply?"* Record any newly discovered principles in `config/qa-test-standards.json`.
-   - **Full Requirement & Combination Breakdown:** List all requirements, positive/negative variations, single filters, and multi-filter combinations (e.g., `no_experience`, `no_experience + weekend`, `no_experience + night_shift + weekend`, far-future empty state), and specify exact test case counts per layer.
-   - **Step 1 API Data Preparation Matrix:** Plan the exact synthetic data (users, orders, shift dates, tags, exclusion records) to seed via API BEFORE writing any test so no filter ever returns 0 results by accident.
-   - **Lightweight Test Principle (`LIGHTWEIGHT_API_SETUP_UI_SCOPE`):** Handle ALL setup/teardown (user deletion/creation, order seeding, cleanup) under the hood via fast API calls (`ContractorsApi`, `OrdersApi`, `CleanupRegistry`). UI tests MUST ONLY exercise the feature under test — **NEVER** include UI registration, unnecessary login/logout loops, or unrelated creation flows in feature UI tests.
+   - **Multi-Entity Dataset Discovery (Derived from Requirements):** Think beyond a single contractor/user — analyze all actors/roles (Actor A vs Actor B, Guest/Verified/Blocked contractors, Company A vs Company B HR, CRM Manager) and interconnected entities/states (orders, shifts, dates, tags, statuses, permits, capacities). Map every requirement (`R1..Rn`) to explicit Dataset IDs (`D1..Dk`) covering Inclusion (Recall), Exclusion/Decoy (Precision), and Boundary/Empty states.
+   - **Full Requirement & Combination Breakdown:** List all requirements, positive/negative variations, single filters, and multi-filter combinations, and specify exact test case counts per layer.
+   - **Strict 3-Stage Execution Sequence (`THREE_STAGE_EXECUTION_PIPELINE`):** Always structure the plan and tasks in order: **Stage A (Dataset & Factories)** → **Stage B (API-Level Initial Setup & Precondition Seeding + `CleanupRegistry`)** → **Stage C (Test Execution, Dual Verification & Teardown)**.
+   - **Lightweight Test Principle (`LIGHTWEIGHT_API_SETUP_UI_SCOPE`):** Handle ALL setup/teardown under the hood via fast API calls (`ContractorsApi`, `OrdersApi`, `CleanupRegistry`). UI tests MUST ONLY exercise the feature under test — **NEVER** include UI registration, unnecessary login/logout loops, or unrelated creation flows in feature UI tests.
    - **Codebase Grounding:** Check `npm run api:lookup`, `docs/repo-map.md`, and `docs/test-registry.json`. Never guess endpoints, fields, selectors, or test IDs.
 3. **Create Task Branch:** Immediately create/switch to `task-<id>` (e.g., `task-23555`) when starting a new task.
-4. **Write Structured Plan:** Create `plans/active/YYYY-MM-DD-<id>-<slug>.md` using the **Mandatory 4-Part Plan Structure** below. The plan must be concise yet sufficiently detailed for any model/agent to execute without guesswork.
+4. **Write Structured Plan:** Create `plans/active/YYYY-MM-DD-<id>-<slug>.md` using the **Mandatory 5-Part Plan Structure** below. The plan must be concise yet sufficiently detailed for any model/agent to execute without guesswork.
 5. **Mechanical Gate:** Validate the plan with:
    ```bash
    node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<plan-file>.md
@@ -26,7 +27,7 @@ Whenever the user provides a Redmine / task tracker URL or ticket ID (even as a 
 
 ---
 
-## 2. Mandatory 4-Part Plan Structure (`plans/active/*.md`)
+## 2. Mandatory 5-Part Plan Structure (`plans/active/*.md`)
 
 Write all plans in **concise, structured English** (tables, bullets, exact file paths, ordered `- [ ]` checkboxes) in this exact order:
 
@@ -35,27 +36,32 @@ Write all plans in **concise, structured English** (tables, bullets, exact file 
    - `> **Source of Truth:** Redmine [#<id>](https://redmine.eco-n-tech.co.uk/issues/<id>)` (+ paired BE/FE ticket URLs & Figma links)
    - `> **Branch:** \`task-<id>\`` | `> **Plan Mode:** \`FULL\` | \`LITE\`` | `> **Plan Status:** \`DRAFT\` | \`READY\``
 2. **`## 1. Requirements Checklist`**
-   - Ordered `- [ ]` table/list of every requirement extracted from description, comments/journals, attachments, and Figma.
-   - Track coverage status and assign covering Test ID(s) (`[PREFIX-FEATURE-NNN]`), marking unknowns as `[UNVERIFIED — ...]` or `[ASSUMPTION — ...]`.
+   - Ordered `- [ ]` table/list of every requirement (`R1..Rn`) extracted from description, comments/journals, attachments, and Figma.
+   - Track coverage status, map each requirement to its Dataset ID(s) (`D1..Dk`), and assign covering Test ID(s) (`[PREFIX-FEATURE-NNN]`), marking unknowns as `[UNVERIFIED — ...]` or `[ASSUMPTION — ...]`.
    - Every requirement must be covered by tests and verified as met before task completion.
-3. **`## 2. Implementation Plan`**
+3. **`## 2. Dataset & Setup Architecture`** *(Derived directly from Requirements — BEFORE Implementation Tasks)*
+   - `### Dataset Discovery Analysis` (multi-actor/role topology beyond 1 user, interconnected entity graph & states, inclusion + decoy/exclusion + boundary/empty coverage, isolation strategy).
+   - `### Required Dataset Matrix` (`Dataset ID (D1..Dk)` | `Actors / Entities` | `Exact States, Attributes & Conditions` | `Covers Req(s)` | `Creation Method (API / Fixture)` | `Teardown / Cleanup`).
+   - `### Execution Sequence (3-Stage Pipeline)`: **Stage A** (Dataset & Factories) → **Stage B** (API-Level Initial Setup & Precondition Seeding + `CleanupRegistry`) → **Stage C** (Test Execution, Dual Verification & Teardown).
+4. **`## 3. Implementation Plan`**
    - `### Goals` & `### Non-Goals` (concrete outcomes and explicit exclusions).
    - `### Verified Facts (Evidence Ledger)` (grounded endpoints, files, schemas, registry ID checks with `VERIFIED` status).
    - `### Architectural Trade-offs` (in `FULL` mode: compare 2+ options + 10x change-cost / data-driven single source of truth).
-   - `### Implementation Tasks` (exact `Modify:` / `Create:` file paths + ordered `- [ ]` execution steps with runnable verification commands).
-   - `### Review Focus` (Top 5 failure modes / edge cases + which task covers each).
-4. **`## 3. Test List`**
-   - Per-layer matrix (`API`, `Web`, `Mobile iOS`, `E2E`) listing Test Case ID, spec file, exact 3-axis tags, scenario & assertions, and `CleanupRegistry` teardown.
-5. **`## Findings & Discovered Weak Spots`**
+   - `### Implementation Tasks` (ordered strictly Stage A → Stage B → Stage C; exact `Modify:` / `Create:` file paths + ordered `- [ ]` execution steps with runnable verification commands).
+   - `### Review Focus` (Top 5 failure modes / edge cases + which task/dataset covers each).
+5. **`## 4. Test List`**
+   - Per-layer matrix (`API`, `Web`, `Mobile iOS`, `E2E`) listing Test Case ID, spec file, exact 3-axis tags, Dataset ID(s) (`D1..Dk`), scenario & assertions, and `CleanupRegistry` teardown.
+6. **`## Findings & Discovered Weak Spots`**
    - Updated during execution with discovered bugs, regressions, and observations.
 
 ---
 
 ## 3. Ultra-Brief Chat Discipline (Strict, Everywhere)
 
-- **Core Essence Only:** Every chat message MUST be **1–2 concise sentences** with only the absolute core essence.
+- **Always Reply in Ukrainian:** Even when the user writes prompts/tasks in English, ALWAYS write chat replies in **Ukrainian** (plans in `plans/active/*.md` and code stay in concise English).
+- **Core Essence Only:** Every chat message MUST be **1–2 concise sentences** in Ukrainian with only the absolute core essence.
 - **Zero Chat Duplication:** NEVER output requirements lists, analyses, tables, checklists, or walls of text in chat — all details go strictly into `plans/active/*.md`.
-- **Standard Plan Reply:** Link the plan file (`[file.md](file:///...)`) and ask for approval (plus at most 1–3 brief blocking questions only if genuine ambiguity remains).
+- **Standard Plan Reply:** Link the plan file (`[file.md](file:///...)`) and ask for approval in Ukrainian (plus at most 1–3 brief blocking questions only if genuine ambiguity remains).
 
 ---
 

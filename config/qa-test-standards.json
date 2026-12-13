@@ -270,12 +270,22 @@
             },
             {
                 "id": "COMBINATORIAL_DATA_SEEDING",
-                "name": "Pre-Planned Combinatorial Test Data Matrix",
+                "name": "Pre-Planned Multi-Entity Dataset & Combinatorial Seeding",
                 "priority": "P0",
                 "rules": [
-                    "Every test plan MUST define a Step 1 Data Preparation Matrix BEFORE any test code is written, specifying exact entities for every positive, negative, single-filter, and multi-filter combination.",
-                    "Never test a filter or combination (e.g. 'no_experience', 'no_experience + weekend', 'no_experience + night_shift + weekend') without first seeding deterministic API data that guarantees a non-empty positive match AND an exclusion record that proves precision.",
-                    "Separate empty-state negative tests (e.g. far-future date with 0 seeded orders) from positive filter tests so zero results never occur by accident."
+                    "Every test plan MUST include a dedicated Dataset & Setup Architecture section right after the Requirements Checklist — BEFORE any implementation tasks are drafted.",
+                    "Think beyond a single actor/contractor: explicitly model the full Multi-Actor / Multi-Role Topology (e.g. Actor A vs Actor B for BOLA/capacity/competition, Guest vs Verified vs Blocked contractor, Company A vs Company B HR, CRM Manager) and the interconnected Entity Graph (orders, shifts, statuses, dates, attributes, permits, limits).",
+                    "Every requirement (R1..Rn) MUST trace to concrete Dataset IDs (D1..Dk) covering the Inclusion-Exclusion-Boundary Triplet: (1) Positive match records guaranteeing non-empty recall for every single & combined condition, (2) Decoy/Exclusion records sharing partial attributes to prove precision and zero cross-contamination, and (3) Boundary/Empty-state records (0 items, full capacity, far-future dates).",
+                    "Separate empty-state negative tests from positive filter tests so zero results never occur by accident."
+                ]
+            },
+            {
+                "id": "THREE_STAGE_EXECUTION_PIPELINE",
+                "name": "Strict 3-Stage Execution Sequence (Dataset -> API Setup -> Test Execution)",
+                "priority": "P0",
+                "rules": [
+                    "Plans and test suites MUST follow a strict 3-stage sequence: Stage A (Dataset Definition & Typed Data Builders/Factories) -> Stage B (API-Level Initial Setup: clean slate, create actors/users, seed interconnected entities/states, register in CleanupRegistry) -> Stage C (Test Execution, Dual UI+API Verification, and Guaranteed Teardown).",
+                    "Never jump directly into writing test specs before defining what data must exist and which API-level setup creates it deterministically."
                 ]
             }
         ]

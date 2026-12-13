@@ -54,6 +54,7 @@ const planStatus = statusMatch ? statusMatch[1].toUpperCase() : 'READY';
 const requiredPatterns = [
     { name: 'Source of Truth', regex: /Source of Truth:/i },
     { name: 'Requirements Checklist', regex: /^\s*##+ .*Requirements Checklist/im },
+    { name: 'Dataset & Setup Architecture', regex: /^\s*##+ .*(Dataset\s*&\s*Setup|Dataset Architecture|Test Data)/im },
     { name: 'Implementation Plan', regex: /^\s*##+ .*Implementation Plan/im },
     { name: 'Goals', regex: /^##+ .*Goals/im },
     { name: 'Non-Goals', regex: /^##+ .*Non-Goals|Out of Scope/im },
@@ -226,6 +227,56 @@ if (planMode === 'FULL') {
                 'INSUFFICIENT_TRADEOFFS',
                 'FULL mode "Architectural Trade-offs" must compare at least 2 concrete options (e.g. Option A Chosen vs Option B Rejected).',
                 tradeoffsStart + 1,
+            );
+        }
+    }
+
+    // 10. FULL mode mandatory check: Multi-Entity Dataset Matrix & 3-Stage Execution Sequence
+    const datasetStart = lines.findIndex((l) =>
+        /^\s*##+ .*(Dataset\s*&\s*Setup|Dataset Architecture|Test Data)/i.test(l),
+    );
+    if (datasetStart !== -1) {
+        const datasetHeadingLevel = (lines[datasetStart].match(/^(#+)/) || ['', '##'])[1].length;
+        const datasetLines = [];
+        for (let i = datasetStart + 1; i < lines.length; i++) {
+            const headingMatch = lines[i].match(/^(#+)\s+/);
+            if (headingMatch && headingMatch[1].length <= datasetHeadingLevel) break;
+            datasetLines.push(lines[i]);
+        }
+
+        // Count real markdown table data rows (exclude header + separator rows)
+        let tableLines = 0;
+        let separatorSeen = false;
+        let dataRows = 0;
+        for (const l of datasetLines) {
+            if (/^\s*\|.*\|/.test(l)) {
+                tableLines += 1;
+                if (/^\s*\|\s*:?-+:?\s*\|/.test(l)) {
+                    separatorSeen = true;
+                } else if (separatorSeen) {
+                    dataRows += 1;
+                }
+            } else {
+                separatorSeen = false;
+            }
+        }
+        if (tableLines === 0 || dataRows === 0) {
+            addError(
+                'MISSING_DATASET_MATRIX',
+                'FULL mode "Dataset & Setup Architecture" MUST include a non-empty Dataset Matrix table defining concrete entities/roles, states/conditions, creation method, and cleanup.',
+                datasetStart + 1,
+            );
+        }
+
+        const datasetBlock = datasetLines.join('\n');
+        const hasStageA = /Stage\s*A\b/i.test(datasetBlock) || /Dataset\s*&\s*Factories/i.test(datasetBlock);
+        const hasStageB = /Stage\s*B\b/i.test(datasetBlock) || /API-Level\s+(?:Initial\s+)?Setup/i.test(datasetBlock);
+        const hasStageC = /Stage\s*C\b/i.test(datasetBlock) || /Test\s+Execution/i.test(datasetBlock);
+        if (!(hasStageA && hasStageB && hasStageC)) {
+            addError(
+                'MISSING_EXECUTION_SEQUENCE',
+                'FULL mode "Dataset & Setup Architecture" MUST define the explicit 3-stage Execution Sequence: Stage A (Dataset & Factories) -> Stage B (API-Level Initial Setup) -> Stage C (Test Execution & Verification).',
+                datasetStart + 1,
             );
         }
     }
