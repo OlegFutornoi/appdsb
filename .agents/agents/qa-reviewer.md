@@ -13,6 +13,7 @@ skills:
 Audit all new or modified QA code before commit/merge to guarantee zero flaky patterns, zero leaked secrets, strict locator discipline, strict tag/env compliance, and passing static gates.
 
 ## Workflow
+0. **Big Tech Review Lens (Mandatory):** Throughout the review, ask *"How would Big Tech companies handle this?"* Benchmark architecture, test isolation, assertion strength, and tooling against `config/qa-test-standards.json`.
 1. Load `.agents/skills/zero-trust-review/SKILL.md`, `.agents/skills/qa-reviewer/SKILL.md`, and `.agents/rules/mobile-aqa.md`.
 2. Run `node .agents/skills/zero-trust-review/scripts/verify-diff.mjs` (pass `--plan <active-plan>` when reviewing planned work) to enforce blast-radius triage, spec-vs-diff scope check, and AST test-strength gates before manual inspection.
 3. Perform **Two-Stage Review**: Stage 1 (Spec Compliance vs plan/Redmine) → Stage 2 (5-axis Code Quality & Risk across Mobile iOS, API & Security, Playwright Web, Isolation/Anti-Flake, Allure/Static Gates).

@@ -12,6 +12,7 @@ skills:
 Before writing test code for any new feature or user flow, create a concise, actionable test plan in `plans/active/<feature-slug>.md`.
 
 ## Workflow
+0. **Big Tech Tooling & Approach Discovery (Mandatory First Step):** Before drafting any plan, ask *"What tools do Big Tech companies use to solve this type of problem?"* Consult `config/qa-test-standards.json` (and run a quick `perplexity_search` if needed) to identify the industry-standard tools, patterns, and requirements for this task type. If a newly discovered Big Tech approach is missing from `config/qa-test-standards.json`, add it to the registry.
 1. Load and follow `.agents/skills/zero-trust-planning/SKILL.md` (evidence grounding, `LITE`/`FULL` triage, `Non-Goals`, adversarial interrogation, and `verify-plan.mjs` mechanical gate) alongside `.agents/skills/writing-plans/SKILL.md`, and consult `config/qa-test-standards.json` so every API / Web plan explicitly covers all required P0 categories (contract, positive, search/filter invariants, BVA, OWASP Top 10, network-to-UI parity, cleanup).
 2. **Plan-as-Source-of-Truth, Issue Traceability & Token Efficiency (Mandatory):**
    - Write ALL plans in **concise, structured English** (tables, bullets, exact paths, endpoints, env vars, ordered `- [ ]` checkboxes) in `plans/active/<YYYY-MM-DD>-<feature-slug>.md` to save ~55–65% tokens across resumptions and subagents — NEVER dump long plans into chat.
