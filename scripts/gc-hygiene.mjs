@@ -98,20 +98,40 @@ if (fs.existsSync(activePlansDir)) {
         const done = (text.match(/^\s*-\s*\[[xX]\]\s+/gm) || []).length;
         const open = (text.match(/^\s*-\s*\[\s\]\s+/gm) || []).length;
 
-        if (done > 0 && open === 0) {
-            if (fixMode && ageDays > archiveDays) {
+        const idMatch = entry.match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
+        let isMergedToMain = false;
+        if (idMatch) {
+            try {
+                const mergedLog = execFileSync(
+                    'git',
+                    ['log', '-n', '1', `--grep=#${idMatch[1]}`, '--format=%H', 'main'],
+                    { cwd: repoRoot, encoding: 'utf8' }
+                ).trim();
+                isMergedToMain = Boolean(mergedLog);
+            } catch {
+                isMergedToMain = false;
+            }
+        }
+
+        if (isMergedToMain || (done > 0 && open === 0)) {
+            if (process.argv.includes('--fix-plans') || (fixMode && ageDays > archiveDays)) {
                 const doneDir = path.join(repoRoot, 'plans/done');
                 fs.mkdirSync(doneDir, { recursive: true });
                 const destPath = path.join(doneDir, entry);
                 fs.renameSync(fullPath, destPath);
+                const reason = isMergedToMain
+                    ? `Merged to main (#${idMatch[1]})`
+                    : `Completed (${ageDays.toFixed(1)}d > ${archiveDays}d)`;
+                addFinding('warn', 'archived-plan', rel, `Auto-archived to plans/done/${entry} (${reason}).`);
+            } else {
                 addFinding(
                     'warn',
-                    'archived-plan',
+                    'completed-plan',
                     rel,
-                    `Auto-archived completed plan (${ageDays.toFixed(1)}d > ${archiveDays}d) to plans/done/${entry}.`
+                    isMergedToMain
+                        ? `Merged to main (#${idMatch[1]}) — move to plans/done/.`
+                        : `All ${done} checkboxes are [x] — move to plans/done/.`
                 );
-            } else {
-                addFinding('warn', 'completed-plan', rel, `All ${done} checkboxes are [x] — move to plans/done/.`);
             }
         } else if (ageDays > stalePlanDays) {
             addFinding(
