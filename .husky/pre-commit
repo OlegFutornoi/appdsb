@@ -1,6 +1,6 @@
 npx lint-staged
 node scripts/gc-hygiene.mjs --fix-plans
-git add plans/active plans/done
+git add plans/active
 npm run typecheck
 npm run imports:check
 npm run audit:tests
