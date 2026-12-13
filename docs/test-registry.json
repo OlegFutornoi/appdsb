@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 286,
+        "totalTests": 299,
         "byDomain": {
-            "DS API": 129,
+            "DS API": 137,
             "Infra": 14,
             "DSB API": 57,
             "DS CRM Web": 20,
-            "DS": 22,
+            "DS": 27,
             "DSB": 6,
             "DSB CRM Web": 18,
             "DS E2E": 13,
@@ -15,23 +15,23 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 115,
-            "@smoke": 69,
-            "@regression": 256,
-            "@positive": 172,
-            "@mutating": 184,
-            "@orders": 205,
-            "@negative": 108,
-            "@boundary": 67,
-            "@security": 78,
+            "@ds_api": 123,
+            "@smoke": 75,
+            "@regression": 263,
+            "@positive": 179,
+            "@mutating": 196,
+            "@orders": 218,
+            "@negative": 114,
+            "@boundary": 71,
+            "@security": 81,
             "@auth": 28,
             "@ds_crm_api": 40,
             "@prod": 54,
-            "@prod_safe": 102,
+            "@prod_safe": 103,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 20,
-            "@ds": 35,
+            "@ds": 40,
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
@@ -2026,6 +2026,157 @@
             "line": 194
         },
         {
+            "id": "API-QUEUE-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Smoke shift queue contract & transitions",
+            "title": "GET /v2/orders/order/{id}/shifts/ (auth & anon) and /v1/orders/order/{id}/shifts/ + /v1/orders/order/{id}/ (CRM/HR) return identical queue counters",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.positive.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "API-QUEUE-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Smoke shift queue contract & transitions",
+            "title": "shift counters distinguish free (0/2), partial (1/2), and full (1/1) shifts while keeping confirmed contractors outside applications_count",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.positive.api.spec.ts",
+            "line": 74
+        },
+        {
+            "id": "API-QUEUE-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Smoke shift queue contract & transitions",
+            "title": "applying to a full shift succeeds without over-assignment and increments applications_count so next caller sees queue #2",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.positive.api.spec.ts",
+            "line": 128
+        },
+        {
+            "id": "API-QUEUE-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Regression shift queue withdrawal & refusal decrement",
+            "title": "withdrawing a queued application decrements applications_count back to 0 while keeping assigned_count and is_full intact",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.positive.api.spec.ts",
+            "line": 190
+        },
+        {
+            "id": "API-QUEUE-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Read-only UUID boundary validation",
+            "title": "GET /v2 and /v1 order shifts reject nil and malformed order UUIDs cleanly without 5xx or stack leaks",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.negative.api.spec.ts",
+            "line": 30
+        },
+        {
+            "id": "API-QUEUE-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Mutating duplicate apply, date BVA & OWASP security",
+            "title": "duplicate apply to the same full shift never returns 5xx and never double-increments applications_count",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.negative.api.spec.ts",
+            "line": 68
+        },
+        {
+            "id": "API-QUEUE-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Mutating duplicate apply, date BVA & OWASP security",
+            "title": "malformed date_start/date_end BVA and SQLi/XSS fuzzing on /v2/orders/order/{id}/shifts/ never return 5xx or leak server internals",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.negative.api.spec.ts",
+            "line": 117
+        },
+        {
+            "id": "API-QUEUE-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "shift-queue",
+            "suite": "Mutating duplicate apply, date BVA & OWASP security",
+            "title": "OWASP API2/API5/AP-010 audit: v1 shifts enforces 401/403 RBAC while anonymous v2 shifts leaks zero PII or accepted_contractor_shifts",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/shift-queue/shift-queue.negative.api.spec.ts",
+            "line": 160
+        },
+        {
             "id": "API-REG-001",
             "domain": "DS API",
             "runner": "playwright-api",
@@ -3602,6 +3753,96 @@
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
             "line": 350
+        },
+        {
+            "id": "DS-QUEUE-001",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "shift-queue",
+            "suite": "DS Mobile Shift Queue (Positive) — https://redmine.eco-n-tech.co.uk/issues/23610",
+            "title": "single full shift opens queue sheet with №1 and \"Чекати в черзі\" persists queued application in backend",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
+            "line": 135
+        },
+        {
+            "id": "DS-QUEUE-002",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "shift-queue",
+            "suite": "DS Mobile Shift Queue (Positive) — https://redmine.eco-n-tech.co.uk/issues/23610",
+            "title": "mixed full + free shift selection opens mixed queue sheet and \"Чекати в черзі\" submits both shifts",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
+            "line": 178
+        },
+        {
+            "id": "DS-QUEUE-003",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "shift-queue",
+            "suite": "DS Mobile Shift Queue (Positive) — https://redmine.eco-n-tech.co.uk/issues/23610",
+            "title": "free shift (is_full=false) bypasses queue sheet and submits directly",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
+            "line": 222
+        },
+        {
+            "id": "DS-QUEUE-004",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "shift-queue",
+            "suite": "DS Mobile Shift Queue (Negative / Cancel Flows) — https://redmine.eco-n-tech.co.uk/issues/23610",
+            "title": "tapping \"Обрати інший час\" on single full shift closes queue sheet and submits zero applications",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts",
+            "line": 134
+        },
+        {
+            "id": "DS-QUEUE-005",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "shift-queue",
+            "suite": "DS Mobile Shift Queue (Negative / Cancel Flows) — https://redmine.eco-n-tech.co.uk/issues/23610",
+            "title": "tapping \"Обрати інший час\" on mixed full + free selection submits ZERO shifts (neither full nor free)",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts",
+            "line": 167
         },
         {
             "id": "DS-REG-001",

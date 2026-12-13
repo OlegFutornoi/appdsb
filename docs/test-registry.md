@@ -4,11 +4,11 @@
 
 ## Summary
 
-- **Total tests:** 286
-- **By domain:** DS API: 129 | Infra: 14 | DSB API: 57 | DS CRM Web: 20 | DS: 22 | DSB: 6 | DSB CRM Web: 18 | DS E2E: 13 | DS HR Web: 4 | DSB HR Web: 3
-- **By tag:** `@ds_api`: 115 | `@smoke`: 69 | `@regression`: 256 | `@positive`: 172 | `@mutating`: 184 | `@orders`: 205 | `@negative`: 108 | `@boundary`: 67 | `@security`: 78 | `@auth`: 28 | `@ds_crm_api`: 40 | `@prod`: 54 | `@prod_safe`: 102 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 20 | `@ds`: 35 | `@launch`: 9 | `@dsb_crm_api`: 34 | `@profile`: 24 | `@dsb_api`: 17 | `@dsb`: 6 | `@dsb_crm`: 18 | `@e2e`: 13 | `@ds_hr`: 4 | `@dsb_hr`: 3
+- **Total tests:** 299
+- **By domain:** DS API: 137 | Infra: 14 | DSB API: 57 | DS CRM Web: 20 | DS: 27 | DSB: 6 | DSB CRM Web: 18 | DS E2E: 13 | DS HR Web: 4 | DSB HR Web: 3
+- **By tag:** `@ds_api`: 123 | `@smoke`: 75 | `@regression`: 263 | `@positive`: 179 | `@mutating`: 196 | `@orders`: 218 | `@negative`: 114 | `@boundary`: 71 | `@security`: 81 | `@auth`: 28 | `@ds_crm_api`: 40 | `@prod`: 54 | `@prod_safe`: 103 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 20 | `@ds`: 40 | `@launch`: 9 | `@dsb_crm_api`: 34 | `@profile`: 24 | `@dsb_api`: 17 | `@dsb`: 6 | `@dsb_crm`: 18 | `@e2e`: 13 | `@ds_hr`: 4 | `@dsb_hr`: 3
 
-## DS (22)
+## DS (27)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -31,6 +31,11 @@
 | `DS-INVUI-004` | `crm-invites` | Multi-day CRM invite (5 days, n+1..n+5): Accept opens shift picker, select day & shift -> confirm, badges cleared | `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:256`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L256) |
 | `DS-INVUI-005` | `crm-invites` | Multi-day CRM invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@ds` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:305`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L305) |
 | `DS-INVUI-006` | `crm-invites` | Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed | `@ds` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts:350`](../tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts#L350) |
+| `DS-QUEUE-001` | `shift-queue` | single full shift opens queue sheet with №1 and "Чекати в черзі" persists queued application in backend | `@ds` `@mutating` `@smoke` `@positive` `@orders` | critical | [`tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts:135`](../tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts#L135) |
+| `DS-QUEUE-002` | `shift-queue` | mixed full + free shift selection opens mixed queue sheet and "Чекати в черзі" submits both shifts | `@ds` `@mutating` `@smoke` `@positive` `@orders` | critical | [`tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts:178`](../tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts#L178) |
+| `DS-QUEUE-003` | `shift-queue` | free shift (is_full=false) bypasses queue sheet and submits directly | `@ds` `@mutating` `@smoke` `@positive` `@orders` | normal | [`tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts:222`](../tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts#L222) |
+| `DS-QUEUE-004` | `shift-queue` | tapping "Обрати інший час" on single full shift closes queue sheet and submits zero applications | `@ds` `@mutating` `@regression` `@negative` `@orders` | critical | [`tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts:134`](../tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts#L134) |
+| `DS-QUEUE-005` | `shift-queue` | tapping "Обрати інший час" on mixed full + free selection submits ZERO shifts (neither full nor free) | `@ds` `@mutating` `@regression` `@negative` `@orders` | critical | [`tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts:167`](../tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts#L167) |
 | `DS-REG-001` | `registration` | should register Contractor 2 via mobile UI with generated data, verify in CRM, and clean up | `@ds` `@smoke` `@regression` `@positive` `@mutating` `@registration` | blocker | [`tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts:54`](../tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts#L54) |
 | `DS-REG-002` | `registration` | should show all required field errors on empty submit and prevent registration bypass on relaunch | `@ds` `@regression` `@negative` `@security` `@mutating` `@registration` | critical | [`tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts:52`](../tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts#L52) |
 | `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
