@@ -100,7 +100,38 @@ export const shiftRefuseReasonsResponseSchema = z.union([
     }),
 ]);
 
+export const crmApplyRequestShiftSchema = z.looseObject({
+    id: z.string().min(1),
+    shift: z.string().min(1),
+    apply_request: z.string().uuid().nullable().optional(),
+    status: z.enum(CONTRACTOR_SHIFT_STATUSES),
+    date_start: z.string().nullable().optional(),
+    date_end: z.string().nullable().optional(),
+    is_overlapped: z
+        .union([z.boolean(), z.record(z.string(), z.unknown())])
+        .nullable()
+        .optional(),
+    created_at: z.string().nullable().optional(),
+    withdrawn_at: z.string().nullable().optional(),
+});
+
+export const crmApplyRequestGroupSchema = z.looseObject({
+    order: z.looseObject({ id: z.string().min(1) }),
+    contractor: z.looseObject({ id: z.union([z.string(), z.number()]) }),
+    contractor_shifts: z.array(crmApplyRequestShiftSchema),
+});
+
+export const crmApplyRequestsListSchema = z.array(crmApplyRequestGroupSchema);
+
+export const dismissApplyRequestResponseSchema = z.strictObject({
+    apply_request: z.string().uuid(),
+    hidden: z.literal(true),
+});
+
 export type ContractorShiftDetail = z.infer<typeof contractorShiftDetailSchema>;
 export type ShiftTransitResponse = z.infer<typeof shiftTransitResponseSchema>;
 export type HrShiftStatusResponse = z.infer<typeof hrShiftStatusResponseSchema>;
 export type ShiftRefuseReason = z.infer<typeof shiftRefuseReasonSchema>;
+export type CrmApplyRequestShift = z.infer<typeof crmApplyRequestShiftSchema>;
+export type CrmApplyRequestGroup = z.infer<typeof crmApplyRequestGroupSchema>;
+export type DismissApplyRequestResponse = z.infer<typeof dismissApplyRequestResponseSchema>;
