@@ -115,22 +115,19 @@ if (fs.existsSync(activePlansDir)) {
 
         if (isMergedToMain || (done > 0 && open === 0)) {
             if (process.argv.includes('--fix-plans') || (fixMode && ageDays > archiveDays)) {
-                const doneDir = path.join(repoRoot, 'plans/done');
-                fs.mkdirSync(doneDir, { recursive: true });
-                const destPath = path.join(doneDir, entry);
-                fs.renameSync(fullPath, destPath);
+                fs.unlinkSync(fullPath);
                 const reason = isMergedToMain
                     ? `Merged to main (#${idMatch[1]})`
                     : `Completed (${ageDays.toFixed(1)}d > ${archiveDays}d)`;
-                addFinding('warn', 'archived-plan', rel, `Auto-archived to plans/done/${entry} (${reason}).`);
+                addFinding('warn', 'deleted-plan', rel, `Auto-deleted completed/merged plan (${reason}).`);
             } else {
                 addFinding(
                     'warn',
                     'completed-plan',
                     rel,
                     isMergedToMain
-                        ? `Merged to main (#${idMatch[1]}) — move to plans/done/.`
-                        : `All ${done} checkboxes are [x] — move to plans/done/.`
+                        ? `Merged to main (#${idMatch[1]}) — ready to delete.`
+                        : `All ${done} checkboxes are [x] — ready to delete.`
                 );
             }
         } else if (ageDays > stalePlanDays) {
@@ -144,33 +141,18 @@ if (fs.existsSync(activePlansDir)) {
     }
 }
 
-// 1b. Done plans retention (auto-delete plans/done/*.md older than 5 days)
+// 1b. Legacy plans/done cleanup (delete any remaining *.md)
 const donePlansDir = path.join(repoRoot, 'plans/done');
-const doneRetentionDays = Number(process.env.AQA_DONE_PLAN_RETENTION_DAYS || 5);
 if (fs.existsSync(donePlansDir)) {
     for (const entry of fs.readdirSync(donePlansDir)) {
         if (!entry.endsWith('.md')) continue;
         const fullPath = path.join(donePlansDir, entry);
         const rel = `plans/done/${entry}`;
-        const lastTouchedMs = getPlanLastTouchedMs(rel, fullPath, entry);
-        const ageDays = Math.max(0, (nowMs - lastTouchedMs) / (1000 * 60 * 60 * 24));
-        if (ageDays > doneRetentionDays) {
-            if (fixMode || process.argv.includes('--fix-plans')) {
-                fs.unlinkSync(fullPath);
-                addFinding(
-                    'warn',
-                    'deleted-done-plan',
-                    rel,
-                    `Auto-deleted done plan (${ageDays.toFixed(1)}d > ${doneRetentionDays}d).`
-                );
-            } else {
-                addFinding(
-                    'warn',
-                    'expired-done-plan',
-                    rel,
-                    `Done plan older than ${doneRetentionDays}d (${ageDays.toFixed(1)}d) — run with --fix-plans to clean up.`
-                );
-            }
+        if (fixMode || process.argv.includes('--fix-plans')) {
+            fs.unlinkSync(fullPath);
+            addFinding('warn', 'deleted-done-plan', rel, 'Auto-deleted legacy plans/done/ file.');
+        } else {
+            addFinding('warn', 'expired-done-plan', rel, 'Legacy plans/done/ file — run with --fix-plans to delete.');
         }
     }
 }
