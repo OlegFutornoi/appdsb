@@ -9,12 +9,23 @@ export const orderShiftSchema = z.looseObject({
     shift_currency: z.string().nullable().optional(),
 });
 
+export const orderLunchFieldsSchema = z.looseObject({
+    is_lunch_paid: z.boolean(),
+    lunch_duration: z.number().int().min(0).max(32767).nullable(),
+    lunch_rate: z.union([z.string(), z.number()]).nullable(),
+});
+
+export type OrderLunchFields = z.infer<typeof orderLunchFieldsSchema>;
+
 export const orderEntitySchema = z.looseObject({
     id: z.string().min(1),
     name: z.string().min(1),
     status: z.string().min(1),
     is_open: z.boolean().optional(),
     hourly_rate: z.union([z.string(), z.number()]).nullable().optional(),
+    is_lunch_paid: z.boolean().optional(),
+    lunch_duration: z.number().int().min(0).max(32767).nullable().optional(),
+    lunch_rate: z.union([z.string(), z.number()]).nullable().optional(),
     shifts: z.array(orderShiftSchema).optional(),
 });
 
@@ -87,6 +98,9 @@ export const crmOrderDetailSchema = z.looseObject({
     categories: z.array(z.looseObject({ id: z.string().min(1) })).optional(),
     is_open: z.boolean().optional(),
     date_end: z.string().nullable().optional(),
+    is_lunch_paid: z.boolean().optional(),
+    lunch_duration: z.number().int().min(0).max(32767).nullable().optional(),
+    lunch_rate: z.union([z.string(), z.number()]).nullable().optional(),
     deeplink: z.string(),
 });
 

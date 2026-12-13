@@ -61,12 +61,13 @@ Verify every claim against ground truth BEFORE proposing a plan. Record every ve
    - **Inclusion Set (Recall):** Deterministic records guaranteeing non-empty matches for EVERY single filter, state, and multi-filter combination.
    - **Exclusion / Decoy Set (Precision):** Records sharing partial attributes (e.g., same unique search token or date, but different status/tag/company) to prove strict precision and zero cross-contamination.
    - **Boundary / Empty Set:** Explicit 0-result condition (e.g., far-future date, non-matching token), capacity-full condition, pagination boundary (`limit` / `offset`).
-4. **Requirement-to-Dataset Traceability (`R -> D`):**
-   - Assign every dataset unit a unique ID (`D1`, `D2`, `D3`, ...) and map every requirement `R1..Rn` to the exact Dataset ID(s) that verify it. If a requirement has no dataset backing it, your analysis is incomplete.
+4. **Requirement-to-Dataset Traceability (`R -> D -> T`):**
+   - Assign every dataset unit a unique ID (`D1`, `D2`, `D3`, ...) and map every requirement `R1..Rn` to ALL exact Dataset IDs AND ALL covering Test IDs (including positive boundary tests). If a requirement has no dataset backing it, your analysis is incomplete.
+   - **Per-Test Baseline Isolation:** When multiple tests create active/dedup/matching baselines, each test MUST use a **per-test unique correlation token (`testId`) + pinned schedule** with guaranteed `finally` cleanup so Test A's baseline can never cross-match Test B.
 5. **Strict 3-Stage Execution Sequence (Mandatory Order):**
    - **Stage A — Dataset Definition & Data Builders/Factories:** Define typed payload builders, seed catalogs, or API helper methods that construct `D1..Dk` with run-scoped unique tokens (portable across `dev`/`staging`/`prod`).
    - **Stage B — API-Level Initial Setup & Precondition Seeding (`beforeAll` / `beforeEach`):** Execute fast API preparation *first* — clean slate (`deleteByPhoneIfExists` / cleanup), create/configure actors (users, roles, company flags), seed interconnected entities (`D1..Dk`) in dependency order, and register EVERY created resource in `CleanupRegistry`.
-   - **Stage C — Test Execution, Dual Verification & Teardown:** Execute targeted API/Web/Mobile/E2E tests strictly against the prepared dataset (never clicking through unrelated UI creation/registration wizards), assert UI + persisted backend state, and run guaranteed `CleanupRegistry` teardown in `afterEach`/`finally`.
+   - **Stage C — Test Execution, Dual Verification & Teardown:** Execute targeted API/Web/Mobile/E2E tests strictly against the prepared dataset (never clicking through unrelated UI creation/registration wizards), use `pollUntil()` for any potentially async backend side effect (auto-activation, Celery/signals, webhooks), assert UI + persisted backend state, and run guaranteed `CleanupRegistry` teardown in `afterEach`/`finally`.
 
 ---
 
@@ -74,7 +75,10 @@ Verify every claim against ground truth BEFORE proposing a plan. Record every ve
 
 Stress-test both the requirements and the architecture (inspired by *Amazon Working Backwards*, *Google Design Docs*, and *grill-me*):
 
-1. **Find Contradictions & Gaps:** Compare Redmine description, comments, OpenAPI schema, and existing code. Flag every mismatch.
+1. **Find Contradictions, Symmetry Gaps & Unverified Bounds:** Compare Redmine description, comments, OpenAPI schema, and existing code. Explicitly check:
+   - **POST + PATCH Symmetry:** Are stripping, required-field, idempotent re-send, and `A -> B -> A` round-trip rules covered on BOTH `POST` and `PATCH`?
+   - **Comparison Symmetry:** Do dedup/auto-activation/filter diffs cover **mirror directions** (`false -> true` AND `true -> false`) and **`null` vs non-null**?
+   - **OpenAPI vs Business BVA:** Separate schema-guaranteed invalid inputs from unverified business bounds (`0`, negative, precision when Swagger lacks `minimum`/`max_digits`) and define explicit assertion/finding rules for secondary endpoints (e.g. `clone` — never vague "probes").
 2. **Architecture & Scalability Check (Anti-Hardcoding):**
    - **Rule of Three (Data-Driven First):** If the task involves **3+ similar entities** (analytics events, roles, permission matrices, statuses, validation/BVA rows), **DO NOT** hardcode them inline inside `*.spec.ts`. Define a typed **Single Source of Truth** (catalog/registry/schema) and drive tests declaratively from it.
    - **10x Change-Cost Test:** Ask *"What changes if we add the 101st event or update a field across 30 cases?"* Target **O(1) change cost** (1 place to edit, tests pick it up automatically).

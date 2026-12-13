@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 272,
+        "totalTests": 286,
         "byDomain": {
-            "DS API": 115,
+            "DS API": 129,
             "Infra": 14,
             "DSB API": 57,
             "DS CRM Web": 20,
@@ -15,19 +15,19 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 101,
-            "@smoke": 65,
-            "@regression": 246,
-            "@positive": 165,
-            "@mutating": 171,
-            "@orders": 191,
-            "@negative": 106,
-            "@boundary": 66,
-            "@security": 74,
+            "@ds_api": 115,
+            "@smoke": 69,
+            "@regression": 256,
+            "@positive": 172,
+            "@mutating": 184,
+            "@orders": 205,
+            "@negative": 108,
+            "@boundary": 67,
+            "@security": 78,
             "@auth": 28,
             "@ds_crm_api": 40,
             "@prod": 54,
-            "@prod_safe": 101,
+            "@prod_safe": 102,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 20,
@@ -1506,6 +1506,258 @@
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
             "line": 250
+        },
+        {
+            "id": "API-LUNCH-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Smoke positive paid lunch flows",
+            "title": "POST /v1/orders/external/ defaults is_lunch_paid=false, persists unpaid lunch_duration, and strips lunch_rate when unpaid",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 38
+        },
+        {
+            "id": "API-LUNCH-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Smoke positive paid lunch flows",
+            "title": "POST /v1/orders/external/ persists paid lunch fields identically across POST, HR detail, CRM detail, and filtered CRM list",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 125
+        },
+        {
+            "id": "API-LUNCH-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Regression positive paid lunch flows",
+            "title": "Paid lunch supports null duration, valid duration boundaries (0, 32767), and checks clone behavior",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 494
+        },
+        {
+            "id": "API-LUNCH-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Smoke positive paid lunch flows",
+            "title": "PATCH /v1/orders/external/{id}/ enforces unpaid stripping, false->true, idempotent true, partial updates, and true->false across moderation and active statuses",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 205
+        },
+        {
+            "id": "API-LUNCH-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Smoke positive paid lunch flows",
+            "title": "Auto-activation (unpaid active baseline): identical order auto-activates while orders differing only by is_lunch_paid or lunch_duration stay in moderation",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 356
+        },
+        {
+            "id": "API-LUNCH-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Regression positive paid lunch flows",
+            "title": "Auto-activation (paid active baseline): identical paid order auto-activates while orders differing only by lunch_rate or mirror is_lunch_paid stay in moderation",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 595
+        },
+        {
+            "id": "API-LUNCH-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Regression positive paid lunch flows",
+            "title": "Paid lunch parameters do not alter shift_cost or hourly_rate compared to an identical unpaid order",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
+            "line": 700
+        },
+        {
+            "id": "API-LUNCH-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Validation, BVA & Security Probes ()",
+            "title": "POST /v1/orders/external/ rejects is_lunch_paid=true when lunch_rate is omitted, null, or empty with 400",
+            "tags": [
+                "@mutating",
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 129
+        },
+        {
+            "id": "API-LUNCH-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Validation, BVA & Security Probes ()",
+            "title": "PATCH /v1/orders/external/{id}/ rejects paid lunch without lunch_rate (omitted/null/empty), clearing rate while paid, and true->false->true without rate",
+            "tags": [
+                "@mutating",
+                "@ds_api",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 163
+        },
+        {
+            "id": "API-LUNCH-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Boundary Value Analysis (BVA)",
+            "title": "POST /v1/orders/external/ enforces BVA on lunch_duration, lunch_rate (strict & business bounds), and is_lunch_paid with zero 5xx leaks",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 276
+        },
+        {
+            "id": "API-LUNCH-011",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "Unauthenticated access probes (OWASP API2)",
+            "title": "Anonymous and malformed JWT POST and PATCH /v1/orders/external/ with lunch fields strictly return 401 without server info leak",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 80
+        },
+        {
+            "id": "API-LUNCH-012",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "OWASP API Security Probes (BFLA, Missing-Object, Mass Assignment, Injection)",
+            "title": "OWASP API5 & API1: Contractor JWT gets 403 on POST/PATCH external order with lunch fields; HR PATCH on nil UUID gets 404",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 330
+        },
+        {
+            "id": "API-LUNCH-013",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "OWASP API Security Probes (BFLA, Missing-Object, Mass Assignment, Injection)",
+            "title": "OWASP API3 (Mass Assignment): Injecting status=active or privileged flags with paid lunch is rejected or never bypasses moderation",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 417
+        },
+        {
+            "id": "API-LUNCH-014",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-lunch",
+            "suite": "OWASP API Security Probes (BFLA, Missing-Object, Mass Assignment, Injection)",
+            "title": "OWASP API8 (Injection & XSS): SQLi and XSS payloads in lunch_rate and lunch_duration return 400 with zero server info leaks",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
+            "line": 457
         },
         {
             "id": "API-ONBOARD-001",

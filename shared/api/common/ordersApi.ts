@@ -332,12 +332,34 @@ export class OrdersApi {
         return this.client.post<unknown>(`/v1/orders/order/${orderId}/clone/`, body, { headers });
     }
 
+    async createExternalOrderRaw(
+        payload: Record<string, unknown>,
+        actor: 'hr' | 'agent' | 'none' | { token: string } = 'hr'
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> | undefined;
+        if (actor === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (typeof actor === 'object') {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        }
+        return this.client.post<unknown>('/v1/orders/external/', payload, { headers });
+    }
+
     async patchExternalOrderRaw(
         orderId: string,
         body: Record<string, unknown>,
-        actor: 'hr' | 'agent' = 'hr'
+        actor: 'hr' | 'agent' | 'none' | { token: string } = 'hr'
     ): Promise<HttpResponse<unknown>> {
-        const headers = actor === 'agent' ? await this.crmAuth.getAuthHeader() : await this.hrAuth.getAuthHeader();
+        let headers: Record<string, string> | undefined;
+        if (actor === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (typeof actor === 'object') {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        }
         return this.client.patch<unknown>(`/v1/orders/external/${orderId}/`, body, { headers });
     }
 
