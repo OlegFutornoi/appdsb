@@ -51,40 +51,68 @@ export class LoginModalScreen extends BaseScreen {
         throw new Error(`Unsupported Ukrainian phone format: "${phone}"`);
     }
 
+    async isPhonePromptVisible(timeout = 2500): Promise<boolean> {
+        return this.isDisplayed(
+            this.byPredicate(
+                'label CONTAINS "Введіть ваш номер телефону" OR label CONTAINS "Майже готово" OR label CONTAINS "Увійти або зареєструватися"'
+            ),
+            timeout
+        );
+    }
+
     async enterPhoneAndContinue(phone: string): Promise<void> {
         const localDigits = this.normalizeLocalUaDigits(phone);
+        const textFieldSelector = this.byPredicate('type == "XCUIElementTypeTextField"');
+        const nextButtonSelector = this.byPredicate('type == "XCUIElementTypeButton" AND label == "Далі"');
 
         await allure.step('Focus phone input and enter phone number', async () => {
-            // Phone field is centered horizontally at ~56% screen height; +380 is auto-prefixed on focus
+            let attempt = 0;
+            const yCandidates = [0.41, 0.56];
             await driver.waitUntil(
                 async () => {
                     if (await driver.isKeyboardShown()) {
                         return true;
                     }
-                    await this.tapRelative(0.5, 0.56);
+                    if (await this.isDisplayed(textFieldSelector, 600)) {
+                        await this.tap(textFieldSelector);
+                        if (await driver.isKeyboardShown()) {
+                            return true;
+                        }
+                    }
+                    await this.tapRelative(0.5, yCandidates[attempt % yCandidates.length]);
+                    attempt += 1;
                     return driver.isKeyboardShown();
                 },
-                { timeout: 10000, interval: 600, timeoutMsg: 'Could not focus phone input in login modal' }
+                { timeout: 12000, interval: 600, timeoutMsg: 'Could not focus phone input in login modal' }
             );
 
             await this.typeDigitsOnNumericKeypad(localDigits);
         });
 
         await allure.step('Dismiss keyboard and tap "Далі"', async () => {
-            // Tap modal title area (~42.6% height) to dismiss keyboard and reveal the "Далі" button
+            // Tap modal title area (~22% height works on both full-height and half-sheet modals) to dismiss keyboard
+            let dismissAttempt = 0;
+            const dismissYs = [0.22, 0.426];
             await driver.waitUntil(
                 async () => {
                     if (!(await driver.isKeyboardShown())) {
                         return true;
                     }
-                    await this.tapRelative(0.5, 0.426);
+                    await this.tapRelative(0.5, dismissYs[dismissAttempt % dismissYs.length]);
+                    dismissAttempt += 1;
                     return !(await driver.isKeyboardShown());
                 },
                 { timeout: 8000, interval: 500, timeoutMsg: 'Could not dismiss numeric keyboard on phone screen' }
             );
 
-            // Tap "Далі" (~65.5% height) and wait for OTP screen keyboard to auto-open
-            await this.tapRelative(0.5, 0.655);
+            if (await this.isDisplayed(nextButtonSelector, 2000)) {
+                await this.tap(nextButtonSelector, 'Tap "Далі" on phone modal');
+            } else {
+                await this.tapRelative(0.5, 0.505);
+                if (!(await driver.isKeyboardShown())) {
+                    await this.tapRelative(0.5, 0.655);
+                }
+            }
             await driver.waitUntil(() => driver.isKeyboardShown(), {
                 timeout: 15000,
                 interval: 400,

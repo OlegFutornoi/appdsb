@@ -4,7 +4,9 @@ import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
 export class VacancyDetailsScreen extends BaseScreen {
     private get applyButtonSelector(): string {
-        return this.byPredicate('type == "XCUIElementTypeButton" AND label BEGINSWITH "Відгукнутись"');
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (label BEGINSWITH "Відгукнутись" OR label BEGINSWITH "Відгукнутися")'
+        );
     }
 
     private get selectShiftHeaderSelector(): string {
@@ -13,6 +15,10 @@ export class VacancyDetailsScreen extends BaseScreen {
 
     private get backButtonSelector(): string {
         return this.byAccessibilityId('Назад');
+    }
+
+    private get applySuccessBannerSelector(): string {
+        return this.byPredicate('label CONTAINS "Ваш запит успішно відправлено"');
     }
 
     async dismissCoachMarks(): Promise<void> {
@@ -36,8 +42,28 @@ export class VacancyDetailsScreen extends BaseScreen {
     }
 
     async waitForLoaded(timeout = 15000): Promise<void> {
-        await this.dismissCoachMarks();
-        await this.waitForDisplayed(this.applyButtonSelector, timeout);
+        await allure.step('Wait for Vacancy Details screen and dismiss coach marks', async () => {
+            const coachLabels = ['Далі', 'Зрозуміло', 'Готово', 'Пропустити'];
+            const deadline = Date.now() + timeout;
+            while (Date.now() < deadline) {
+                let dismissedAny = false;
+                for (const lbl of coachLabels) {
+                    const sel = this.byPredicate(`type == "XCUIElementTypeButton" AND label == "${lbl}"`);
+                    if (await this.isDisplayed(sel, 700)) {
+                        await this.tap(sel, `Dismiss coach mark "${lbl}"`);
+                        dismissedAny = true;
+                        break;
+                    }
+                }
+                if (dismissedAny) {
+                    continue;
+                }
+                if (await this.isDisplayed(this.applyButtonSelector, 1200)) {
+                    return;
+                }
+            }
+            await this.waitForDisplayed(this.applyButtonSelector, 3000);
+        });
     }
 
     async hasTextDisplayed(fragment: string): Promise<boolean> {
@@ -87,6 +113,82 @@ export class VacancyDetailsScreen extends BaseScreen {
                 await this.tap(viewMyTasksBtn, 'Tap "Переглянути свої завдання"');
             }
         });
+    }
+
+    async selectDayByNumber(dayNumber: string): Promise<void> {
+        await allure.step(`Select day chip "${dayNumber}" on Vacancy Details`, async () => {
+            const dayPredicate =
+                'type == "XCUIElementTypeButton" AND (' +
+                'label BEGINSWITH "Пн" OR label BEGINSWITH "Вт" OR label BEGINSWITH "Ср" OR ' +
+                'label BEGINSWITH "Чт" OR label BEGINSWITH "Пт" OR label BEGINSWITH "Сб" OR label BEGINSWITH "Нд")';
+            const daySelector = this.byPredicate(dayPredicate);
+            await this.waitForDisplayed(daySelector, 10_000);
+            const dayButtons = await $$(daySelector);
+            let targetBtn: WebdriverIO.Element | null = null;
+            for (const btn of dayButtons) {
+                try {
+                    const label = (await btn.getAttribute('label')) || '';
+                    const parts = label.split(/\s+/);
+                    if (parts.includes(dayNumber) || label.endsWith(dayNumber)) {
+                        targetBtn = btn;
+                        break;
+                    }
+                } catch {
+                    continue;
+                }
+            }
+            if (!targetBtn) {
+                throw new Error(`Day chip "${dayNumber}" not found under shift picker`);
+            }
+            const loc = await targetBtn.getLocation();
+            const size = await targetBtn.getSize();
+            await driver.execute('mobile: tap', {
+                x: Math.round(loc.x + size.width / 2),
+                y: Math.round(loc.y + size.height * 0.72),
+            });
+        });
+    }
+
+    async selectShiftTimeSlot(startTimeFragment: string): Promise<void> {
+        await allure.step(`Select shift time slot containing "${startTimeFragment}"`, async () => {
+            const unpadded = startTimeFragment.replace(/^0/, '');
+            const escA = this.escapePredicate(startTimeFragment);
+            const escB = this.escapePredicate(unpadded);
+            const matchClause =
+                escA === escB
+                    ? `(label CONTAINS "${escA}" OR name CONTAINS "${escA}")`
+                    : `(label CONTAINS "${escA}" OR name CONTAINS "${escA}" OR label CONTAINS "${escB}" OR name CONTAINS "${escB}")`;
+            const selector = this.byPredicate(`type == "XCUIElementTypeButton" AND ${matchClause}`);
+            await this.waitForDisplayed(selector, 10_000);
+            await this.tap(selector, `Tap shift time slot "${startTimeFragment}"`);
+        });
+    }
+
+    async confirmSelectedShiftTimes(): Promise<void> {
+        const confirmTimeBtn = this.byPredicate('type == "XCUIElementTypeButton" AND label == "Обрати час"');
+        if (await this.isDisplayed(confirmTimeBtn, 3000)) {
+            await this.tap(confirmTimeBtn, 'Tap "Обрати час" on shift time sheet');
+        }
+    }
+
+    async tapApply(): Promise<void> {
+        await this.tap(this.applyButtonSelector, 'Tap "Відгукнутись"');
+    }
+
+    async waitForApplySuccessBanner(timeout = 15_000): Promise<void> {
+        await allure.step('Wait for "Ваш запит успішно відправлено" confirmation', async () => {
+            await this.waitForDisplayed(this.applySuccessBannerSelector, timeout);
+            const viewMyTasksBtn = this.byPredicate(
+                'type == "XCUIElementTypeButton" AND label CONTAINS "Переглянути свої завдання"'
+            );
+            if (await this.isDisplayed(viewMyTasksBtn, 3000)) {
+                await this.tap(viewMyTasksBtn, 'Tap "Переглянути свої завдання"');
+            }
+        });
+    }
+
+    async isApplyButtonVisible(timeout = 5000): Promise<boolean> {
+        return this.isDisplayed(this.applyButtonSelector, timeout);
     }
 
     async goBack(): Promise<void> {
