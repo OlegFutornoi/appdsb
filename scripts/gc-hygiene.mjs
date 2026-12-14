@@ -141,22 +141,6 @@ if (fs.existsSync(activePlansDir)) {
     }
 }
 
-// 1b. Legacy plans/done cleanup (delete any remaining *.md)
-const donePlansDir = path.join(repoRoot, 'plans/done');
-if (fs.existsSync(donePlansDir)) {
-    for (const entry of fs.readdirSync(donePlansDir)) {
-        if (!entry.endsWith('.md')) continue;
-        const fullPath = path.join(donePlansDir, entry);
-        const rel = `plans/done/${entry}`;
-        if (fixMode || process.argv.includes('--fix-plans')) {
-            fs.unlinkSync(fullPath);
-            addFinding('warn', 'deleted-done-plan', rel, 'Auto-deleted legacy plans/done/ file.');
-        } else {
-            addFinding('warn', 'expired-done-plan', rel, 'Legacy plans/done/ file — run with --fix-plans to delete.');
-        }
-    }
-}
-
 // 2. OpenAPI cache freshness (reads from aqa-harness.config.json when configured)
 let configuredCaches = ['docs/api/.cache/ds-openapi.json', 'docs/api/.cache/dsb-openapi.json'];
 const harnessCfgPath = path.join(repoRoot, 'aqa-harness.config.json');
