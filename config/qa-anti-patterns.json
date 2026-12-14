@@ -108,6 +108,56 @@
             "astRuleId": null,
             "wrongPattern": "Asserting 200 OK for anonymous or lower-role callers on legacy/v1 endpoints without verifying OWASP API2/API5 auth boundaries and PII/contact/shift-ID leaks.",
             "correctPattern": "During planning and authoring, explicitly verify whether each endpoint should be public or restricted (401 anon / 403 lower role / 404 cross-tenant BOLA) and assert zero HR PII or sensitive ID exposure."
+        },
+        {
+            "id": "AP-011",
+            "name": "Vacuous Signal-Suppression / Resilience Overlap in Dataset",
+            "severity": "major",
+            "scope": ["api", "planning"],
+            "caughtInIssue": "#23615",
+            "astRuleId": null,
+            "wrongPattern": "Testing pushless-contractor resilience only on a status (e.g. security_check) that already suppresses pushes.",
+            "correctPattern": "Add a dedicated positive-trigger case (e.g. assigned shift with empty GET /v1/notifications/uids/) so the delivery path is actually exercised."
+        },
+        {
+            "id": "AP-012",
+            "name": "Un-Gated Async Absence Assertion via pollUntil",
+            "severity": "major",
+            "scope": ["api", "e2e", "planning"],
+            "caughtInIssue": "#23615",
+            "astRuleId": null,
+            "wrongPattern": "Asserting 0 notifications/events immediately or via pollUntil without waiting for a positive sentinel, or sharing actors without order_id filtering.",
+            "correctPattern": "Await a positive sentinel on a control actor first, use a stabilization window for dedup (=== 1), and filter shared-actor notifications by order_id."
+        },
+        {
+            "id": "AP-013",
+            "name": "State-Changing Endpoint with Real IDs Tagged @prod_safe",
+            "severity": "blocker",
+            "scope": ["api", "planning"],
+            "caughtInIssue": "#23615",
+            "astRuleId": null,
+            "wrongPattern": "Tagging BFLA/auth tests on real order/shift IDs (change-status, DELETE, PATCH) as @prod_safe.",
+            "correctPattern": "Keep @prod_safe strictly for nil/malformed UUIDs; run real-ID lower-role/BFLA checks as @mutating with state-unchanged assertions and CleanupRegistry."
+        },
+        {
+            "id": "AP-014",
+            "name": "Ambiguous HTTP Status Arrays or Weakened Assertions for Dev Bugs",
+            "severity": "blocker",
+            "scope": ["api", "web", "e2e", "planning"],
+            "caughtInIssue": "#23615",
+            "astRuleId": "NO_AMBIGUOUS_STATUS_ARRAY",
+            "wrongPattern": "Leaving [200, 204], [400, 409], [400, 404], or [400, 403] in final specs, or adjusting assertions to match buggy dev behavior.",
+            "correctPattern": "Pin exact expected HTTP status codes in Phase 1 verification and mark any Redmine-vs-dev discrepancy with test.fixme()/test.fail()."
+        },
+        {
+            "id": "AP-015",
+            "name": "No-Op pollUntil(() => true) & Tautological Catch-Hardcoded Status",
+            "severity": "blocker",
+            "scope": ["api", "e2e", "mobile"],
+            "caughtInIssue": "#23615",
+            "astRuleId": "NO_TRIVIAL_TRUE_POLL_UNTIL",
+            "wrongPattern": "Calling pollUntil(async () => true, ...) as a settle window (returns immediately on tick 0), or wrapping an API call in .catch(() => ({ status: 400 })) before asserting status < 500.",
+            "correctPattern": "Use a real condition in pollUntil (returning false until a duplicate/sentinel appears or timeout expires), and use raw HTTP methods to assert real status codes without swallowing 5xx."
         }
     ]
 }

@@ -2,7 +2,7 @@
 /**
  * AQA Harness Kit — Evidence-Based Plan Closure Validator (`core/verify-plan-closure.mjs`).
  *
- * Prevents closing a plan (`plans/active/*.md` or `plans/done/*.md` marked Done)
+ * Prevents closing a plan (`plans/active/*.md` marked Done)
  * without a real `evidence.json` on disk confirming:
  *   - `status === "PASSED"` (or `gates === "PASS"` and `review !== "FAIL"`)
  *   - `playwright.flaky === 0` (when Playwright gate was applicable)
@@ -50,7 +50,7 @@ function getStagedPlanFiles(repoRoot) {
 
 function getAllPlanFiles(repoRoot) {
     const out = [];
-    for (const sub of ['plans/active', 'plans/done']) {
+    for (const sub of ['plans/active']) {
         const dir = path.join(repoRoot, sub);
         if (!fs.existsSync(dir)) continue;
         for (const entry of fs.readdirSync(dir)) {

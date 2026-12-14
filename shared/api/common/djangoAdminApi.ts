@@ -17,6 +17,15 @@ export interface ListProductEventsOptions {
     allowRelogin?: boolean;
 }
 
+export interface DjangoContractorShiftTransitionRow {
+    id: string;
+    trigger: string;
+    fromState: string;
+    toState: string;
+    description: string;
+    createdAt: string;
+}
+
 /**
  * Lightweight HTTP client for Django Admin (CSRF cookie + form POST, zero browser overhead).
  * On `TEST_ENV=prod`, strictly requires explicit `ALLOW_PROD_HARD_DELETE=true` (or `allowProdHardDelete: true`)
@@ -268,6 +277,71 @@ export class DjangoAdminApi {
             lastVersion: extractField('last_version'),
             dateContractStatusSigned: extractField('date_contract_status_signed'),
         };
+    }
+
+    /**
+     * Reads `ContractorShiftTransition` rows from Django Admin for a given `contractor_shift` UUID.
+     * Used in non-prod tests to verify audit trail integrity (#23615).
+     */
+    async listContractorShiftTransitions(
+        contractorShiftId: string,
+        allowRelogin = true
+    ): Promise<DjangoContractorShiftTransitionRow[]> {
+        await this.login();
+        const url = `${this.baseUrl}/contractor/contractorshifttransition/?contractor_shift__id__exact=${encodeURIComponent(contractorShiftId)}`;
+        const res = await this.fetchWithNetworkRetry(url, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(res);
+
+        if (res.status === 302) {
+            const location = res.headers.get('location') ?? '';
+            if (location.includes('/login/')) {
+                if (!allowRelogin) {
+                    throw new Error(
+                        `Django Admin session expired during GET /contractor/contractorshifttransition/?contractor_shift__id__exact=${contractorShiftId}`
+                    );
+                }
+                this.loggedIn = false;
+                return this.listContractorShiftTransitions(contractorShiftId, false);
+            }
+            throw new Error(`Django Admin unexpected redirect (302 -> ${location})`);
+        }
+        if (!res.ok) {
+            throw new Error(`Django Admin GET /contractor/contractorshifttransition/ failed (HTTP ${res.status})`);
+        }
+
+        const html = await res.text();
+        const tbodyMatch = html.match(/<table id="result_list"[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/i);
+        if (!tbodyMatch) {
+            return [];
+        }
+        const rows: DjangoContractorShiftTransitionRow[] = [];
+        for (const trMatch of tbodyMatch[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+            const trHtml = trMatch[1];
+            const idMatch = trHtml.match(/name="_selected_action"\s+value="([^"]+)"/i);
+            const cellValues = [
+                ...trHtml.matchAll(/<(?:td|th)\b[^>]*class="[^"]*field-([^"\s]+)[^"]*"[^>]*>([\s\S]*?)<\/(?:td|th)>/gi),
+            ].reduce<Record<string, string>>((acc, m) => {
+                acc[m[1]] = DjangoAdminApi.decodeHtmlEntities(
+                    m[2]
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                );
+                return acc;
+            }, {});
+            rows.push({
+                id: idMatch?.[1] ?? '',
+                trigger: cellValues.trigger ?? '',
+                fromState: cellValues.from_state ?? '',
+                toState: cellValues.to_state ?? '',
+                description: cellValues.description ?? '',
+                createdAt: cellValues.created_at ?? '',
+            });
+        }
+        return rows;
     }
 
     /**

@@ -277,16 +277,44 @@ export class ShiftsApi {
         }
     }
 
+    async getFirstPauseReasonId(contractorToken: string): Promise<string> {
+        const res = await this.client.get<unknown>('/v1/orders/pause-reason/', {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v1/orders/pause-reason/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const raw = res.data as { results?: Array<{ id?: string }> } | Array<{ id?: string }>;
+        const list = Array.isArray(raw) ? raw : (raw?.results ?? []);
+        const firstId = list.find((item) => typeof item?.id === 'string' && item.id.length > 0)?.id;
+        if (!firstId) {
+            throw new Error('No pause reason found in GET /v1/orders/pause-reason/');
+        }
+        return firstId;
+    }
+
+    async transitShiftAsContractorRaw(
+        contractorToken: string,
+        contractorShiftId: string,
+        trigger: 'start' | 'pause' | 'resume' | 'stop' | 'report' | 'reject',
+        options?: { reasonId?: string }
+    ): Promise<HttpResponse<unknown>> {
+        const body: Record<string, unknown> = { trigger };
+        if (trigger === 'pause') {
+            body.reason_id = options?.reasonId ?? (await this.getFirstPauseReasonId(contractorToken));
+        }
+        return this.client.post<unknown>(`/v1/orders/contractor/shifts/${contractorShiftId}/transit/`, body, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+    }
+
     async transitShiftAsContractor(
         contractorToken: string,
         contractorShiftId: string,
-        trigger: 'start' | 'pause' | 'resume' | 'stop' | 'report' | 'reject'
+        trigger: 'start' | 'pause' | 'resume' | 'stop' | 'report' | 'reject',
+        options?: { reasonId?: string }
     ): Promise<ShiftTransitResponse> {
-        const res = await this.client.post<unknown>(
-            `/v1/orders/contractor/shifts/${contractorShiftId}/transit/`,
-            { trigger },
-            { headers: { Authorization: `Bearer ${contractorToken}` } }
-        );
+        const res = await this.transitShiftAsContractorRaw(contractorToken, contractorShiftId, trigger, options);
         if (!res.ok) {
             throw new Error(
                 `POST /v1/orders/contractor/shifts/${contractorShiftId}/transit/ (${trigger}) failed (${res.status}): ${safeErrorBody(res.data)}`

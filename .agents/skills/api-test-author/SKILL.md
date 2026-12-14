@@ -49,4 +49,6 @@ ALWAYS consult `config/qa-test-standards.json` (`api.categories`) AND `config/qa
    - **AuthN + RBAC Accuracy**: Always verify `401` for missing/malformed JWT and accurately assert role-scoped visibility (no leaked draft/deleted/cross-tenant records) matching the test title & `README.md`.
 
 ## 3. Verification
+- Pin exact HTTP status codes verified in Phase 1 (never `[400, 409]` / `[200, 204]`, `AP-014`), never wrap calls in `.catch(() => ({ status: 400 }))` before asserting `< 500`, and never use no-op `pollUntil(async () => true, ...)` (`AP-015`).
+
 Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check && npm run test:api` before finishing.

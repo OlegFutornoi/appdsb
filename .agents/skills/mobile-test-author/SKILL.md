@@ -44,3 +44,4 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
 1. Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check`.
 2. Execute the spec on the connected iPhone: `npx wdio run ./config/wdio.ds.conf.ts --spec ./tests/mobile/ds/specs/<feature>/<file>.spec.ts`.
 3. On failure, activate `systematic-debugging` and inspect Allure attachments (screenshot, XML, video) + `logs/wdio-appium.log`.
+4. Never use no-op `pollUntil(async () => true, ...)` as a settle window (`AP-015`) or ambiguous HTTP status arrays (`AP-014`).

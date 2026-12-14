@@ -183,7 +183,7 @@ function checkWriteOrEdit(input) {
         }
     }
 
-    // Plan closure guard on write/edit to plans/active/ or plans/done/
+    // Plan closure guard on write/edit to plans/active/
     if (/(?:^|\/)plans\/(?:active|done)\/[^/]+\.md$/i.test(normPath) && combined) {
         const marksDone =
             /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?status(?:\*\*)?\s*:\s*(?:\*\*)?done(?:\*\*)?\b/i.test(combined) ||

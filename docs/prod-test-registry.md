@@ -4,8 +4,8 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 54 / 317
-- **Read-only (`@prod_safe`):** 31
+- **Total `@prod` tests:** 56 / 342
+- **Read-only (`@prod_safe`):** 33
 - **Mutating with company-scoped hard-delete (`@mutating`):** 23
 
 ### Run Commands
@@ -17,7 +17,7 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 31
+## Read-Only (`@prod_safe`) — 33
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -34,6 +34,8 @@
 | `API-DEEPLINK-008` | DS API | `order-deeplink` | Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts:29`](../tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts#L29) |
 | `API-FEED-002` | DS API | `feed-ranking` | Jooble / ДоСправи orders in PROD open feed display real company name and valid HTTPS logo or fallback | `@ds_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts:101`](../tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts#L101) |
 | `API-FEED-003` | DS API | `feed-ranking` | Open feed query BVA returns clean 200/400 without 500 or server info leaks | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts:32`](../tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts#L32) |
+| `API-ORDERCANCEL-014` | DS API | `order-cancel-guard` | OWASP API2 Auth: unauthenticated and invalid JWT on nil UUID return 401 | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@security` `@boundary` `@orders` | [`tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts:432`](../tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts#L432) |
+| `API-ORDERCANCEL-015` | DS API | `order-cancel-guard` | Identifier BVA on nil/malformed UUID returns exact pinned 404 without 5xx | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@security` `@boundary` `@orders` | [`tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts:458`](../tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts#L458) |
 | `API-ORDERSEARCH-002` | DS API | `order-search` | Non-matching search returns empty list and Sales role can search when configured | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:159`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L159) |
 | `API-ORDERSEARCH-003` | DS API | `order-search` | Safe search BVA returns clean 200/400, unauthenticated/invalid JWT gets 401, and Contractor JWT is role-scoped | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@security` `@orders` | [`tests/api/ds/order-search/order-search.negative.api.spec.ts:147`](../tests/api/ds/order-search/order-search.negative.api.spec.ts#L147) |
 | `API-ORDERSEARCH-004` | DS API | `order-search` | Case-insensitive, substring, whitespace-trimmed, multi-word search and pagination/status filter | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:172`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L172) |
