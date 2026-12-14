@@ -1,45 +1,45 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 317,
+        "totalTests": 342,
         "byDomain": {
-            "DS API": 145,
+            "DS API": 163,
             "Infra": 14,
             "DSB API": 57,
-            "DS CRM Web": 20,
+            "DS CRM Web": 22,
             "DS": 37,
             "DSB": 6,
             "DSB CRM Web": 18,
-            "DS E2E": 13,
-            "DS HR Web": 4,
+            "DS E2E": 17,
+            "DS HR Web": 5,
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 131,
-            "@smoke": 81,
-            "@regression": 275,
-            "@positive": 189,
-            "@mutating": 213,
-            "@orders": 236,
-            "@negative": 122,
-            "@boundary": 75,
-            "@security": 85,
+            "@ds_api": 147,
+            "@smoke": 97,
+            "@regression": 300,
+            "@positive": 203,
+            "@mutating": 236,
+            "@orders": 261,
+            "@negative": 131,
+            "@boundary": 77,
+            "@security": 87,
             "@auth": 28,
-            "@ds_crm_api": 40,
-            "@prod": 54,
-            "@prod_safe": 104,
+            "@ds_crm_api": 42,
+            "@prod": 56,
+            "@prod_safe": 106,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 20,
-            "@ds": 50,
+            "@ds_crm": 22,
+            "@ds": 54,
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
             "@dsb_api": 17,
             "@dsb": 6,
             "@dsb_crm": 18,
-            "@e2e": 13,
-            "@ds_hr": 4,
+            "@e2e": 17,
+            "@ds_hr": 5,
             "@dsb_hr": 3
         }
     },
@@ -1872,6 +1872,350 @@
             "line": 333
         },
         {
+            "id": "API-ORDERCANCEL-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "CRM cancel (cancelled) transitions only unstarted shifts to refused_auto and preserves worked/started/miss_work shifts with audit integrity",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 45
+        },
+        {
+            "id": "API-ORDERCANCEL-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "CRM deactivate (deactivated) parity with cancelled + past-start assigned shift still becomes refused_auto",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 107
+        },
+        {
+            "id": "API-ORDERCANCEL-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Edge order compositions: empty order, worked-only, applied-only, already-cancelled shifts, and paused order",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 162
+        },
+        {
+            "id": "API-ORDERCANCEL-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Pushless contractor with assigned shift cancels cleanly without error and zero WS leak on preserved shifts",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 297
+        },
+        {
+            "id": "API-ORDERCANCEL-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Same contractor with agreed + assigned shifts and 2 assigned shifts on same order updates selectively",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 357
+        },
+        {
+            "id": "API-ORDERCANCEL-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Live working shift on cancelled order completes pause -> resume -> stop -> report -> agreed with parity against active control shift",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 410
+        },
+        {
+            "id": "API-ORDERCANCEL-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Live paused shift on cancelled order resumes -> stops -> reports -> compliance cleanly",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 485
+        },
+        {
+            "id": "API-ORDERCANCEL-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Unprotected shift deletion succeeds (empty, applied, assigned, refused) and PUT time update on worked shift succeeds",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 523
+        },
+        {
+            "id": "API-ORDERCANCEL-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "Cancel confirm contract (missing or string \"true\" -> 400) and double-cancel idempotency",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 45
+        },
+        {
+            "id": "API-ORDERCANCEL-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "HR cannot cancel or deactivate an order with unfinished shifts (403)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 106
+        },
+        {
+            "id": "API-ORDERCANCEL-011",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "Direct DELETE shift is blocked (409) for all 7 protected statuses and on cancelled orders",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 146
+        },
+        {
+            "id": "API-ORDERCANCEL-012",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "Mixed shift (agreed + assigned) blocks DELETE (409) and leaves assigned contractor untouched",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 206
+        },
+        {
+            "id": "API-ORDERCANCEL-013",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "Atomic PATCH rollback: omitting protected shift rejects 400 and preserves short_description and co-removed free shift",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 252
+        },
+        {
+            "id": "API-ORDERCANCEL-014",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — ${ISSUE_URL}",
+            "title": "OWASP API2 Auth: unauthenticated and invalid JWT on nil UUID return 401",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@security",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 432
+        },
+        {
+            "id": "API-ORDERCANCEL-015",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — ${ISSUE_URL}",
+            "title": "Identifier BVA on nil/malformed UUID returns exact pinned 404 without 5xx",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@security",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 458
+        },
+        {
+            "id": "API-ORDERCANCEL-016",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "OWASP API8 injection & fuzzing on change-status and PATCH rollback returns clean 400 without 5xx",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 316
+        },
+        {
+            "id": "API-ORDERCANCEL-017",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "title": "OWASP API5 BFLA: Contractor JWT on real order change-status and DELETE shift returns 403 and leaves order unchanged",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
+            "line": 365
+        },
+        {
+            "id": "API-ORDERCANCEL-018",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-cancel-guard",
+            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "title": "Concurrent start vs order cancel produces consistent state without 5xx (working preserved or refused_auto rejects start)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
+            "line": 603
+        },
+        {
             "id": "API-ORDERSEARCH-002",
             "domain": "DS API",
             "runner": "playwright-api",
@@ -3364,6 +3708,42 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 127
+        },
+        {
+            "id": "CRM-ORDERCANCEL-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-cancel-guard",
+            "suite": "CRM Order Cancel & Worked-Shift Deletion Guard (Negative) — ${ISSUE_URL}",
+            "title": "Deleting protected agreed shift in CRM Web UI edit mode shows error (400) and preserves shift (V1)",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-cancel-guard/order-cancel-guard.negative.web.spec.ts",
+            "line": 32
+        },
+        {
+            "id": "CRM-ORDERCANCEL-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-cancel-guard",
+            "suite": "CRM Order Cancel & Live Shift Visibility (Positive) — ${ISSUE_URL}",
+            "title": "Cancelled order with live working shift remains visible and inspectable in CRM Web UI with zero runtime errors (B7)",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-cancel-guard/order-cancel-guard.positive.web.spec.ts",
+            "line": 31
         },
         {
             "id": "CRM-ORDERSEARCH-002",
@@ -5770,6 +6150,82 @@
             "line": 96
         },
         {
+            "id": "E2E-ORDERCANCEL-001",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "order-cancel-guard",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "title": "delivers exactly 1 deduplicated cancel push when cancelling order with 1 agreed + 2 assigned shifts",
+            "tags": [
+                "@ds",
+                "@e2e",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
+            "line": 39
+        },
+        {
+            "id": "E2E-ORDERCANCEL-002",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "order-cancel-guard",
+            "suite": "E2E Order Cancel Push Suppression (Negative) — ${ISSUE_URL}",
+            "title": "sends 0 pushes when cancelling agreed-only/applied-only orders or rejecting mixed-shift DELETE",
+            "tags": [
+                "@ds",
+                "@e2e",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.negative.e2e.spec.ts",
+            "line": 38
+        },
+        {
+            "id": "E2E-ORDERCANCEL-003",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "order-cancel-guard",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "title": "delivers push on DELETE assigned shift (V7) and sends 0 pushes on cancelling miss_work order",
+            "tags": [
+                "@ds",
+                "@e2e",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
+            "line": 128
+        },
+        {
+            "id": "E2E-ORDERCANCEL-004",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "order-cancel-guard",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "title": "keeps live working shift visible and controllable in DS iOS app after order is cancelled (B7)",
+            "tags": [
+                "@ds",
+                "@e2e",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
+            "line": 214
+        },
+        {
             "id": "E2E-PUSH-001",
             "domain": "DS E2E",
             "runner": "wdio-e2e",
@@ -5976,6 +6432,24 @@
             "severity": "normal",
             "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.negative.web.spec.ts",
             "line": 21
+        },
+        {
+            "id": "HR-ORDERCANCEL-001",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-cancel-guard",
+            "suite": "HR Web Cancelled Order & Live Shift Visibility — ${ISSUE_URL}",
+            "title": "Cancelled order with live working shift remains accessible in HR Web UI with zero runtime errors (B7)",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-cancel-guard/order-cancel-guard.positive.web.spec.ts",
+            "line": 31
         },
         {
             "id": "HR-SECCHECK-001",

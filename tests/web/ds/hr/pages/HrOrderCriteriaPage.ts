@@ -188,6 +188,37 @@ export class HrOrderCriteriaPage {
         await expect(this.createOrderMenuItem).toBeVisible({ timeout: 15_000 });
     }
 
+    async openCancelledOrderAndVerifyWorkingShift(params: { formNumber: string; street: string }): Promise<void> {
+        const ordersMenu = this.page.locator('li[title="Мої замовлення"]').first();
+        await expect(ordersMenu).toBeVisible({ timeout: 10_000 });
+        await ordersMenu.click();
+
+        const archivedTab = this.page
+            .getByRole('tab', { name: /Архівні/i })
+            .or(this.page.getByText(/Архівні/i))
+            .first();
+        await expect(archivedTab).toBeVisible({ timeout: 10_000 });
+        await archivedTab.click();
+
+        // Locate the exact cancelled order row by its unique street + form_number and verify it has 1 live shift
+        const orderRow = this.page.getByRole('row').filter({ hasText: params.street }).first();
+        await expect(orderRow).toBeVisible({ timeout: 15_000 });
+        await expect(orderRow).toContainText(params.formNumber.split(':')[0]);
+        await expect(orderRow).toContainText('0 / 1 / 0');
+
+        const expandBtn = orderRow.getByRole('button', { name: 'Розгорнути' });
+        await expect(expandBtn).toBeVisible({ timeout: 10_000 });
+        await expect(expandBtn).toBeEnabled({ timeout: 10_000 });
+        await expandBtn.click({ timeout: 10_000 });
+
+        // Verify the expanded nested shifts table renders the live working contractor shift row
+        const nestedTable = this.page.locator('table table').first();
+        await expect(nestedTable).toBeVisible({ timeout: 15_000 });
+        await expect(nestedTable.getByRole('columnheader', { name: 'Працівник' })).toBeVisible({ timeout: 5_000 });
+        await expect(nestedTable.locator('tbody tr').first()).toBeVisible({ timeout: 10_000 });
+        await expect(nestedTable.locator('tbody tr').first()).toContainText('₴/год');
+    }
+
     async openCreateOrderAndCaptureDictionaries(): Promise<CapturedHrCriteriaDictionaries> {
         const advPromise = this.page.waitForResponse(
             (res) =>

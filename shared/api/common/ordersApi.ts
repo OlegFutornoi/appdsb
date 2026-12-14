@@ -243,16 +243,46 @@ export class OrdersApi {
         status: string,
         confirm?: boolean
     ): Promise<HttpResponse<unknown>> {
-        const headers = await this.crmAuth.getAuthHeader();
         const body: Record<string, unknown> = { status };
         if (confirm !== undefined) {
             body.confirm = confirm;
+        }
+        return this.changeOrderStatusRaw(orderId, body, 'crm');
+    }
+
+    async changeOrderStatusRaw(
+        orderId: string,
+        body: Record<string, unknown>,
+        actor: 'crm' | 'hr' | 'none' | { token: string } = 'crm'
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> | undefined;
+        if (actor === 'crm') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (typeof actor === 'object') {
+            headers = { Authorization: `Bearer ${actor.token}` };
         }
         return this.client.post<unknown>(`/v1/orders/external/${orderId}/change-status/`, body, { headers });
     }
 
     async deleteShiftAsCrm(orderId: string, shiftId: string): Promise<HttpResponse<unknown>> {
-        const headers = await this.crmAuth.getAuthHeader();
+        return this.deleteShiftRaw(orderId, shiftId, 'crm');
+    }
+
+    async deleteShiftRaw(
+        orderId: string,
+        shiftId: string,
+        actor: 'crm' | 'hr' | 'none' | { token: string } = 'crm'
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> | undefined;
+        if (actor === 'crm') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else if (actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (typeof actor === 'object') {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        }
         return this.client.delete<unknown>(`/v1/orders/external/${orderId}/shifts/${shiftId}/`, { headers });
     }
 

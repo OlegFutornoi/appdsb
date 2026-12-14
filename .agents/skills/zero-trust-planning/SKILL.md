@@ -84,6 +84,13 @@ Stress-test both the requirements and the architecture (inspired by *Amazon Work
    - **10x Change-Cost Test:** Ask *"What changes if we add the 101st event or update a field across 30 cases?"* Target **O(1) change cost** (1 place to edit, tests pick it up automatically).
    - **2+ Options Before Code (`FULL` mode):** Compare at least 2 concrete architectural options with pros/cons and explicit **Negative Constraints** (what NOT to hardcode/duplicate).
 3. **Top 5 Failure Modes (`Review Focus`):** List the 5 most likely ways this feature, dataset, or test suite could fail or give false positives (e.g., wrong role/BOLA, insufficient/shared mutable dataset causing empty filters or state leakage, boundary inputs, leaked test data without `CleanupRegistry`, hardcoded env values breaking `staging`/`prod`, async race conditions).
+4. **Anti-False-Green & Safety Pre-Flight (Mandatory):**
+   - **Cleanup vs New Guards:** If the feature blocks `delete`/`cancel`/`archive`, specify exact teardown (`DjangoAdminApi.hardDeleteOrder` vs API fallback) and verify `deleteContractor` on worked entities.
+   - **Non-Vacuous Signals:** Never test missing-dependency resilience (e.g. no push device) on a status that already suppresses the signal; pair it with a positive trigger.
+   - **Sentinel-Gated Async Absence:** Assert "0 notifications/events" ONLY after a positive sentinel arrives on a control actor, use a stabilization window for dedup (`=== 1`), and scope shared-actor queries by `order_id`.
+   - **Seed Feasibility & Exact Codes:** Confirm time-overlap/concurrency/past-date seeding and pin exact HTTP codes (`400` vs `403` vs `404` vs `409`) before locking Phase 2 specs.
+   - **`@prod_safe` Boundary:** Never mark state-changing endpoints with real IDs as `@prod_safe` (only nil/malformed UUIDs); run real-ID BFLA/RBAC as `@mutating` + state-unchanged assertion.
+   - **Spec Truth & Honest Checkboxes:** Discrepancies vs Redmine become `test.fixme`/`test.fail` (never weakened assertions); manual-only/conditional checks stay explicitly labeled; non-deterministic timing/billing fields compare against a control entity.
 4. **Targeted User Questions (Only If Needed):**
    - If scope, business rules, or test data have real ambiguity, ask **at most 3–5 concise questions** (prefer multiple-choice with a `(Recommended)` option).
    - Do NOT ask trivial questions you can answer by reading the codebase or OpenAPI spec.

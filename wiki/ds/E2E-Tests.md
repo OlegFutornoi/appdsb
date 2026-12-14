@@ -9,6 +9,7 @@
 - [`analytics`](#analytics)
 - [`app-rating`](#app-rating)
 - [`milestone-push`](#milestone-push)
+- [`order-cancel-guard`](#order-cancel-guard)
 - [`shift-lifecycle`](#shift-lifecycle)
 
 ---
@@ -100,6 +101,30 @@ Cross-system E2E tests verifying the **"Як вам застосунок?"** rat
     - **`[E2E-PUSH-003]`** (`@e2e @ds @regression @positive @mutating @orders`): Beat-aligned short-shift test (`date_end = nextBeatTick + 5m`) verifying that a contractor in `working` state receives the **`REMINDER_END`** push (**«Завершення зміни 🙌🏻»** / _«Натисніть «Завершити зміну», щоб усе зарахувалося.»_) 5 minutes before `date_end`, then finishes the shift in DS iOS UI and confirms via HR API.
 - **`fifth-finished-shift-push.positive.e2e.spec.ts`**
     - **`[E2E-PUSH-001]`** (`@e2e @ds @regression @positive @mutating @orders`): Registers fresh Contractor 2 via API, completes Shifts #1–#4 via API with HR ratings (`5, 4, 5, 5`) submitted before confirmation (`agreed`), logs into DS iOS on a real iPhone (verifying `GET /v1/notifications/uids/` push token registration + moderation canary push), executes Shift #5 in DS iOS UI (`Start → Hold → Stop → Report`), submits HR rating `5` + confirms `agreed` (`completed_shifts_count == 5`), opens **"Завдання"** → confirmed Shift #5 (**"Зміну підтверджено"**), and runs a 5-layer push check for **`FIFTH_FINISHED_SHIFT`** (`🏆 Ви — надійний виконавець!`).
+
+---
+
+<a id="order-cancel-guard"></a>
+
+## Order Cancel Push Notifications & Live Shift UI (DS E2E — Real iPhone)
+
+> **Source of Truth:** Redmine [#23615](https://redmine.eco-n-tech.co.uk/issues/23615)
+
+### Run Commands
+
+| Scope / Case                             | Command                                                                                                                             |
+| :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| Positive E2E suite (`001`, `003`, `004`) | `TEST_ENV=dev npx wdio run ./config/wdio.e2e.conf.ts --spec tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts` |
+| Negative E2E suite (`002`)               | `TEST_ENV=dev npx wdio run ./config/wdio.e2e.conf.ts --spec tests/e2e/ds/order-cancel-guard/order-cancel-push.negative.e2e.spec.ts` |
+
+### Coverage Summary
+
+- **`order-cancel-push.positive.e2e.spec.ts`**:
+    - **`[E2E-ORDERCANCEL-001]`**: Verifies on real iPhone that cancelling an order with 1 `agreed` + 2 `assigned` shifts delivers **exactly 1 deduplicated** FCM push notification in iOS Notification Center (`А1`, `А2`).
+    - **`[E2E-ORDERCANCEL-003]`**: Verifies on real iPhone that `DELETE` of an `assigned` shift (`204`) delivers a push (`В7`) while cancelling a `miss_work` order sends `0` pushes.
+    - **`[E2E-ORDERCANCEL-004]`**: Verifies on real iPhone that a live `working` shift remains visible and controllable (`Стоп`/`Пауза`) in the DS iOS app after the order is cancelled (`Б7`).
+- **`order-cancel-push.negative.e2e.spec.ts`**:
+    - **`[E2E-ORDERCANCEL-002]`**: Verifies **0** pushes arrive on iPhone when cancelling `agreed`-only / `applied`-only orders or when `DELETE` is blocked (`409`) on a mixed (`agreed` + `assigned`) shift (`А3`, `А4`, `В6`).
 
 ---
 

@@ -17,6 +17,24 @@ import ts from 'typescript';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
+const LEGACY_AMBIGUOUS_STATUS_ALLOWLIST = new Set([
+    'tests/api/ds/contractors/contractor-registration.negative.api.spec.ts',
+    'tests/api/ds/crm-logic-v22/crm-logic-v22.negative.api.spec.ts',
+    'tests/api/ds/order-clone/order-clone.negative.api.spec.ts',
+    'tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts',
+    'tests/api/ds/order-shift-calendar/order-shift-calendar.negative.api.spec.ts',
+    'tests/api/ds/security/registration-security.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/apply-concurrency.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/assignment.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/confirmation-security.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/moderation.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/shift-lifecycle.negative.api.spec.ts',
+    'tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts',
+    'tests/api/ds/shift-queue/shift-queue.negative.api.spec.ts',
+    'tests/api/dsb/billing/billing.negative.api.spec.ts',
+    'tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts',
+]);
+
 const DEFAULT_SCAN_ROOTS = ['tests', 'shared', 'config', 'scripts'];
 const WDA_METHODS = new Set([
     'getPageSource',
@@ -546,6 +564,65 @@ function auditFile(filePath, violations) {
             }
         }
 
+        // Rule 21: NO_AMBIGUOUS_STATUS_ARRAY (AP-014) — forbid expect([400, 409] | [200, 204] | ...).toContain(*.status)
+        if (
+            isSpec &&
+            !LEGACY_AMBIGUOUS_STATUS_ALLOWLIST.has(rel) &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'toContain' &&
+            ts.isCallExpression(node.expression.expression) &&
+            ts.isIdentifier(node.expression.expression.expression) &&
+            node.expression.expression.expression.text === 'expect' &&
+            node.expression.expression.arguments.length >= 1 &&
+            ts.isArrayLiteralExpression(node.expression.expression.arguments[0]) &&
+            node.arguments.length >= 1
+        ) {
+            const arrElts = node.expression.expression.arguments[0].elements;
+            const argText = node.arguments[0].getText(sf);
+            if (arrElts.length >= 2 && arrElts.every((e) => ts.isNumericLiteral(e)) && /\.status\b/.test(argText)) {
+                const nums = arrElts.map((e) => Number(e.text));
+                const isAmbiguousPair =
+                    (nums.includes(200) && nums.includes(204)) ||
+                    (nums.includes(400) && nums.includes(409)) ||
+                    (nums.includes(400) && nums.includes(404)) ||
+                    (nums.includes(400) && nums.includes(403));
+                if (isAmbiguousPair) {
+                    report(
+                        'NO_AMBIGUOUS_STATUS_ARRAY',
+                        node,
+                        `Ambiguous HTTP status array [${nums.join(', ')}] in .toContain(${argText}) masks regressions. Pin the exact expected status code. See config/qa-anti-patterns.json (AP-014).`
+                    );
+                }
+            }
+        }
+
+        // Rule 22: NO_TRIVIAL_TRUE_POLL_UNTIL (AP-015) — forbid pollUntil(async () => true, ...)
+        if (
+            isSpec &&
+            ts.isCallExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            node.expression.text === 'pollUntil' &&
+            node.arguments.length >= 1
+        ) {
+            const cb = node.arguments[0];
+            if (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb)) {
+                const isLiteralTrueBody = cb.body.kind === ts.SyntaxKind.TrueKeyword;
+                const isSingleReturnTrue =
+                    ts.isBlock(cb.body) &&
+                    cb.body.statements.length === 1 &&
+                    ts.isReturnStatement(cb.body.statements[0]) &&
+                    cb.body.statements[0].expression?.kind === ts.SyntaxKind.TrueKeyword;
+                if (isLiteralTrueBody || isSingleReturnTrue) {
+                    report(
+                        'NO_TRIVIAL_TRUE_POLL_UNTIL',
+                        node,
+                        'pollUntil(() => true, ...) returns immediately on tick 0 and provides zero wait/settle window. Poll a real condition instead. See config/qa-anti-patterns.json (AP-015).'
+                    );
+                }
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 
@@ -636,4 +713,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 20 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 22 AST guardrail rules, zero violations.`);

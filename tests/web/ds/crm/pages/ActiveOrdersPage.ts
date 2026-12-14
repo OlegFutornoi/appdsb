@@ -132,10 +132,29 @@ export class ActiveOrdersPage {
         };
     }
 
-    assertZeroRuntimeErrors(): void {
-        expect(this.pageErrors, `Unexpected uncaught page errors: ${this.pageErrors.join(' | ')}`).toEqual([]);
-        expect(this.consoleErrors, `Unexpected console.error logs: ${this.consoleErrors.join(' | ')}`).toEqual([]);
-        expect(this.failedApiCalls, `Unexpected failed /v1/orders/ calls: ${this.failedApiCalls.join(' | ')}`).toEqual(
+    assertZeroRuntimeErrors(options?: { allowedHttpStatuses?: number[] }): void {
+        const allowed = options?.allowedHttpStatuses ?? [];
+        const isAllowedStatusMsg = (msg: string): boolean =>
+            allowed.some(
+                (code) =>
+                    msg.includes(`status code ${code}`) ||
+                    msg.includes(`status of ${code}`) ||
+                    msg.includes(` ${code} `) ||
+                    msg.startsWith(`${code} `)
+            );
+
+        const unexpectedPageErrors = this.pageErrors.filter((m) => !isAllowedStatusMsg(m));
+        const unexpectedConsoleErrors = this.consoleErrors.filter((m) => !isAllowedStatusMsg(m));
+        const unexpectedApiCalls = this.failedApiCalls.filter((m) => !isAllowedStatusMsg(m));
+
+        expect(unexpectedPageErrors, `Unexpected uncaught page errors: ${unexpectedPageErrors.join(' | ')}`).toEqual(
+            []
+        );
+        expect(
+            unexpectedConsoleErrors,
+            `Unexpected console.error logs: ${unexpectedConsoleErrors.join(' | ')}`
+        ).toEqual([]);
+        expect(unexpectedApiCalls, `Unexpected failed /v1/orders/ calls: ${unexpectedApiCalls.join(' | ')}`).toEqual(
             []
         );
     }
@@ -652,5 +671,71 @@ export class ActiveOrdersPage {
             leaked.map((i) => `${i.id}:${i.name}[${i.status}]`),
             `Response leaked orders outside allowed statuses [${expected.statuses.join(', ')}]`
         ).toEqual([]);
+    }
+
+    async assertOrderHeaderVisible(formNumber: string): Promise<void> {
+        await expect(this.page.getByText(`Order ${formNumber}`, { exact: true })).toBeVisible({ timeout: 15_000 });
+    }
+
+    async cancelSelectedOrderAndCapture(orderId: string): Promise<number> {
+        const cancelBtn = this.page.getByRole('button', { name: 'Відмінити' }).first();
+        await expect(cancelBtn).toBeVisible({ timeout: 10_000 });
+        await cancelBtn.click({ timeout: 10_000 });
+
+        const confirmResPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes(`/v1/orders/external/${orderId}/change-status/`) &&
+                res.request().method() === 'POST',
+            { timeout: 15_000 }
+        );
+        const modalConfirmBtn = this.page
+            .locator('.ant-modal-confirm-btns button, .ant-modal-footer button')
+            .filter({ hasText: /Так|Підтвердити|Відмінити|OK/i })
+            .last();
+        await expect(modalConfirmBtn).toBeVisible({ timeout: 5_000 });
+        await modalConfirmBtn.click({ timeout: 10_000 });
+        const cancelRes = await confirmResPromise;
+        return cancelRes.status();
+    }
+
+    async attemptProtectedShiftRemovalInEditUi(orderId: string): Promise<{ status: number; errorVisible: boolean }> {
+        const actionGroup = this.page.locator('div:has(> button:has-text("Відмінити"))').last();
+        const editBtn = actionGroup.locator('button').first();
+        await expect(editBtn).toBeVisible({ timeout: 10_000 });
+        await editBtn.click({ timeout: 10_000 });
+
+        const saveBtn = this.page.getByRole('button', { name: /Зберегти/i }).first();
+        await expect(saveBtn).toBeVisible({ timeout: 10_000 });
+
+        // Scope strictly to the "Зміни" section containing "Додати зміну" (no page-wide index)
+        const shiftsSection = this.page
+            .locator('div')
+            .filter({ has: this.page.getByRole('button', { name: 'Додати зміну' }) })
+            .filter({ hasText: 'Зміни' })
+            .last();
+        const shiftRowIconBtns = shiftsSection
+            .locator('button:visible')
+            .filter({ has: this.page.locator('svg') })
+            .filter({ hasText: /^$/ });
+        // Inside the "Зміни" section, each shift row has [edit-time, delete-shift] icon buttons
+        const removeShiftBtn = shiftRowIconBtns.nth(1);
+        await expect(removeShiftBtn).toBeVisible({ timeout: 10_000 });
+        await removeShiftBtn.click({ timeout: 10_000 });
+
+        const responsePromise = this.page.waitForResponse(
+            (res) => res.url().includes(`/v1/orders/external/${orderId}/`) && res.request().method() === 'PATCH',
+            { timeout: 15_000 }
+        );
+        await saveBtn.click({ timeout: 10_000 });
+        const res = await responsePromise;
+
+        const errorLocator = this.page
+            .locator('.ant-message-error, .ant-notification-notice-error, .ant-alert-error, [role="alert"]')
+            .first();
+        const errorVisible = await errorLocator
+            .waitFor({ state: 'visible', timeout: 8_000 })
+            .then(() => true)
+            .catch(() => false);
+        return { status: res.status(), errorVisible };
     }
 }
