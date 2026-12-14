@@ -14,6 +14,7 @@ import {
     DEMO_STORES,
     DEMO_TENANT_PROFILE,
 } from '@shared/helpers/dsbDemoTenantDataset.js';
+import { resolveShopClientTypeId } from '@shared/helpers/dsbTenantIsolationHelpers.js';
 
 function parseCliArgs(): { env: string; confirmProd: boolean } {
     const args = process.argv.slice(2);
@@ -264,24 +265,8 @@ async function main(): Promise<void> {
     await demoApi.setAllowlistCategories(adminToken, categoryIds);
     console.log(`[D4] Configured tenant allowlist (${categoryIds.length} categories)`);
 
-    // Resolve client_type ID ("магазин")
-    let clientTypeId = 'ba1860cf-3c5c-4324-8320-834a8ecb7cfd';
-    if (env.DSB_FORA_ADMIN_EMAIL && env.DSB_FORA_ADMIN_PASSWORD) {
-        try {
-            const foraLogin = await authApi.loginWithEmail(env.DSB_FORA_ADMIN_EMAIL, env.DSB_FORA_ADMIN_PASSWORD);
-            const foraCompanies = await demoApi.probeRaw('GET', '/v1/companies/company/', {
-                token: foraLogin.token,
-                query: { page_size: 1 },
-            });
-            const first = (foraCompanies.data as { results?: Array<{ client_type?: { id?: string } }> })?.results?.[0];
-            if (first?.client_type?.id) clientTypeId = first.client_type.id;
-        } catch (err) {
-            console.warn(
-                '[seed-demo-tenant] Could not resolve client_type from Fora, using default:',
-                err instanceof Error ? err.message : String(err)
-            );
-        }
-    }
+    // Resolve client_type ID ("магазин") dynamically via GET /v1/companies/client-types/
+    const clientTypeId = await resolveShopClientTypeId(demoApi, adminToken);
 
     // 4. Stores + Primary HR Contacts + Category Prices (D3 + D4 + D5.1-D5.3)
     const existingCompanies = await demoApi.listCompanies(adminToken);
