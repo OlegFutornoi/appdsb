@@ -4,12 +4,13 @@
 
 ## Run Commands
 
-| Scenario / Suite                                                     | Command                                                                                                |
-| :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| Seed DEMO tenant on `dev`                                            | `npx tsx scripts/seed-demo-tenant.ts --env=dev`                                                        |
-| All DEMO Tenant API tests (`dev`)                                    | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant`                                  |
-| Positive E2E & Dashboard (`DSB-DEMO-001..007`)                       | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts` |
-| Negative, Isolation & `#23635` Critical Checks (`DSB-DEMO-008..010`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts` |
+| Scenario / Suite                                                         | Command                                                                                                          |
+| :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| Seed DEMO tenant on `dev`                                                | `npx tsx scripts/seed-demo-tenant.ts --env=dev`                                                                  |
+| All DEMO Tenant API tests (`dev`)                                        | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant`                                            |
+| Positive E2E & Dashboard (`DSB-DEMO-001..007`)                           | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts`           |
+| Negative, Isolation & `#23635` Critical Checks (`DSB-DEMO-008..010`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts`           |
+| Full Multi-Tenant Security Matrix ("від противного", `DSB-ISO-001..012`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts` |
 
 ## Coverage Summary
 
@@ -23,5 +24,6 @@
     - `[DSB-DEMO-007]` Verifies DEMO Dashboard (`overview`, `locations`, `people`, `pending`, `outcomes`) returns non-empty, consistent KPIs.
 - **`demo-tenant.negative.api.spec.ts`** (`@dsb_api @mutating @regression @negative @security`):
     - `[DSB-DEMO-008]` Verifies cross-tenant isolation between DEMO and Fora (stores, orders, contractors).
-    - `[DSB-DEMO-009]` Probes `#23635` critical uniqueness constraints (global contractor phone, company name, staff email/phone, private specialization name under shared parent).
-    - `[DSB-DEMO-010]` Probes `#23635` data-leak & RBAC boundaries (unauthenticated `/orders/order/open/` cross-tenant mixing, `401` unauthenticated, `403` cross-role access).
+    - `[DSB-DEMO-010]` Verifies unauthenticated `401` and cross-role `403` RBAC boundaries on tenant endpoints.
+- **`demo-tenant-isolation.negative.api.spec.ts`** (`@dsb_api @mutating @regression @negative @security`):
+    - `[DSB-ISO-001]`–`[DSB-ISO-012]` Full 15-vector fail-by-design (`DEMO ↔ Fora`) multi-tenant security matrix: Tenant Switch Spoofing, Billing/PDF BOLA, Dashboard Filter Poisoning, Orders/Shifts/Invites BOLA, Contractors PII/Notes/History/Audit BOLA, Dubidoc/Passport & `/media/` leak, Companies/Contacts/Prices/Autocomplete BOLA, Tenant Admin Objects BOLA, Relationship Orders/Promotions/WS Notifications, Public Open Feed isolation, `#23635` global uniqueness collisions, and Shared Contractor notes/shifts/ratings isolation (fails RED whenever a hole or collision exists).

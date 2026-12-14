@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 352,
+        "totalTests": 363,
         "byDomain": {
             "DS API": 163,
             "Infra": 14,
-            "DSB API": 67,
+            "DSB API": 78,
             "DS CRM Web": 22,
             "DS": 37,
             "DSB": 6,
@@ -17,13 +17,13 @@
         "byTag": {
             "@ds_api": 147,
             "@smoke": 97,
-            "@regression": 310,
+            "@regression": 321,
             "@positive": 210,
-            "@mutating": 246,
+            "@mutating": 257,
             "@orders": 268,
-            "@negative": 134,
+            "@negative": 145,
             "@boundary": 77,
-            "@security": 90,
+            "@security": 101,
             "@auth": 28,
             "@ds_crm_api": 42,
             "@prod": 56,
@@ -35,7 +35,7 @@
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
-            "@dsb_api": 27,
+            "@dsb_api": 38,
             "@dsb": 6,
             "@dsb_crm": 18,
             "@e2e": 17,
@@ -5380,7 +5380,7 @@
             "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "demo-tenant",
-            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "suite": "DSB DEMO Tenant Baseline Isolation & RBAC (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
             "title": "Verifies strict cross-tenant isolation between DEMO and Fora (stores, orders, contractors)",
             "tags": [
                 "@dsb_api",
@@ -5391,33 +5391,15 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 87
-        },
-        {
-            "id": "DSB-DEMO-009",
-            "domain": "DSB API",
-            "runner": "playwright-api",
-            "feature": "demo-tenant",
-            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Probes #23635 critical uniqueness constraints (contractor phone, company name, staff email, specialization)",
-            "tags": [
-                "@dsb_api",
-                "@mutating",
-                "@regression",
-                "@negative",
-                "@security"
-            ],
-            "severity": "normal",
-            "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 145
+            "line": 73
         },
         {
             "id": "DSB-DEMO-010",
             "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "demo-tenant",
-            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Probes #23635 unauthenticated open-orders mixing and RBAC 401/403 boundaries",
+            "suite": "DSB DEMO Tenant Baseline Isolation & RBAC (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies unauthenticated 401 and cross-role 403 RBAC boundaries on tenant endpoints",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5427,7 +5409,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 224
+            "line": 127
         },
         {
             "id": "DSB-INVITE-001",
@@ -5667,6 +5649,222 @@
             "severity": "normal",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
             "line": 494
+        },
+        {
+            "id": "DSB-ISO-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V1 Tenant Switch Spoofing: DEMO Admin/Agent/HR cannot switch active tenant to Fora",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "DSB-ISO-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V2 Billing & Financial PDF BOLA: DEMO Admin cannot read Fora billing snapshots, invoices, or reports",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 79
+        },
+        {
+            "id": "DSB-ISO-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V3 Dashboard & Export Filter Poisoning: DEMO Admin passing Fora client_ids receives zero Fora data",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 112
+        },
+        {
+            "id": "DSB-ISO-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V4+V5 Orders, Shifts & Invites BOLA (Bidirectional): DEMO <-> Fora cross-tenant order access blocked",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 140
+        },
+        {
+            "id": "DSB-ISO-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V6 Contractors PII, Notes, History, Audit & Analytics BOLA: DEMO Agent cannot access Fora contractor",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 188
+        },
+        {
+            "id": "DSB-ISO-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V7 Documents, Passports, Dubidoc & /media/ Security: no cross-tenant docs and no public /media/",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 227
+        },
+        {
+            "id": "DSB-ISO-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V8 Companies, Contacts, Category Prices & Autocomplete BOLA: zero Fora store exposure",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 257
+        },
+        {
+            "id": "DSB-ISO-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V9+V10 Tenant Admin Objects BOLA: members, refuse reasons, and private specializations isolated",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 291
+        },
+        {
+            "id": "DSB-ISO-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V11+V12 Relationship Orders, Store Promotions & WS Notifications: zero cross-tenant leakage",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 328
+        },
+        {
+            "id": "DSB-ISO-010",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V13 Public Open Feed Isolation (Fail-By-Design): unauthenticated /orders/order/open/ must not expose B2B tenant orders",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 364
+        },
+        {
+            "id": "DSB-ISO-011",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V14 Tenant Independence on Names & Entities (Fail-By-Design): DEMO should not collide with Fora entities",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 384
+        },
+        {
+            "id": "DSB-ISO-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V15 Shared Contractor Isolation (Fail-By-Design): DEMO Agent must not see Fora notes or Fora shift/rating stats on a shared contractor",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 460
         },
         {
             "id": "DSB-SHIFT-001",

@@ -56,6 +56,7 @@
 - **`shared/helpers/dsAppBaseline.ts`** — fn `ensureGuestBaseline(bundleId)`
 - **`shared/helpers/dsbDemoTenantDataset.ts`** — type `DemoTenantProfileSpec` | type `DemoStaffAccountSpec` | type `DemoStoreSpec` | type `DemoContactSpec` | type `DemoContractorSpec` | const `DEMO_TENANT_PROFILE` | const `DEMO_STAFF_ACCOUNTS` | const `DEMO_CATEGORY_NAMES` | const `DEMO_STORES` | const `DEMO_CONTACTS` | const `DEMO_CONTRACTORS`
 - **`shared/helpers/dsbShiftRatingFlow.ts`** — type `DsbShiftTargetStage` | type `DsbShiftSetupContext` | type `CreateDsbShiftOptions` | fn `formatPlannedDurationHms(schedule)` | fn `createDsbShiftForRating(options)`
+- **`shared/helpers/dsbTenantIsolationHelpers.ts`** — type `TwoTenantIsolationContext` | fn `resolveShopClientTypeId(demoApi, token)` | fn `buildTwoTenantIsolationContext()` | fn `findLeakedSentinels(payload, sentinels)` | fn `addTemporaryUserTenantLink(contractorId, tenantId, clientId?)`
 - **`shared/helpers/dsContractorSession.ts`** — type `DsSessionCategory` | type `DsContractorContext` | class `DsContractorSession`: start(), stop()
 - **`shared/helpers/e2eTelemetry.ts`** — type `TelemetryStep` | type `TelemetryAnomaly` | type `E2eTelemetryReport` | class `E2eTelemetry`: logStep(stepNo, message), logFail(stepNo, reason), setEntity(key, value), measure(step, fn, extractMeta?), recordAnomaly(severity, code, message, evidence?), auditFinalShift(detail, expectedHoldSeconds), buildReport()
 - **`shared/helpers/feedCalendarCases.ts`** — const `KYIV_TIMEZONE` | fn `getKyivCalendarDate(date)` | fn `getKyivDateOffset(offsetDays, baseDate)` | fn `toKyivCalendarDateFromIso(isoTimestamp)` | type `KyivOrderTimeEntry` | fn `buildKyivOrderTimeEntryForDay(offsetDays, options?)` | fn `buildKyivNightShiftOrderTimeEntry(startOffsetDays, options?)` | type `FeedCalendarDateBvaCase` | fn `getFeedCalendarDateBvaCases()` | type `FeedCalendarFuzzCase` | const `FEED_CALENDAR_SECURITY_FUZZ_CASES` | type `Mr677LockedEndpointSpec` | fn `buildMr677LockedV1Endpoints(orderId)` | fn `buildMr677PublicV2Endpoints(orderId)` | fn `assertNoHrPiiOrQrShiftLeak(payload, context)` | fn `formatKyivCalendarButtonLabel(offsetDays, baseDate)` | fn `getKyivCalendarButtonLabels(startOffset, count, baseDate)`
@@ -131,4 +132,4 @@
 
 ---
 
-_Indexed 100 files._
+_Indexed 101 files._
