@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 342,
+        "totalTests": 352,
         "byDomain": {
             "DS API": 163,
             "Infra": 14,
-            "DSB API": 57,
+            "DSB API": 67,
             "DS CRM Web": 22,
             "DS": 37,
             "DSB": 6,
@@ -17,13 +17,13 @@
         "byTag": {
             "@ds_api": 147,
             "@smoke": 97,
-            "@regression": 300,
-            "@positive": 203,
-            "@mutating": 236,
-            "@orders": 261,
-            "@negative": 131,
+            "@regression": 310,
+            "@positive": 210,
+            "@mutating": 246,
+            "@orders": 268,
+            "@negative": 134,
             "@boundary": 77,
-            "@security": 87,
+            "@security": 90,
             "@auth": 28,
             "@ds_crm_api": 42,
             "@prod": 56,
@@ -35,7 +35,7 @@
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
-            "@dsb_api": 17,
+            "@dsb_api": 27,
             "@dsb": 6,
             "@dsb_crm": 18,
             "@e2e": 17,
@@ -5248,6 +5248,186 @@
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
             "line": 35
+        },
+        {
+            "id": "DSB-DEMO-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies DEMO Retail Group tenant profile and active state",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "DSB-DEMO-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies all Sales, Admin, and Agent accounts authenticate and resolve DEMO tenant",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 67
+        },
+        {
+            "id": "DSB-DEMO-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies DEMO Маркет №1..3 stores, category prices, HR contacts, and Supervisor",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 82
+        },
+        {
+            "id": "DSB-DEMO-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies all 6 DEMO contractors exist in DEMO CRM with specializations and OTP request",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 110
+        },
+        {
+            "id": "DSB-DEMO-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies full E2E demo flow: HR creates order -> CRM activates -> CRM invites contractor",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 130
+        },
+        {
+            "id": "DSB-DEMO-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies seeded orders and shifts are visible in DEMO CRM orders list",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 219
+        },
+        {
+            "id": "DSB-DEMO-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies DEMO Dashboard KPIs and widgets return non-empty consistent data",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 235
+        },
+        {
+            "id": "DSB-DEMO-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies strict cross-tenant isolation between DEMO and Fora (stores, orders, contractors)",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
+            "line": 87
+        },
+        {
+            "id": "DSB-DEMO-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Probes #23635 critical uniqueness constraints (contractor phone, company name, staff email, specialization)",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
+            "line": 145
+        },
+        {
+            "id": "DSB-DEMO-010",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Isolation, Logic & #23635 Critical Checks (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Probes #23635 unauthenticated open-orders mixing and RBAC 401/403 boundaries",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
+            "line": 224
         },
         {
             "id": "DSB-INVITE-001",
