@@ -199,6 +199,67 @@ export class ShiftsApi {
         }
     }
 
+    async rejectSecurityCheckAsCrm(contractorShiftId: string): Promise<void> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.post<unknown>(
+            `/v1/orders/contractor-shifts/${contractorShiftId}/reject-security-check/`,
+            {},
+            { headers }
+        );
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/orders/contractor-shifts/${contractorShiftId}/reject-security-check/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+    }
+
+    async probeSecurityCheckActionRaw(
+        contractorShiftId: string,
+        action: string,
+        options: { actor: 'anon' | 'badJwt' | 'contractor' | 'hr' | 'agent'; token?: string; body?: unknown } = {
+            actor: 'agent',
+        }
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string> = {};
+        if (options.actor === 'badJwt') {
+            headers = { Authorization: 'Bearer invalid.jwt.token' };
+        } else if (options.actor === 'contractor') {
+            if (!options.token) {
+                throw new Error('probeSecurityCheckActionRaw: token is required when actor="contractor"');
+            }
+            headers = { Authorization: `Bearer ${options.token}` };
+        } else if (options.actor === 'hr') {
+            headers = await this.hrAuth.getAuthHeader();
+        } else if (options.actor === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        }
+        return this.client.post<unknown>(
+            `/v1/orders/contractor-shifts/${contractorShiftId}/${action}-security-check/`,
+            options.body ?? {},
+            { headers }
+        );
+    }
+
+    async assignContractorShiftRaw(
+        contractorId: string,
+        contractorShiftId: string,
+        actor: { role: 'hr' | 'agent' } | { token: string } = { role: 'agent' }
+    ): Promise<HttpResponse<unknown>> {
+        let headers: Record<string, string>;
+        if ('token' in actor) {
+            headers = { Authorization: `Bearer ${actor.token}` };
+        } else if (actor.role === 'agent') {
+            headers = await this.crmAuth.getAuthHeader();
+        } else {
+            headers = await this.hrAuth.getAuthHeader();
+        }
+        return this.client.patch<unknown>(
+            `/v1/orders/open-shift/${contractorId}/open/`,
+            { assign: [contractorShiftId], refuse: [] },
+            { headers }
+        );
+    }
+
     /**
      * Checks shift status after apply; if it landed in security_check (fresh unsigned contractor),
      * automatically confirms via CRM moderator and returns the updated shift detail + flag.

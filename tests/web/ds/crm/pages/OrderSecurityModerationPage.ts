@@ -114,12 +114,15 @@ export class OrderSecurityModerationPage {
         expect(res.status(), 'Approving order on moderation must return 2xx').toBeLessThan(300);
     }
 
-    candidateCard(contractorPhone: string): Locator {
-        return this.page
+    candidateCard(contractorPhone: string, orderTitle?: string): Locator {
+        let locator = this.page
             .locator('div')
             .filter({ hasText: contractorPhone })
-            .filter({ has: this.page.getByRole('button', { name: 'Відмовити' }) })
-            .last();
+            .filter({ has: this.page.getByRole('button', { name: 'Відмовити' }) });
+        if (orderTitle) {
+            locator = locator.filter({ hasText: orderTitle });
+        }
+        return locator.last();
     }
 
     async openApplyRequestsAndVerifySecurityCheckGate(contractorPhone: string, orderTitle: string): Promise<void> {
@@ -167,5 +170,82 @@ export class OrderSecurityModerationPage {
         // After Security Check passes, "На перевірці СБ" clears and the main shift Підтвердити button unlocks!
         const mainApproveBtn = card.getByRole('button', { name: 'Підтвердити' }).last();
         await expect(mainApproveBtn).toBeEnabled({ timeout: 15_000 });
+    }
+
+    async gotoActiveOrdersExpectUnauthenticatedRedirect(): Promise<void> {
+        const apiResponses: Array<{ url: string; status: number }> = [];
+        const listener = (res: { url: () => string; status: () => number }): void => {
+            if (res.url().includes('/v1/orders/apply-requests')) {
+                apiResponses.push({ url: res.url(), status: res.status() });
+            }
+        };
+        this.page.on('response', listener);
+        try {
+            await this.page.goto(`${this.baseUrl}/activeOrders`, { waitUntil: 'domcontentloaded' });
+            await this.page.waitForURL((url) => url.pathname.includes('/login'), { timeout: 15_000 });
+            await expect(this.page.locator('#email')).toBeVisible({ timeout: 10_000 });
+            for (const entry of apiResponses) {
+                expect(
+                    [401, 403],
+                    `Unauthenticated /activeOrders must not leak apply-requests data (${entry.status} ${entry.url})`
+                ).toContain(entry.status);
+            }
+        } finally {
+            this.page.off('response', listener);
+        }
+    }
+
+    async rejectSecurityCheckInUi(contractorPhone: string, contractorShiftId: string): Promise<void> {
+        const card = this.candidateCard(contractorPhone);
+        const sbHeader = card.getByText('На перевірці СБ', { exact: true }).first();
+        await expect(sbHeader).toBeVisible({ timeout: 10_000 });
+        await sbHeader.click();
+
+        const sbRejectBtn = card.getByRole('button', { name: 'Відхилити' }).first();
+        await expect(sbRejectBtn).toBeVisible({ timeout: 10_000 });
+        await expect(sbRejectBtn).toBeEnabled();
+
+        const rejectPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes(contractorShiftId) &&
+                res.url().includes('reject-security-check') &&
+                res.request().method() === 'POST',
+            { timeout: 15_000 }
+        );
+        await sbRejectBtn.click();
+        const rejectRes = await rejectPromise;
+        expect(rejectRes.status(), 'POST reject-security-check must return 200').toBe(200);
+
+        await expect(sbHeader).toBeHidden({ timeout: 15_000 });
+    }
+
+    async assignUnlockedShiftInUi(contractorPhone: string, contractorId: string): Promise<void> {
+        const card = this.candidateCard(contractorPhone);
+        const mainApproveBtn = card.getByRole('button', { name: 'Підтвердити' }).last();
+        await expect(mainApproveBtn).toBeVisible({ timeout: 10_000 });
+        await expect(mainApproveBtn).toBeEnabled({ timeout: 10_000 });
+
+        const assignPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes(`/v1/orders/open-shift/${contractorId}/open/`) && res.request().method() === 'PATCH',
+            { timeout: 15_000 }
+        );
+        await mainApproveBtn.click();
+        const assignRes = await assignPromise;
+        expect(assignRes.status(), 'PATCH open-shift assign must return 200').toBe(200);
+    }
+
+    async assertDecoyCardWithoutSecurityGate(contractorPhone: string, orderTitle: string): Promise<void> {
+        await this.page.goto(`${this.baseUrl}/activeOrders`, { waitUntil: 'domcontentloaded' });
+        const card = this.candidateCard(contractorPhone, orderTitle);
+        await expect(card).toBeVisible({ timeout: 15_000 });
+        await card.click();
+
+        await expect(card.getByText(orderTitle).first()).toBeVisible({ timeout: 10_000 });
+        await expect(card.getByText('На перевірці СБ', { exact: true })).toHaveCount(0);
+
+        const mainApproveBtn = card.getByRole('button', { name: 'Підтвердити' }).last();
+        await expect(mainApproveBtn).toBeVisible({ timeout: 10_000 });
+        await expect(mainApproveBtn).toBeEnabled({ timeout: 10_000 });
     }
 }

@@ -129,6 +129,10 @@ export const dismissApplyRequestResponseSchema = z.strictObject({
     hidden: z.literal(true),
 });
 
+export const assignSecurityCheckErrorSchema = z.looseObject({
+    assign: z.array(z.string().min(1)).min(1),
+});
+
 export type ContractorShiftDetail = z.infer<typeof contractorShiftDetailSchema>;
 export type ShiftTransitResponse = z.infer<typeof shiftTransitResponseSchema>;
 export type HrShiftStatusResponse = z.infer<typeof hrShiftStatusResponseSchema>;
@@ -136,3 +140,4 @@ export type ShiftRefuseReason = z.infer<typeof shiftRefuseReasonSchema>;
 export type CrmApplyRequestShift = z.infer<typeof crmApplyRequestShiftSchema>;
 export type CrmApplyRequestGroup = z.infer<typeof crmApplyRequestGroupSchema>;
 export type DismissApplyRequestResponse = z.infer<typeof dismissApplyRequestResponseSchema>;
+export type AssignSecurityCheckError = z.infer<typeof assignSecurityCheckErrorSchema>;

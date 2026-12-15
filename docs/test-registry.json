@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 342,
+        "totalTests": 353,
         "byDomain": {
-            "DS API": 163,
+            "DS API": 170,
             "Infra": 14,
             "DSB API": 57,
-            "DS CRM Web": 22,
+            "DS CRM Web": 26,
             "DS": 37,
             "DSB": 6,
             "DSB CRM Web": 18,
@@ -15,22 +15,22 @@
             "DSB HR Web": 3
         },
         "byTag": {
-            "@ds_api": 147,
-            "@smoke": 97,
-            "@regression": 300,
-            "@positive": 203,
-            "@mutating": 236,
-            "@orders": 261,
-            "@negative": 131,
-            "@boundary": 77,
-            "@security": 87,
+            "@ds_api": 154,
+            "@smoke": 102,
+            "@regression": 306,
+            "@positive": 209,
+            "@mutating": 245,
+            "@orders": 269,
+            "@negative": 136,
+            "@boundary": 79,
+            "@security": 89,
             "@auth": 28,
             "@ds_crm_api": 42,
             "@prod": 56,
-            "@prod_safe": 106,
+            "@prod_safe": 108,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 22,
+            "@ds_crm": 26,
             "@ds": 54,
             "@launch": 9,
             "@dsb_crm_api": 34,
@@ -1758,6 +1758,132 @@
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
             "line": 457
+        },
+        {
+            "id": "API-MANUALSEC-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Smoke manual SB confirm and reject flows",
+            "title": "Manual confirm-security-check unlocks security_check -> applied (verified in shift detail & apply-requests) and allows subsequent assign -> assigned",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.positive.api.spec.ts",
+            "line": 23
+        },
+        {
+            "id": "API-MANUALSEC-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Smoke manual SB confirm and reject flows",
+            "title": "Manual reject-security-check transitions security_check -> refused and blocks subsequent assign (400)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.positive.api.spec.ts",
+            "line": 87
+        },
+        {
+            "id": "API-MANUALSEC-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Regression multi-shift isolation and decoy precision",
+            "title": "Multi-shift isolation & decoy precision: confirm S1 and reject S2 operate strictly on target shifts without affecting sibling or decoy applied shift",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.positive.api.spec.ts",
+            "line": 141
+        },
+        {
+            "id": "API-MANUALSEC-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Smoke assign bypass guard",
+            "title": "Bypass guard (#23302 / #23593): direct assign in security_check returns 400 with exact error and keeps status security_check",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
+            "line": 91
+        },
+        {
+            "id": "API-MANUALSEC-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Regression invalid state transitions, real-shift BFLA and action fuzzing",
+            "title": "Invalid state transitions & idempotency: full {confirm, reject} x {applied decoy, confirmed applied, assigned, refused} matrix returns 400",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
+            "line": 142
+        },
+        {
+            "id": "API-MANUALSEC-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Read-only OWASP Auth, BFLA and UUID BVA matrix",
+            "title": "Read-only OWASP API2/API5 & UUID BVA: anon/badJwt -> 401, contractor -> 403, agent on nil/malformed UUID -> 400/404 with zero server leaks",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
+            "line": 41
+        },
+        {
+            "id": "API-MANUALSEC-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "manual-security-check",
+            "suite": "Regression invalid state transitions, real-shift BFLA and action fuzzing",
+            "title": "Real-shift BFLA, invalid {action} BVA & API8 fuzzing: contractor -> 403, invalid/fuzz actions -> 400/404 with zero 5xx, shift remains security_check",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
+            "line": 196
         },
         {
             "id": "API-ONBOARD-001",
@@ -3708,6 +3834,79 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-deeplink/order-deeplink.negative.web.spec.ts",
             "line": 127
+        },
+        {
+            "id": "CRM-MANUALSEC-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "manual-security-check",
+            "suite": "Smoke manual SB confirm and reject in CRM UI",
+            "title": "Hybrid API+UI: /activeOrders blocks assign with На перевірці СБ, manual Підтвердити unlocks main Підтвердити, and assign persists assigned in backend",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/manual-security-check/manual-security-check.positive.web.spec.ts",
+            "line": 23
+        },
+        {
+            "id": "CRM-MANUALSEC-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "manual-security-check",
+            "suite": "Smoke manual SB confirm and reject in CRM UI",
+            "title": "Hybrid API+UI: /activeOrders manual Відхилити inside На перевірці СБ fires POST reject-security-check (200) and persists refused in backend",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/manual-security-check/manual-security-check.positive.web.spec.ts",
+            "line": 66
+        },
+        {
+            "id": "CRM-MANUALSEC-003",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "manual-security-check",
+            "suite": "Regression non-SB decoy precision in CRM UI",
+            "title": "Hybrid API+UI: non-SB decoy order (is_security_check_required=false) renders no На перевірці СБ block and keeps main Підтвердити enabled",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/manual-security-check/manual-security-check.positive.web.spec.ts",
+            "line": 120
+        },
+        {
+            "id": "CRM-MANUALSEC-004",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "manual-security-check",
+            "suite": "DS CRM Manual Security Check Web UI (Negative & Auth Guard) — https://redmine.eco-n-tech.co.uk/issues/23593",
+            "title": "Unauthenticated navigation to /activeOrders redirects strictly to /login with zero protected apply-requests leaked",
+            "tags": [
+                "@ds_crm",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/manual-security-check/manual-security-check.negative.web.spec.ts",
+            "line": 18
         },
         {
             "id": "CRM-ORDERCANCEL-001",
