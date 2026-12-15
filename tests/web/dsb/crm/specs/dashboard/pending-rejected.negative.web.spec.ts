@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv } from '@config/env.js';
+import { PENDING_UI_RENDER_VARIANTS } from '@shared/helpers/dashboardPendingCases.js';
 import { DashboardPage } from '@tests/web/dsb/crm/pages/DashboardPage.js';
 
 test.describe(
@@ -45,12 +46,21 @@ test.describe(
                     });
                 });
 
+                const emptyPendingPromise = page.waitForResponse(
+                    (res) =>
+                        res.url().endsWith('/api/v1/tenants/dashboard/pending/') &&
+                        res.request().method() === 'POST' &&
+                        res.status() === 200,
+                    { timeout: 20_000 }
+                );
                 await dashboard.loginAs(env.adminEmail, env.adminPassword);
                 await dashboard.gotoDashboard();
+                await emptyPendingPromise;
                 await dashboard.assertPendingTableStructure();
 
-                const rows = await dashboard.getPendingTableRows();
-                expect(rows).toHaveLength(0);
+                await expect
+                    .poll(async () => (await dashboard.getPendingTableRows()).length, { timeout: 10_000 })
+                    .toBe(0);
 
                 for (const viewport of [
                     { width: 1024, height: 768 },
@@ -67,6 +77,69 @@ test.describe(
                     expect(
                         overflow,
                         `Unexpected page horizontal overflow (${overflow}px) at ${viewport.width}px`
+                    ).toBeLessThanOrEqual(2);
+                }
+
+                dashboard.assertZeroRuntimeErrors();
+            } finally {
+                dashboard.stopRuntimeGuard();
+            }
+        });
+
+        test('[DSBCRM-DASH-015] Populated 7-column table with long full_name and reason keeps page horizontal overflow <= 2px at 1024px and 768px', async ({
+            page,
+        }) => {
+            const env = requireDsbBillingWebEnv();
+            const dashboard = new DashboardPage(page, env.crmWebUrl);
+            dashboard.startRuntimeGuard();
+            try {
+                await page.route('**/api/v1/tenants/dashboard/pending/', async (route) => {
+                    if (route.request().method() === 'OPTIONS') {
+                        await route.continue();
+                        return;
+                    }
+                    await route.fulfill({
+                        status: 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify({
+                            count: PENDING_UI_RENDER_VARIANTS.length,
+                            next: null,
+                            previous: null,
+                            results: PENDING_UI_RENDER_VARIANTS.map((v) => v.item),
+                        }),
+                    });
+                });
+
+                const populatedPendingPromise = page.waitForResponse(
+                    (res) =>
+                        res.url().endsWith('/api/v1/tenants/dashboard/pending/') &&
+                        res.request().method() === 'POST' &&
+                        res.status() === 200,
+                    { timeout: 20_000 }
+                );
+                await dashboard.loginAs(env.adminEmail, env.adminPassword);
+                await dashboard.gotoDashboard();
+                await populatedPendingPromise;
+                await dashboard.assertPendingTableStructure();
+                await expect
+                    .poll(async () => (await dashboard.getPendingTableRows()).length, { timeout: 15_000 })
+                    .toBe(PENDING_UI_RENDER_VARIANTS.length);
+
+                for (const viewport of [
+                    { width: 1024, height: 768 },
+                    { width: 768, height: 1024 },
+                ]) {
+                    await page.setViewportSize(viewport);
+                    const overflow = await page.evaluate(() => {
+                        const win = globalThis as unknown as {
+                            innerWidth: number;
+                            document: { documentElement: { scrollWidth: number } };
+                        };
+                        return win.document.documentElement.scrollWidth - win.innerWidth;
+                    });
+                    expect(
+                        overflow,
+                        `Populated 7-col table caused page horizontal overflow (${overflow}px) at ${viewport.width}px`
                     ).toBeLessThanOrEqual(2);
                 }
 

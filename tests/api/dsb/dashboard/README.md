@@ -24,15 +24,17 @@
     - `[DSB-DASH-008]` Unauthenticated `401` + zero info leak across all 10 dashboard & export routes.
     - `[DSB-DASH-009]` Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` + zero info leak across all 10 routes.
     - `[DSB-DASH-010]` Malformed and reversed date ranges return `400`/`422` without info leaks.
-- **`pending-rejected.positive.api.spec.ts`** (`[DSB-DASH-012..015]`, `#23591`):
+- **`pending-rejected.positive.api.spec.ts`** (`[DSB-DASH-012..015]`, `[DSB-DASH-028]`, `#23591`):
     - `[DSB-DASH-012]` (`@prod_safe`, `@smoke`) Verifies `POST` & `GET /v1/tenants/dashboard/pending/` schema parity, Agent & Tenant Admin read access, pagination, unknown `client[]` safety, and strict no-PII-leak in `rejected_by`.
     - `[DSB-DASH-013]` (`@mutating`) Live lifecycle: `applied` shift appears with `rejected_by: null`, increments `pending_summary.count` & `funnel.leaks.apply_not_confirmed`; after HR refuse stays in `/pending/` with `position: "HR"`, decrements `pending_summary.count`, retains `apply_not_confirmed`, and cleans up in `afterEach`.
     - `[DSB-DASH-014]` (`@mutating`) Role mapping & exclusions: Agent refuse → `position: "агент"`, Tenant Admin refuse → `position: "адміністратор"`, assigned shift excluded from `/pending/`.
     - `[DSB-DASH-015]` (`@mutating`) Period filtering by shift start date and `client[]` store UUID filtering.
-- **`pending-rejected.negative.api.spec.ts`** (`[DSB-DASH-016..018]`, `#23591`):
+    - `[DSB-DASH-028]` (`@mutating`, currently `test.fixme`) Strict `rejected_by.reason` verification (pending BE `feature/23591-rejected-by-reason` `2b1f8da` deployment to `dev`).
+- **`pending-rejected.negative.api.spec.ts`** (`[DSB-DASH-016..018]`, `[DSB-DASH-029]`, `#23591`):
     - `[DSB-DASH-016]` (`@prod_safe`, `@security`) Unauthenticated & invalid-token `401` on `POST` & `GET /pending/` with zero info leak.
     - `[DSB-DASH-017]` (`@mutating`, `@security`) Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` on `POST` & `GET /pending/`.
     - `[DSB-DASH-018]` (`@mutating`, `@boundary`, `@security`) Data-driven BVA & SQLi/XSS fuzzing on `/pending/` filter body with zero 500s or info leaks.
+    - `[DSB-DASH-029]` (`@mutating`, `@boundary`, `test.fail`) Tracks known minor bug `#125668`: non-existent calendar date `2026-02-30` returns HTTP `500` instead of `400`.
 - **`with-worked.positive.api.spec.ts`** (`[DSB-DASH-019..024]`, `#23570`):
     - `[DSB-DASH-019]` (`@prod_safe`, `@smoke`) Verifies `POST` & `GET /v1/tenants/dashboard/` parity for Tenant Admin and Agent, `with_worked >= with_rated`, `leaks.worked_not_rated === with_worked - with_rated`, updated `funnel.legends.with_worked` tokens, and typed `kpis.worked` schema.
     - `[DSB-DASH-020]` (`@mutating`) Full contractor FSM progression (`applied` → `assigned` → `working` → `completed` → `reported` → `agreed` without star rating) verifying exact deltas on `with_worked`, `with_rated`, `worked_not_rated`, and `agreed_assignments`.

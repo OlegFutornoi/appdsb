@@ -14,8 +14,9 @@ export interface PendingTableRow {
     store: string;
     position: string;
     shift: string;
-    waiting: string;
-    rejectedBy: string;
+    status: string;
+    user: string;
+    reason: string;
 }
 
 export interface RuntimeGuardReport {
@@ -230,7 +231,7 @@ export class DashboardPage {
         return this.page
             .locator('section, article, div')
             .filter({ has: this.pendingTableHeading })
-            .filter({ has: this.page.locator('.ant-table-thead th', { hasText: 'Відхилено' }) })
+            .filter({ has: this.page.locator('.ant-table-thead') })
             .last();
     }
 
@@ -243,6 +244,8 @@ export class DashboardPage {
         const rawHeaders = await headerCells.allInnerTexts();
         const visibleHeaders = rawHeaders.map((h) => h.trim()).filter(Boolean);
         expect(visibleHeaders).toEqual([...PENDING_TABLE_HEADERS]);
+        expect(visibleHeaders).not.toContain('Чекає');
+        expect(visibleHeaders).not.toContain('Відхилено');
     }
 
     private getFunnelCard(): Locator {
@@ -370,8 +373,9 @@ export class DashboardPage {
                 store: (texts[1] ?? '').replace(/\s+/g, ' ').trim(),
                 position: (texts[2] ?? '').replace(/\s+/g, ' ').trim(),
                 shift: (texts[3] ?? '').replace(/\s+/g, ' ').trim(),
-                waiting: (texts[4] ?? '').replace(/\s+/g, ' ').trim(),
-                rejectedBy: (texts[5] ?? '').replace(/\s+/g, ' ').trim(),
+                status: (texts[4] ?? '').replace(/\s+/g, ' ').trim(),
+                user: (texts[5] ?? '').replace(/\s+/g, ' ').trim(),
+                reason: (texts[6] ?? '').replace(/\s+/g, ' ').trim(),
             });
         }
         return parsed;

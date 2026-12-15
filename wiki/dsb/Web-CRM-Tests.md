@@ -64,12 +64,13 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 - **`dashboard.negative.web.spec.ts`** (`[DSBCRM-DASH-006]`, `@prod_safe`, `@security`):
     - `[DSBCRM-DASH-006]` Unauthenticated visitor is redirected to `/login` and cannot load tenant dashboard data.
 - **`pending-rejected.positive.web.spec.ts`** (`[DSBCRM-DASH-007..009]`, `#23591`):
-    - `[DSBCRM-DASH-007]` (`@prod_safe`, `@smoke`) Verifies renamed table «Відгуки чекають підтвердження або Відхилені» (legacy «Відгуки без рішень» absent) and 6 columns including «Відхилено» for both Tenant Admin and Agent with zero runtime errors.
-    - `[DSBCRM-DASH-008]` (`@mutating`) Live BE→FE parity: creates `applied` shift → verifies funnel badge «відхилені або непідтверджені» and `—` in «Відхилено» → refuses as Agent → reloads and verifies ПІБ, `агент`, `Europe/Kyiv` `ДД.ММ.РРРР ГГ:хх`, and waiting tag.
-    - `[DSBCRM-DASH-009]` (`@prod_safe`) Verifies UI rendering across all `rejected_by` role positions (`агент`, `адміністратор`, `HR`, `супервайзер`, `користувач`, `Система`/`автоматично`), dash for `null`, Kyiv timezone formatting, and XSS escaping.
-- **`pending-rejected.negative.web.spec.ts`** (`[DSBCRM-DASH-010..011]`, `#23591`, `@prod_safe`):
+    - `[DSBCRM-DASH-007]` (`@prod_safe`, `@smoke`) Verifies renamed table «Відгуки чекають підтвердження або Відхилені» (legacy «Відгуки без рішень» absent) and 7 columns (`Статус`, `Користувач`, `Причина відміни`) for both Tenant Admin and Agent with zero runtime errors.
+    - `[DSBCRM-DASH-008]` (`@mutating`) Live BE→FE parity: creates `applied` shift → verifies funnel badge «відхилені або непідтверджені», `Чекає N дн.`, and `—` in `Користувач`/`Причина відміни` → refuses as Agent → reloads and verifies `Відхилено ДД.ММ.РРРР ГГ:хх` (`Europe/Kyiv`), actor ПІБ in `Користувач`, and `reason` (or `—`).
+    - `[DSBCRM-DASH-009]` (`@prod_safe`) Verifies 7-column UI rendering across `applied`, all `rejected_by` roles, `Система`/`автоматично`, `reason` text & `null`→`—`, Kyiv timezone formatting, and XSS escaping in both `full_name` and `reason`.
+- **`pending-rejected.negative.web.spec.ts`** (`[DSBCRM-DASH-010..011]`, `[DSBCRM-DASH-015]`, `#23591`, `@prod_safe`):
     - `[DSBCRM-DASH-010]` Unauthenticated visitor redirected to `/login` without loading `/pending/`.
     - `[DSBCRM-DASH-011]` Empty state & responsive check (`1024px`, `768px`) without page-level horizontal overflow or runtime errors.
+    - `[DSBCRM-DASH-015]` Populated 7-column table with long `full_name` and `reason` keeps horizontal overflow `<= 2px` at `1024px` and `768px`.
 - **`with-worked.positive.web.spec.ts`** (`[DSBCRM-DASH-012..013]`, `#23570`):
     - `[DSBCRM-DASH-012]` (`@prod_safe`, `@smoke`) Network-to-UI parity for both Tenant Admin and Agent: verifies «Відпрацьовано змін» and «Підтверджено керуючим» labels & counts match live API `funnel.with_worked` / `funnel.with_rated` with `with_worked >= with_rated`, no `>100%` anomaly, and zero runtime errors.
     - `[DSBCRM-DASH-013]` (`@mutating`) Hybrid API + UI (`#23510`): captures baseline UI counts on `/` (`7 дн.`), seeds a same-day direct-`agreed` shift via API + Django Admin (no `completed` transition), reloads `/` and verifies exact `+1` UI & API delta on both stages without `>100%` anomaly, cleaning up in `afterEach`.

@@ -1,15 +1,15 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 353,
+        "totalTests": 356,
         "byDomain": {
             "DS API": 170,
             "Infra": 14,
-            "DSB API": 57,
+            "DSB API": 59,
             "DS CRM Web": 26,
             "DS": 37,
             "DSB": 6,
-            "DSB CRM Web": 18,
+            "DSB CRM Web": 19,
             "DS E2E": 17,
             "DS HR Web": 5,
             "DSB HR Web": 3
@@ -17,27 +17,27 @@
         "byTag": {
             "@ds_api": 154,
             "@smoke": 102,
-            "@regression": 306,
-            "@positive": 209,
-            "@mutating": 245,
-            "@orders": 269,
-            "@negative": 136,
-            "@boundary": 79,
-            "@security": 89,
+            "@regression": 309,
+            "@positive": 210,
+            "@mutating": 247,
+            "@orders": 272,
+            "@negative": 138,
+            "@boundary": 81,
+            "@security": 91,
             "@auth": 28,
             "@ds_crm_api": 42,
             "@prod": 56,
-            "@prod_safe": 108,
+            "@prod_safe": 109,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 26,
             "@ds": 54,
             "@launch": 9,
-            "@dsb_crm_api": 34,
+            "@dsb_crm_api": 36,
             "@profile": 24,
             "@dsb_api": 17,
             "@dsb": 6,
-            "@dsb_crm": 18,
+            "@dsb_crm": 19,
             "@e2e": 17,
             "@ds_hr": 5,
             "@dsb_hr": 3
@@ -5167,7 +5167,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 49
+            "line": 54
         },
         {
             "id": "DSB-DASH-013",
@@ -5185,7 +5185,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 109
+            "line": 114
         },
         {
             "id": "DSB-DASH-014",
@@ -5203,7 +5203,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 162
+            "line": 167
         },
         {
             "id": "DSB-DASH-015",
@@ -5221,7 +5221,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 231
+            "line": 236
         },
         {
             "id": "DSB-DASH-016",
@@ -5240,7 +5240,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 34
+            "line": 59
         },
         {
             "id": "DSB-DASH-017",
@@ -5260,7 +5260,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 67
+            "line": 92
         },
         {
             "id": "DSB-DASH-018",
@@ -5280,7 +5280,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 95
+            "line": 120
         },
         {
             "id": "DSB-DASH-019",
@@ -5447,6 +5447,44 @@
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
             "line": 35
+        },
+        {
+            "id": "DSB-DASH-028",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Positive Lifecycle) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Refused shift exposes rejected_by.reason matching the selected refuse reason text",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
+            "line": 270
+        },
+        {
+            "id": "DSB-DASH-029",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused API (Negative RBAC, BVA & Security Fuzzing) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Non-existent calendar date 2026-02-30 on POST /v1/tenants/dashboard/pending/ returns 400 instead of 500 (known bug #125668)",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
+            "line": 147
         },
         {
             "id": "DSB-INVITE-001",
@@ -6069,7 +6107,7 @@
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
-            "title": "Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 6 columns including «Відхилено» and zero runtime errors",
+            "title": "Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 7 columns including «Статус», «Користувач», «Причина відміни» and zero runtime errors",
             "tags": [
                 "@dsb_crm",
                 "@prod_safe",
@@ -6079,7 +6117,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 39
+            "line": 37
         },
         {
             "id": "DSBCRM-DASH-008",
@@ -6087,7 +6125,7 @@
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Pending & Refused Web UI (Positive Live E2E) — https://redmine.eco-n-tech.co.uk/issues/23591",
-            "title": "Live BE->FE parity: applied shift shows funnel badge «відхилені або непідтверджені» and dash in «Відхилено»; after Agent refuse, row displays ПІБ, «агент», Kyiv DD.MM.YYYY HH:mm, and waiting tag",
+            "title": "Live BE->FE parity: applied shift shows funnel badge «відхилені або непідтверджені», «Чекає N дн.», and dashes; after Agent refuse, row displays «Відхилено DD.MM.YYYY HH:mm», actor ПІБ in «Користувач», and reason (or dash)",
             "tags": [
                 "@dsb_crm",
                 "@mutating",
@@ -6097,7 +6135,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 138
+            "line": 140
         },
         {
             "id": "DSBCRM-DASH-009",
@@ -6105,7 +6143,7 @@
             "runner": "playwright-crm",
             "feature": "dashboard",
             "suite": "DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
-            "title": "Pending/Refused table renders all rejected_by role positions, Система/автоматично, dash for applied, Kyiv DD.MM.YYYY HH:mm time, and escapes XSS safely",
+            "title": "Pending/Refused table renders «Статус» (Чекає / Відхилено Kyiv time), «Користувач», «Причина відміни» (text or dash), and escapes XSS in both full_name and reason",
             "tags": [
                 "@dsb_crm",
                 "@prod_safe",
@@ -6115,7 +6153,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 68
+            "line": 66
         },
         {
             "id": "DSBCRM-DASH-010",
@@ -6135,7 +6173,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
-            "line": 19
+            "line": 20
         },
         {
             "id": "DSBCRM-DASH-011",
@@ -6155,7 +6193,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
-            "line": 29
+            "line": 30
         },
         {
             "id": "DSBCRM-DASH-012",
@@ -6211,6 +6249,26 @@
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/with-worked.negative.web.spec.ts",
             "line": 18
+        },
+        {
+            "id": "DSBCRM-DASH-015",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "dashboard",
+            "suite": "DSB Dashboard Pending & Refused Web UI (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "title": "Populated 7-column table with long full_name and reason keeps page horizontal overflow <= 2px at 1024px and 768px",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
+            "line": 89
         },
         {
             "id": "E2E-ANALYTICS-001",

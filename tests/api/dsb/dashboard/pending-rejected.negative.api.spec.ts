@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
+import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
+import { dashboardPendingPageSchema } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import {
     PENDING_INVALID_DATE_BVA_CASES,
     PENDING_PAGINATION_BVA_CASES,
@@ -16,6 +18,29 @@ function createDashboardApi(): DashboardApi {
         adminEmail: env.adminEmail,
         adminPassword: env.adminPassword,
     });
+}
+
+function assertPendingBvaOrFuzz200Body(
+    label: string,
+    body: Record<string, unknown>,
+    status: number,
+    data: unknown
+): void {
+    if (status !== 200) return;
+    const parsed = assertSchema(dashboardPendingPageSchema, data, `POST /pending/ (${label})`);
+    if (label.includes('unknown client UUID')) {
+        expect(parsed.count).toBe(0);
+        expect(parsed.results).toHaveLength(0);
+    }
+    if (label.includes('oversized limit')) {
+        expect(parsed.results.length).toBeLessThanOrEqual(1000);
+    }
+    if ('search' in body) {
+        expect(
+            parsed.results,
+            `OWASP API8: search fuzz "${label}" must not bypass filter and return rows`
+        ).toHaveLength(0);
+    }
 }
 
 test.describe(
@@ -115,7 +140,27 @@ test.describe(
                     `Filter BVA/Fuzz "${bvaCase.label}" returned unexpected HTTP ${res.status}`
                 ).toContain(res.status);
                 assertNoServerInfoLeak(res.data);
+                assertPendingBvaOrFuzz200Body(bvaCase.label, bvaCase.body, res.status, res.data);
             }
+        });
+
+        test('[DSB-DASH-029] Non-existent calendar date 2026-02-30 on POST /v1/tenants/dashboard/pending/ returns 400 instead of 500 (known bug #125668)', async () => {
+            test.fail(
+                true,
+                'Known minor bug from Journal #125668: 2026-02-30 returns HTTP 500 ValueError instead of 400 — https://redmine.eco-n-tech.co.uk/issues/23591'
+            );
+            const env = requireDsbBillingApiEnv();
+            const authApi = new ToworkAuthApi(env.apiUrl);
+            const adminAuth = await authApi.loginWithEmail(env.adminEmail, env.adminPassword);
+            const api = createDashboardApi();
+
+            const res = await api.rawPost(
+                'pending/',
+                { date_from: '2026-02-30', date_to: '2026-03-05' },
+                adminAuth.token
+            );
+            expect(res.status).toBe(400);
+            assertNoServerInfoLeak(res.data);
         });
     }
 );

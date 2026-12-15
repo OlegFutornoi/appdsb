@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv, requireDsbShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
+import type { DashboardPendingRejectedBy } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { FORBIDDEN_REJECTED_BY_KEYS } from '@shared/helpers/dashboardPendingCases.js';
 import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
@@ -23,7 +24,7 @@ function getWideDashboardPeriod(): { date_from: string; date_to: string } {
     return { date_from: fmt(from), date_to: fmt(to) };
 }
 
-function assertNoPiiLeakInRejectedBy(rejectedBy: Record<string, unknown> | null): void {
+function assertNoPiiLeakInRejectedBy(rejectedBy: DashboardPendingRejectedBy | null): void {
     if (!rejectedBy) return;
     for (const forbiddenKey of FORBIDDEN_REJECTED_BY_KEYS) {
         expect(
@@ -31,7 +32,11 @@ function assertNoPiiLeakInRejectedBy(rejectedBy: Record<string, unknown> | null)
             `rejected_by must NOT expose forbidden key "${forbiddenKey}"`
         ).toBe(false);
     }
-    expect(Object.keys(rejectedBy).sort()).toEqual(['full_name', 'position', 'rejected_at']);
+    const keys = Object.keys(rejectedBy).sort();
+    const expectedKeys = Object.prototype.hasOwnProperty.call(rejectedBy, 'reason')
+        ? ['full_name', 'position', 'reason', 'rejected_at']
+        : ['full_name', 'position', 'rejected_at'];
+    expect(keys).toEqual(expectedKeys);
 }
 
 test.describe(
@@ -68,7 +73,7 @@ test.describe(
             expect(paginated.results.length).toBeLessThanOrEqual(1);
 
             for (const row of [...adminPost.results, ...agentPost.results]) {
-                assertNoPiiLeakInRejectedBy(row.rejected_by as Record<string, unknown> | null);
+                assertNoPiiLeakInRejectedBy(row.rejected_by);
             }
 
             // Unknown client UUID returns 200 with empty results (no 500)
@@ -151,7 +156,7 @@ test.describe(
             expect(refusedRow!.rejected_by!.full_name.trim().length).toBeGreaterThan(0);
             expect(Date.parse(refusedRow!.rejected_by!.rejected_at)).toBeGreaterThanOrEqual(beforeRefuseMs);
             expect(refusedRow!.waiting_days).toBeGreaterThanOrEqual(0);
-            assertNoPiiLeakInRejectedBy(refusedRow!.rejected_by as Record<string, unknown>);
+            assertNoPiiLeakInRejectedBy(refusedRow!.rejected_by);
 
             // pending_summary.count counts ONLY applied (not refused)
             expect(overviewRefused.pending_summary?.count).toBe((overviewApplied.pending_summary?.count ?? 1) - 1);
@@ -186,7 +191,7 @@ test.describe(
             const agentRow = afterAgentRefuse.results.find((r) => r.contractor_shift_id === ctxAgent.contractorShiftId);
             expect(agentRow, 'Agent-refused shift must appear in /pending/').toBeDefined();
             expect(agentRow!.rejected_by?.position).toBe('агент');
-            assertNoPiiLeakInRejectedBy(agentRow!.rejected_by as Record<string, unknown>);
+            assertNoPiiLeakInRejectedBy(agentRow!.rejected_by);
 
             // Case B: Refuse by Tenant Admin -> position "адміністратор"
             const adminAuth = await authApi.loginWithEmail(billingEnv.adminEmail, billingEnv.adminPassword);
@@ -208,7 +213,7 @@ test.describe(
             const adminRow = afterAdminRefuse.results.find((r) => r.contractor_shift_id === ctxAdmin.contractorShiftId);
             expect(adminRow, 'Admin-refused shift must appear in /pending/').toBeDefined();
             expect(adminRow!.rejected_by?.position).toBe('адміністратор');
-            assertNoPiiLeakInRejectedBy(adminRow!.rejected_by as Record<string, unknown>);
+            assertNoPiiLeakInRejectedBy(adminRow!.rejected_by);
 
             // Case C: Assigned shift must NOT appear in /pending/ and counts in funnel.with_confirmed
             const ctxAssigned = await createDsbShiftForRating({
@@ -260,6 +265,39 @@ test.describe(
             const pastTo = new Date(Date.now() - 370 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
             const byPastPeriod = await api.getPending({ date_from: pastFrom, date_to: pastTo, limit: 100, offset: 0 });
             expect(byPastPeriod.results.some((r) => r.contractor_shift_id === ctx.contractorShiftId)).toBe(false);
+        });
+
+        test('[DSB-DASH-028] Refused shift exposes rejected_by.reason matching the selected refuse reason text', async () => {
+            test.fixme(
+                true,
+                'BE feature/23591-rejected-by-reason (2b1f8da) is not yet merged/deployed to dev — https://redmine.eco-n-tech.co.uk/issues/23591'
+            );
+            const api = createDashboardApi();
+            const period = getWideDashboardPeriod();
+
+            const ctx = await createDsbShiftForRating({
+                testId: 'DSB-DASH-028',
+                targetStage: 'applied',
+                cleanup,
+                alwaysCleanup: true,
+            });
+            const reasons = await ctx.shiftsApi.listShiftRefuseReasons();
+            const selectedReason = reasons.find((r) => r.is_active && !r.is_system) ?? reasons[0];
+            expect(selectedReason, 'At least one active refuse reason must exist').toBeDefined();
+            await ctx.shiftsApi.refuseContractorShift(ctx.contractorId, ctx.contractorShiftId, selectedReason!.id, {
+                role: 'agent',
+            });
+
+            const afterRefuse = await api.getPending({
+                ...period,
+                client: [ctx.hrProfile.company.id],
+                limit: 100,
+                offset: 0,
+            });
+            const row = afterRefuse.results.find((r) => r.contractor_shift_id === ctx.contractorShiftId);
+            expect(row?.rejected_by).toBeDefined();
+            expect(Object.prototype.hasOwnProperty.call(row!.rejected_by, 'reason')).toBe(true);
+            expect(row!.rejected_by!.reason).toBe(selectedReason!.name);
         });
     }
 );

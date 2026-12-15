@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv, requireDsbShiftApiEnv } from '@config/env.js';
-import type { DashboardPendingPage } from '@shared/api/dsb/schemas/dashboard.schema.js';
+import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
+import { dashboardPendingPageSchema, type DashboardPendingPage } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import {
     formatKyivDateTime,
@@ -11,17 +12,14 @@ import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
 import { DashboardPage, type PendingTableRow } from '@tests/web/dsb/crm/pages/DashboardPage.js';
 
 function assertPendingRowMatchesVariant(row: PendingTableRow, variant: PendingUiVariantCase): void {
-    expect(row.waiting, `Waiting tag missing for ${variant.label}`).toMatch(/Чекає|\d+/);
-    if (variant.expectDashOnly) {
-        expect(row.rejectedBy, `Applied row must show dash in «Відхилено»`).toMatch(/^[-—–]$/);
-        return;
-    }
-    for (const fragment of variant.expectedRejectedTextFragments) {
+    for (const fragment of variant.expectedStatusFragments) {
         expect(
-            row.rejectedBy,
-            `Expected "${fragment}" in «Відхилено» cell for ${variant.label} (got "${row.rejectedBy}")`
+            row.status,
+            `Expected "${fragment}" in «Статус» cell for ${variant.label} (got "${row.status}")`
         ).toContain(fragment);
     }
+    expect(row.user, `Unexpected «Користувач» cell for ${variant.label}`).toBe(variant.expectedUserText);
+    expect(row.reason, `Unexpected «Причина відміни» cell for ${variant.label}`).toBe(variant.expectedReasonText);
 }
 
 test.describe(
@@ -36,7 +34,7 @@ test.describe(
         ],
     },
     () => {
-        test('[DSBCRM-DASH-007] Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 6 columns including «Відхилено» and zero runtime errors', async ({
+        test('[DSBCRM-DASH-007] Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 7 columns including «Статус», «Користувач», «Причина відміни» and zero runtime errors', async ({
             page,
         }) => {
             const webEnv = requireDsbBillingWebEnv();
@@ -65,7 +63,7 @@ test.describe(
             }
         });
 
-        test('[DSBCRM-DASH-009] Pending/Refused table renders all rejected_by role positions, Система/автоматично, dash for applied, Kyiv DD.MM.YYYY HH:mm time, and escapes XSS safely', async ({
+        test('[DSBCRM-DASH-009] Pending/Refused table renders «Статус» (Чекає / Відхилено Kyiv time), «Користувач», «Причина відміни» (text or dash), and escapes XSS in both full_name and reason', async ({
             page,
         }) => {
             const webEnv = requireDsbBillingWebEnv();
@@ -100,10 +98,14 @@ test.describe(
                     assertPendingRowMatchesVariant(row, variant);
                 }
 
-                const xssTriggered = await page.evaluate(() =>
-                    Boolean((globalThis as unknown as { __xssPending23591?: unknown }).__xssPending23591)
-                );
-                expect(xssTriggered, 'XSS payload in rejected_by.full_name must NOT execute').toBe(false);
+                const xssTriggered = await page.evaluate(() => {
+                    const win = globalThis as unknown as {
+                        __xssPending23591?: unknown;
+                        __xssPending23591Reason?: unknown;
+                    };
+                    return Boolean(win.__xssPending23591 || win.__xssPending23591Reason);
+                });
+                expect(xssTriggered, 'XSS payload in rejected_by.full_name or reason must NOT execute').toBe(false);
 
                 dashboard.assertZeroRuntimeErrors();
             } finally {
@@ -135,7 +137,7 @@ test.describe(
             await cleanup.runAll();
         });
 
-        test('[DSBCRM-DASH-008] Live BE->FE parity: applied shift shows funnel badge «відхилені або непідтверджені» and dash in «Відхилено»; after Agent refuse, row displays ПІБ, «агент», Kyiv DD.MM.YYYY HH:mm, and waiting tag', async ({
+        test('[DSBCRM-DASH-008] Live BE->FE parity: applied shift shows funnel badge «відхилені або непідтверджені», «Чекає N дн.», and dashes; after Agent refuse, row displays «Відхилено DD.MM.YYYY HH:mm», actor ПІБ in «Користувач», and reason (or dash)', async ({
             page,
         }) => {
             const webEnv = requireDsbBillingWebEnv();
@@ -160,7 +162,11 @@ test.describe(
                 );
                 await dashboard.loginAs(webEnv.adminEmail, webEnv.adminPassword);
                 await dashboard.gotoDashboard();
-                const appliedPendingPayload = (await (await appliedPendingPromise).json()) as DashboardPendingPage;
+                const appliedPendingPayload = assertSchema(
+                    dashboardPendingPageSchema,
+                    await (await appliedPendingPromise).json(),
+                    'POST /api/v1/tenants/dashboard/pending/ (applied)'
+                );
 
                 const apiAppliedRow = appliedPendingPayload.results.find(
                     (r) => r.contractor_shift_id === ctx.contractorShiftId
@@ -172,10 +178,11 @@ test.describe(
                 await dashboard.assertFunnelRejectedOrUnconfirmedBadgeVisible();
                 await dashboard.assertPendingTableStructure();
                 const uiAppliedRow = await dashboard.waitForPendingRowByContractor(apiAppliedRow!.full_name, (r) =>
-                    /^[-—–]$/.test(r.rejectedBy)
+                    r.status.includes('Чекає')
                 );
-                expect(uiAppliedRow.rejectedBy).toMatch(/^[-—–]$/);
-                expect(uiAppliedRow.waiting).toMatch(/Чекає|\d+/i);
+                expect(uiAppliedRow.status).toMatch(/Чекає/i);
+                expect(uiAppliedRow.user).toMatch(/^[-—–]$/);
+                expect(uiAppliedRow.reason).toMatch(/^[-—–]$/);
 
                 // 2. Refuse the shift as Agent via API
                 const reasonId = await ctx.shiftsApi.getFirstActiveRefuseReasonId();
@@ -193,7 +200,11 @@ test.describe(
                 );
                 await page.reload({ waitUntil: 'domcontentloaded' });
                 await dashboard.gotoDashboard();
-                const refusedPendingPayload = (await (await refusedPendingPromise).json()) as DashboardPendingPage;
+                const refusedPendingPayload = assertSchema(
+                    dashboardPendingPageSchema,
+                    await (await refusedPendingPromise).json(),
+                    'POST /api/v1/tenants/dashboard/pending/ (refused)'
+                );
 
                 const apiRefusedRow = refusedPendingPayload.results.find(
                     (r) => r.contractor_shift_id === ctx.contractorShiftId
@@ -204,17 +215,24 @@ test.describe(
 
                 const expectedKyivTime = formatKyivDateTime(apiRefusedRow!.rejected_by!.rejected_at);
                 const uiRefusedRow = await dashboard.waitForPendingRowByContractor(apiRefusedRow!.full_name, (r) =>
-                    r.rejectedBy.includes(expectedKyivTime)
+                    r.status.includes(expectedKyivTime)
                 );
-                expect(uiRefusedRow.rejectedBy).toContain(apiRefusedRow!.rejected_by!.full_name);
-                expect(uiRefusedRow.rejectedBy).toContain('агент');
-                expect(uiRefusedRow.rejectedBy).toContain(expectedKyivTime);
-                expect(uiRefusedRow.waiting).toMatch(/Чекає|\d+/i);
+                expect(uiRefusedRow.status).toContain('Відхилено');
+                expect(uiRefusedRow.status).toContain(expectedKyivTime);
+                expect(uiRefusedRow.user).toContain(apiRefusedRow!.rejected_by!.full_name);
 
                 // Funnel badge still visible for unconfirmed refused shift
                 await dashboard.assertFunnelRejectedOrUnconfirmedBadgeVisible();
-
                 dashboard.assertZeroRuntimeErrors();
+
+                // Guard against silent fallback when BE `reason` field is not yet deployed on dev
+                const hasReasonKey = Object.prototype.hasOwnProperty.call(apiRefusedRow!.rejected_by!, 'reason');
+                test.fixme(
+                    !hasReasonKey,
+                    'BE feature/23591-rejected-by-reason (2b1f8da) not yet deployed on dev — https://redmine.eco-n-tech.co.uk/issues/23591'
+                );
+                const expectedReason = apiRefusedRow!.rejected_by!.reason?.trim() || '—';
+                expect(uiRefusedRow.reason).toBe(expectedReason);
             } finally {
                 dashboard.stopRuntimeGuard();
             }

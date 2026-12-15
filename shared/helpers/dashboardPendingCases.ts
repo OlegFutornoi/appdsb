@@ -4,7 +4,15 @@ export const PENDING_TABLE_TITLE = 'Відгуки чекають підтвер
 export const LEGACY_PENDING_TABLE_TITLE = 'Відгуки без рішень';
 export const FUNNEL_REJECTED_OR_UNCONFIRMED_TEXT = 'відхилені або непідтверджені';
 
-export const PENDING_TABLE_HEADERS = ['Виконавець', 'Магазин', 'Посада', 'Зміна', 'Чекає', 'Відхилено'] as const;
+export const PENDING_TABLE_HEADERS = [
+    'Виконавець',
+    'Магазин',
+    'Посада',
+    'Зміна',
+    'Статус',
+    'Користувач',
+    'Причина відміни',
+] as const;
 
 export const FORBIDDEN_REJECTED_BY_KEYS = ['phone', 'email', 'id', 'user_id', 'password', 'token'] as const;
 
@@ -115,8 +123,9 @@ export function formatKyivDateTime(isoTimestamp: string): string {
 export interface PendingUiVariantCase {
     label: string;
     item: DashboardPendingItem;
-    expectedRejectedTextFragments: string[];
-    expectDashOnly: boolean;
+    expectedStatusFragments: string[];
+    expectedUserText: string;
+    expectedReasonText: string;
 }
 
 const BASE_CLIENT = {
@@ -134,7 +143,12 @@ function makeVariantItem(
     suffix: string,
     contractorName: string,
     waitingDays: number,
-    rejectedBy: { full_name: string; position: PendingRejectedPosition; rejected_at: string } | null
+    rejectedBy: {
+        full_name: string;
+        position: PendingRejectedPosition;
+        rejected_at: string;
+        reason: string | null;
+    } | null
 ): DashboardPendingItem {
     return {
         contractor_shift_id: `33333333-3333-4333-8333-3333333333${suffix}`,
@@ -150,54 +164,84 @@ function makeVariantItem(
 
 export const PENDING_UI_RENDER_VARIANTS: readonly PendingUiVariantCase[] = [
     {
-        label: 'applied (rejected_by: null -> dash)',
+        label: 'applied (rejected_by: null -> Чекає N дн. + dashes)',
         item: makeVariantItem('01', 'Тестовий Очікувач', 2, null),
-        expectedRejectedTextFragments: ['—'],
-        expectDashOnly: true,
+        expectedStatusFragments: ['Чекає', '2'],
+        expectedUserText: '—',
+        expectedReasonText: '—',
     },
     {
-        label: 'refused by agent',
+        label: 'refused by agent with explicit reason',
         item: makeVariantItem('02', 'Виконавець Агент', 3, {
             full_name: 'Іван Агентенко',
             position: 'агент',
             rejected_at: '2026-12-08T12:30:00Z',
+            reason: 'Не підходить графік',
         }),
-        expectedRejectedTextFragments: ['Іван Агентенко', 'агент', formatKyivDateTime('2026-12-08T12:30:00Z')],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T12:30:00Z')],
+        expectedUserText: 'Іван Агентенко',
+        expectedReasonText: 'Не підходить графік',
     },
     {
-        label: 'refused by tenant admin',
+        label: 'refused by tenant admin with reason',
         item: makeVariantItem('03', 'Виконавець Адмін', 1, {
             full_name: 'Олена Адміненко',
             position: 'адміністратор',
             rejected_at: '2026-12-08T14:15:00Z',
+            reason: 'Відмова адміністратора',
         }),
-        expectedRejectedTextFragments: ['Олена Адміненко', 'адміністратор', formatKyivDateTime('2026-12-08T14:15:00Z')],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T14:15:00Z')],
+        expectedUserText: 'Олена Адміненко',
+        expectedReasonText: 'Відмова адміністратора',
     },
     {
-        label: 'refused by HR',
+        label: 'refused by HR with reason',
         item: makeVariantItem('04', 'Виконавець Ейчар', 4, {
             full_name: 'Марія Ейчаренко',
             position: 'HR',
             rejected_at: '2026-12-08T16:45:00Z',
+            reason: 'Недостатній досвід',
         }),
-        expectedRejectedTextFragments: ['Марія Ейчаренко', 'HR', formatKyivDateTime('2026-12-08T16:45:00Z')],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T16:45:00Z')],
+        expectedUserText: 'Марія Ейчаренко',
+        expectedReasonText: 'Недостатній досвід',
     },
     {
-        label: 'refused by supervisor',
+        label: 'refused by supervisor with null reason -> dash',
         item: makeVariantItem('05', 'Виконавець Супервайзер', 5, {
             full_name: 'Петро Супервайзеренко',
             position: 'супервайзер',
             rejected_at: '2026-12-08T18:05:00Z',
+            reason: null,
         }),
-        expectedRejectedTextFragments: [
-            'Петро Супервайзеренко',
-            'супервайзер',
-            formatKyivDateTime('2026-12-08T18:05:00Z'),
-        ],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T18:05:00Z')],
+        expectedUserText: 'Петро Супервайзеренко',
+        expectedReasonText: '—',
+    },
+    {
+        label: 'refused with empty string reason -> dash',
+        item: makeVariantItem('09', 'Виконавець ПорожняПричина', 2, {
+            full_name: 'Анна Тестова',
+            position: 'агент',
+            rejected_at: '2026-12-08T22:30:00Z', // 09.12.2026 00:30 Kyiv (+02:00, UTC midnight rollover)
+            reason: '',
+        }),
+        expectedStatusFragments: ['Відхилено', '09.12.2026 00:30'],
+        expectedUserText: 'Анна Тестова',
+        expectedReasonText: '—',
+    },
+    {
+        label: 'summer DST (+03:00) UTC midnight rollover & long full_name/reason',
+        item: makeVariantItem('10', 'Олександр Надзвичайнодовгепрізвище Іванович', 7, {
+            full_name: 'Костянтин Довгоіменний Адміністраторович',
+            position: 'адміністратор',
+            rejected_at: '2026-07-15T22:30:00Z', // 16.07.2026 01:30 Kyiv (+03:00 DST)
+            reason: 'Дуже довга причина відмови для перевірки перенесення тексту та відсутності горизонтального переповнення таблиці на вузькому екрані',
+        }),
+        expectedStatusFragments: ['Відхилено', '16.07.2026 01:30'],
+        expectedUserText: 'Костянтин Довгоіменний Адміністраторович',
+        expectedReasonText:
+            'Дуже довга причина відмови для перевірки перенесення тексту та відсутності горизонтального переповнення таблиці на вузькому екрані',
     },
     {
         label: 'refused by generic user',
@@ -205,36 +249,34 @@ export const PENDING_UI_RENDER_VARIANTS: readonly PendingUiVariantCase[] = [
             full_name: 'Сергій Користуваченко',
             position: 'користувач',
             rejected_at: '2026-12-08T19:20:00Z',
+            reason: 'Замовлення скасовано',
         }),
-        expectedRejectedTextFragments: [
-            'Сергій Користуваченко',
-            'користувач',
-            formatKyivDateTime('2026-12-08T19:20:00Z'),
-        ],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T19:20:00Z')],
+        expectedUserText: 'Сергій Користуваченко',
+        expectedReasonText: 'Замовлення скасовано',
     },
     {
-        label: 'refused_auto by system (Система / автоматично)',
+        label: 'refused_auto by system (Система / system reason)',
         item: makeVariantItem('07', 'Виконавець Авто', 6, {
             full_name: 'Система',
             position: 'автоматично',
             rejected_at: '2026-12-08T21:59:00Z',
+            reason: 'Зміну призначено іншому виконавцю',
         }),
-        expectedRejectedTextFragments: ['Система', 'автоматично', formatKyivDateTime('2026-12-08T21:59:00Z')],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T21:59:00Z')],
+        expectedUserText: 'Система',
+        expectedReasonText: 'Зміну призначено іншому виконавцю',
     },
     {
-        label: 'XSS payload in rejected_by.full_name must render as text, not execute',
+        label: 'XSS payload in rejected_by.full_name and reason must render as text, not execute',
         item: makeVariantItem('08', 'Виконавець Безпека', 1, {
             full_name: '<img src=x onerror="window.__xssPending23591=1">',
             position: 'агент',
             rejected_at: '2026-12-08T10:00:00Z',
+            reason: '<script>window.__xssPending23591Reason=1</script>',
         }),
-        expectedRejectedTextFragments: [
-            '<img src=x onerror="window.__xssPending23591=1">',
-            'агент',
-            formatKyivDateTime('2026-12-08T10:00:00Z'),
-        ],
-        expectDashOnly: false,
+        expectedStatusFragments: ['Відхилено', formatKyivDateTime('2026-12-08T10:00:00Z')],
+        expectedUserText: '<img src=x onerror="window.__xssPending23591=1">',
+        expectedReasonText: '<script>window.__xssPending23591Reason=1</script>',
     },
 ];
