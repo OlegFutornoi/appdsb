@@ -4,15 +4,15 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 258
-- **По доменах:** DS API: 163 | DS E2E: 17 | DS: 37 | DS CRM Web: 22 | DS HR Web: 5 | Infra: 14
+- **Автотестів (DS):** 262
+- **По доменах:** DS API: 163 | DS E2E: 17 | DS: 41 | DS CRM Web: 22 | DS HR Web: 5 | Infra: 14
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-logic-v22`, `feed-calendar`, `feed-filters`, `feed-ranking`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-lunch`, `order-search`, `order-shift-calendar`, `security`, `security-check`, `shift-lifecycle`, `shift-queue`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
+| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-invites`, `crm-logic-v22`, `feed-calendar`, `feed-filters`, `feed-ranking`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-lunch`, `order-search`, `order-shift-calendar`, `security`, `security-check`, `shift-lifecycle`, `shift-queue`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
 | [E2E Cross-System Tests — До Справи (DS)](./E2E-Tests.md) | `analytics`, `app-rating`, `milestone-push`, `order-cancel-guard`, `shift-lifecycle` | Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
 | [Mobile iOS Tests — До Справи (DS)](./Mobile-Tests.md) | `auth`, `crm-invites`, `feed-calendar`, `feed-chips`, `order-shift-calendar`, `registration`, `shift-queue`, `smoke` | Нативні UI-тести додатку До Справи (`com.towork`) на реальному iPhone (TestFlight). |
 | [Web Tests — DS CRM Cabinet](./Web-CRM-Tests.md) | `company-security`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-search`, `withdrawn-apply-requests` | Playwright Web UI тести DS CRM-кабінету менеджера / агента. |

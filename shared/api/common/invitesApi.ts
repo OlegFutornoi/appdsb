@@ -116,12 +116,22 @@ export class InvitesApi {
     async listMobileInviteShifts(
         contractorToken: string,
         inviteId: string,
-        options?: { includePast?: boolean }
+        options?: { includePast?: boolean; dateStart?: string; dateEnd?: string }
     ): Promise<MobileInviteShift[]> {
-        const query = options?.includePast !== undefined ? { include_past: options.includePast } : undefined;
+        const query: Record<string, string | boolean | undefined> = {};
+        if (options?.includePast !== undefined) {
+            query.include_past = options.includePast;
+        }
+        if (options?.dateStart !== undefined) {
+            query.date_start = options.dateStart;
+        }
+        if (options?.dateEnd !== undefined) {
+            query.date_end = options.dateEnd;
+        }
+        const hasQuery = Object.keys(query).length > 0;
         const res = await this.client.get<unknown>(`/v1/mobile/invites/${inviteId}/shifts/`, {
             headers: { Authorization: `Bearer ${contractorToken}` },
-            query,
+            query: hasQuery ? query : undefined,
         });
         if (!res.ok) {
             throw new Error(
