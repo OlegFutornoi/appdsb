@@ -4,6 +4,14 @@ export const INVITE_STATUSES = ['invited', 'rejected', 'confirmed'] as const;
 export const INVITE_ACTIONS = ['reject', 'confirm'] as const;
 
 const isoOffsetDateTimeSchema = z.iso.datetime({ offset: true });
+const promoDecimalStringSchema = z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Expected numeric decimal string');
+
+const invitePromoCampaignBadgeSchema = z.looseObject({
+    id: z.uuid(),
+    reward_type: z.enum(['cashback_bonus']),
+    reward_value: promoDecimalStringSchema,
+    badge_text: z.string().min(1).max(40),
+});
 
 export const createOrderInviteResponseSchema = z.looseObject({
     detail: z.string().min(1),
@@ -62,6 +70,10 @@ export const mobileInvitedOrderRefSchema = z.looseObject({
     date_start: z.string().nullable().optional(),
     date_end: z.string().nullable().optional(),
     categories: z.array(z.unknown()).optional(),
+    is_hot_offer: z.boolean().optional(),
+    is_campaign_promo: z.boolean().optional(),
+    promo_badge_text: z.string().nullable().optional(),
+    promo_campaign: invitePromoCampaignBadgeSchema.nullable().optional(),
 });
 
 export const mobileInvitedOrderItemSchema = z.looseObject({
@@ -80,6 +92,9 @@ export const mobileInviteShiftSchema = z.looseObject({
         .union([z.string(), z.looseObject({ id: z.string().min(1) })])
         .nullable()
         .optional(),
+    is_campaign_promo: z.boolean().optional(),
+    promo_badge_text: z.string().nullable().optional(),
+    promo_campaign: invitePromoCampaignBadgeSchema.nullable().optional(),
 });
 
 export const mobileInviteShiftsListSchema = z.array(mobileInviteShiftSchema);

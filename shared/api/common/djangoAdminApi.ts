@@ -693,4 +693,121 @@ export class DjangoAdminApi {
             );
         }
     }
+
+    /**
+     * Verifies Django Admin `/order/promocampaign/` is read-only for support (#23656):
+     * list view accessible (`200`), zero bulk delete actions, and `/add/` returns `403`.
+     */
+    async inspectPromoCampaignAdminReadOnly(allowRelogin = true): Promise<{
+        listStatus: number;
+        addStatus: number;
+        hasDeleteSelected: boolean;
+    }> {
+        await this.login();
+        const headers = { Cookie: this.getCookieHeader() };
+        const [listRes, addRes] = await Promise.all([
+            this.fetchWithNetworkRetry(`${this.baseUrl}/order/promocampaign/`, { headers, redirect: 'manual' }),
+            this.fetchWithNetworkRetry(`${this.baseUrl}/order/promocampaign/add/`, { headers, redirect: 'manual' }),
+        ]);
+        this.absorbCookies(listRes);
+        this.absorbCookies(addRes);
+        if (allowRelogin && listRes.status === 302 && (listRes.headers.get('location') ?? '').includes('/login/')) {
+            this.loggedIn = false;
+            return this.inspectPromoCampaignAdminReadOnly(false);
+        }
+        const listHtml = listRes.ok ? await listRes.text() : '';
+        return {
+            listStatus: listRes.status,
+            addStatus: addRes.status,
+            hasDeleteSelected: listHtml.includes('delete_selected'),
+        };
+    }
+
+    /**
+     * Physically deletes an ephemeral test `Client` location via Django Admin (`/client/client/<id>/delete/`).
+     * Strictly blocked on `TEST_ENV=prod` and requires the client name to start with `expectedNamePrefix`
+     * (default `'AQATEST_PROMO_'`) so real store locations can never be touched.
+     */
+    async hardDeleteTestClient(
+        clientId: string,
+        expectedNamePrefix = 'AQATEST_PROMO_',
+        allowRelogin = true
+    ): Promise<boolean> {
+        if (this.isProd) {
+            throw new Error(`Refusing hardDeleteTestClient(${clientId}) on TEST_ENV=prod`);
+        }
+        await this.login();
+        const deleteUrl = `${this.baseUrl}/client/client/${encodeURIComponent(clientId)}/delete/`;
+        const getRes = await this.fetchWithNetworkRetry(deleteUrl, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(getRes);
+
+        if (getRes.status === 404) {
+            return false;
+        }
+        if (getRes.status === 302) {
+            const location = getRes.headers.get('location') ?? '';
+            if (location.includes('/login/') && allowRelogin) {
+                this.loggedIn = false;
+                return this.hardDeleteTestClient(clientId, expectedNamePrefix, false);
+            }
+            return false;
+        }
+        if (!getRes.ok) {
+            throw new Error(`Django Admin GET ${deleteUrl} failed (HTTP ${getRes.status})`);
+        }
+
+        const html = await getRes.text();
+        if (!html.includes(expectedNamePrefix)) {
+            throw new Error(
+                `Refusing hardDeleteTestClient(${clientId}): delete page does not match prefix "${expectedNamePrefix}"`
+            );
+        }
+        const csrf = this.extractCsrfToken(html);
+        if (!csrf) {
+            throw new Error(`Missing CSRF token on ${deleteUrl}`);
+        }
+        const postRes = await this.fetchWithNetworkRetry(deleteUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Cookie: this.getCookieHeader(),
+                Referer: deleteUrl,
+            },
+            body: new URLSearchParams({ csrfmiddlewaretoken: csrf, post: 'yes' }).toString(),
+            redirect: 'manual',
+        });
+        this.absorbCookies(postRes);
+        return postRes.status === 302;
+    }
+
+    /**
+     * Finds a real `Client` UUID belonging to a different tenant (not in `excludeClientIds`)
+     * for read-only cross-tenant BOLA/isolation checks without mutating foreign tenants.
+     */
+    async findForeignClientId(excludeClientIds: ReadonlySet<string>, allowRelogin = true): Promise<string | null> {
+        await this.login();
+        const listRes = await this.fetchWithNetworkRetry(`${this.baseUrl}/client/client/`, {
+            headers: { Cookie: this.getCookieHeader() },
+            redirect: 'manual',
+        });
+        this.absorbCookies(listRes);
+        if (allowRelogin && listRes.status === 302 && (listRes.headers.get('location') ?? '').includes('/login/')) {
+            this.loggedIn = false;
+            return this.findForeignClientId(excludeClientIds, false);
+        }
+        if (!listRes.ok) {
+            return null;
+        }
+        const html = await listRes.text();
+        const matches = [...html.matchAll(/\/client\/client\/([0-9a-f-]{36})\/change\//gi)].map((m) => m[1]);
+        for (const id of matches) {
+            if (!excludeClientIds.has(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
 }

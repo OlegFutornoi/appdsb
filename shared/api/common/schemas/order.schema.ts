@@ -7,6 +7,7 @@ export const orderShiftSchema = z.looseObject({
     count_employees: z.number().int().nonnegative().optional(),
     shift_cost: z.union([z.string(), z.number()]).nullable().optional(),
     shift_currency: z.string().nullable().optional(),
+    is_promo_rate: z.boolean().optional(),
 });
 
 export const orderLunchFieldsSchema = z.looseObject({
@@ -23,6 +24,8 @@ export const orderEntitySchema = z.looseObject({
     status: z.string().min(1),
     is_open: z.boolean().optional(),
     hourly_rate: z.union([z.string(), z.number()]).nullable().optional(),
+    is_hot_offer: z.boolean().optional(),
+    promo_hourly_rate: z.union([z.string(), z.number()]).nullable().optional(),
     is_lunch_paid: z.boolean().optional(),
     lunch_duration: z.number().int().min(0).max(32767).nullable().optional(),
     lunch_rate: z.union([z.string(), z.number()]).nullable().optional(),
@@ -56,6 +59,9 @@ export const openOrderItemSchema = z.looseObject({
     client: openOrderClientSchema.nullable().optional(),
     order_display_company_name: z.string().nullable().optional(),
     order_display_company_logo: z.string().nullable().optional(),
+    is_hot_offer: z.boolean().optional(),
+    is_campaign_promo: z.boolean().optional(),
+    promo_badge_text: z.string().nullable().optional(),
 });
 
 export type OpenOrderItem = z.infer<typeof openOrderItemSchema>;
@@ -98,6 +104,10 @@ export const crmOrderDetailSchema = z.looseObject({
     categories: z.array(z.looseObject({ id: z.string().min(1) })).optional(),
     is_open: z.boolean().optional(),
     date_end: z.string().nullable().optional(),
+    hourly_rate: z.union([z.string(), z.number()]).nullable().optional(),
+    is_hot_offer: z.boolean().optional(),
+    promo_hourly_rate: z.union([z.string(), z.number()]).nullable().optional(),
+    shifts: z.array(orderShiftSchema).optional(),
     is_lunch_paid: z.boolean().optional(),
     lunch_duration: z.number().int().min(0).max(32767).nullable().optional(),
     lunch_rate: z.union([z.string(), z.number()]).nullable().optional(),

@@ -158,6 +158,16 @@
             "astRuleId": "NO_TRIVIAL_TRUE_POLL_UNTIL",
             "wrongPattern": "Calling pollUntil(async () => true, ...) as a settle window (returns immediately on tick 0), or wrapping an API call in .catch(() => ({ status: 400 })) before asserting status < 500.",
             "correctPattern": "Use a real condition in pollUntil (returning false until a duplicate/sentinel appears or timeout expires), and use raw HTTP methods to assert real status codes without swallowing 5xx."
+        },
+        {
+            "id": "AP-016",
+            "name": "Active Non-Deletable Promo Campaign Attached to Permanent Shared Store",
+            "severity": "blocker",
+            "scope": ["api", "web"],
+            "caughtInIssue": "#23656",
+            "astRuleId": null,
+            "wrongPattern": "Creating an active promo campaign (date_from: today) on permanent hrProfile.company.id, which cannot be deleted (400) and blocks same-day re-runs with 400 conflicts even after deactivation.",
+            "correctPattern": "Attach active/disabled-after-start campaigns exclusively to per-test ephemeral AQATEST_PROMO_* locations cleaned via CleanupRegistry, or reuse scheduled (future) deletable campaigns on shared HR stores."
         }
     ]
 }

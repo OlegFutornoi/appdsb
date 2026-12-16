@@ -10,7 +10,9 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - [`crm-invites`](#crm-invites)
 - [`dashboard`](#dashboard)
 - [`onboarding`](#onboarding)
+- [`promo-campaigns`](#promo-campaigns)
 - [`shift-lifecycle`](#shift-lifecycle)
+- [`store-promotions`](#store-promotions)
 
 ---
 
@@ -152,6 +154,37 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ---
 
+<a id="promo-campaigns"></a>
+
+## DSB Tenant Promo Campaigns API Tests (`#23656`)
+
+### Run Commands
+
+| Scope / Scenario                       | Command                                                                                                                                       |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Promo Campaigns API suite (`dev`) | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/promo-campaigns`                                      |
+| Positive suite only                    | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts` |
+| Negative / BVA / Security suite only   | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts` |
+| Prod-safe read/auth smoke checks       | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/promo-campaigns/*.spec.ts" --tag=@prod_safe`                                        |
+
+### Coverage Summary
+
+- **`promo-campaigns.positive.api.spec.ts` (`[DSB-CAMPAIGN-001]`–`[DSB-CAMPAIGN-010]`):**
+    - Full `scheduled` CRUD lifecycle (`POST`/`GET`/`PATCH` round-trip/`deactivate`/`activate`/`DELETE` `204`).
+    - `GET /v1/tenants/promo-campaigns/` `search` (`name`/`description`), `status` filter, pagination non-overlap, and Agent read-only `200`.
+    - Positive BVA: `100` active locations, single-day range, `40`-char `badge_text`, `255`-char `name`/`description`.
+    - Adjacent non-overlapping dates, schedule reuse after delete/deactivate, `active` & `disabled`-after-start allowed edits.
+    - Mobile API v2 (`open`, `detail`, `shifts`) & Mobile Invites (`/v1/mobile/invites/*`) pre-start & active badge delivery + deactivation clearing.
+    - Coexistence & rate orthogonality with `+10%` `is_hot_offer` store promotions.
+    - Confirmed (`agreed`) shift report (`GET .../report/`), `.xlsx` export (`GET .../report/export/`), deactivation cutoff, and Django Admin read-only verification.
+- **`promo-campaigns.negative.api.spec.ts` (`[DSB-CAMPAIGN-011]`–`[DSB-CAMPAIGN-020]`):**
+    - `POST`/`PATCH` scalar BVA & `client_ids` collection BVA (`0`, `101`, malformed/nil/deleted/foreign UUIDs).
+    - Date-overlap `400 conflicts` (exact, partial, boundary day, and started-then-disabled covered day).
+    - Status-based immutability locks (`active`, `disabled`-after-start, and `finished`).
+    - OWASP API1/API2/API3/API5/API8: anonymous `401`, HR/Contractor `403`, Agent write `403` (nil & real ID), `404` non-existent IDs, mass assignment, and SQLi/XSS/LIKE-wildcard fuzzing.
+
+---
+
 <a id="shift-lifecycle"></a>
 
 ## API-тести життєвого циклу змін DSB (`tests/api/dsb/shift-lifecycle/`)
@@ -245,5 +278,33 @@ DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run r
     - **`[DSB-SHIFT-007]`** — Заборона повторного оцінювання вже оціненої `agreed` зміни через обидва ендпоінти (`/shift-rating/.../rate/` та `/orders/.../rate/` → `400 "Rating has already been submitted for this shift."`, імутабельність оцінки на `GET`).
     - **`[DSB-SHIFT-008]`** — BVA для `control_rating` (`0`, `-1`, `6`, `3.5`, `"abc"`, `null`, `{}`) та ідентифікаторів (`nil UUID` → `404`, невалідний UUID → `400`).
     - **`[DSB-SHIFT-009]`** — OWASP API Security: API2 (відсутній/невалідний JWT → `401`), API5 BFLA (JWT контрактора → `403`), API3 Mass Assignment (ігнорування підмінених `status`/`to_pay`/`control_name`/`control_phone`) та API8 XSS/SQLi-безпека `control_comment`.
+
+---
+
+<a id="store-promotions"></a>
+
+## DSB Store Promotions API Tests (`#23522` + `#23574`)
+
+### Run Commands
+
+| Scope / Scenario                        | Command                                                                                                                                         |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full Store Promotions API suite (`dev`) | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/store-promotions`                                       |
+| Positive suite only                     | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/store-promotions/store-promotions.positive.api.spec.ts` |
+| Negative / BVA / Security suite only    | `npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/store-promotions/store-promotions.negative.api.spec.ts` |
+| Prod-safe read/auth smoke checks        | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/store-promotions/*.spec.ts" --tag=@prod_safe`                                         |
+
+### Coverage Summary
+
+- **`store-promotions.positive.api.spec.ts` (`[DSB-STOREPROMO-001]`–`[DSB-STOREPROMO-004]`, `[DSB-STOREPROMO-006]`–`[DSB-STOREPROMO-010]`):**
+    - `GET /v1/orders/store-promotions/` schema (`client_type`, `(shop_number, id)` ordering, Admin/Agent/HR `200`).
+    - `PUT /v1/orders/store-promotions/` `dry_run` no-write, `replace: true` full-month replace, `replace: false` upsert, unknown/inactive shop reporting.
+    - `POST /v1/orders/store-promotions/import/` UTF-8 BOM CSV & `.xlsx` import.
+    - `#23574` positive `50`-shop boundary (+ extra inactive rows & independent month).
+    - `#23522` `+10%` shift rate elevation, base `hourly_rate` preservation, deactivation reset, next-month exclusion, immediate `is_hot` cache invalidation + `±is_hot` pagination sorting on `GET /v1/companies/company/`, and Mobile v2 `is_hot_offer` + hot-first ordering.
+- **`store-promotions.negative.api.spec.ts` (`[DSB-STOREPROMO-005]`, `[DSB-STOREPROMO-011]`–`[DSB-STOREPROMO-019]`):**
+    - `promo_month` query BVA, `PUT` single-fault payload BVA, BOPLA read-only field injection guard, CSV/XLSX malformed & unknown-shop `400` rejection.
+    - `#23574` `51`-shop cap atomic rollback (`A tenant may have at most 50 active promo shops in one month.`) across JSON (`replace: true`, `replace: false`, `dry_run: true`) and cabinet CSV import.
+    - OWASP API1/API2/API5/API8 auth, Partner `ApiKey` scope enforcement (`403` on barcode-only key), Contractor BFLA, cross-scheme `ApiKey`/JWT checks, cross-tenant `client_id` isolation, and SQLi/XSS/LIKE-wildcard fuzzing.
 
 ---

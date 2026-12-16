@@ -12,8 +12,8 @@
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `billing`, `crm-invites`, `dashboard`, `onboarding`, `shift-lifecycle` | Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки). |
-| [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing`, `dashboard` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд). |
+| [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `billing`, `crm-invites`, `dashboard`, `onboarding`, `promo-campaigns`, `shift-lifecycle`, `store-promotions` | Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки). |
+| [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing`, `dashboard`, `promotions` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд). |
 | [Web Tests — DSB HR Cabinet](./Web-HR-Tests.md) | `onboarding-checklist` | Playwright Web UI тести DSB HR / Бізнес-порталу. |
 | [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `crm-invites`, `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
 
