@@ -105,7 +105,7 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
     - `[DSB-DASH-013]` (`@mutating`) Live lifecycle: `applied` shift appears with `rejected_by: null`, increments `pending_summary.count` & `funnel.leaks.apply_not_confirmed`; after HR refuse stays in `/pending/` with `position: "HR"`, decrements `pending_summary.count`, retains `apply_not_confirmed`, and cleans up in `afterEach`.
     - `[DSB-DASH-014]` (`@mutating`) Role mapping & exclusions: Agent refuse → `position: "агент"`, Tenant Admin refuse → `position: "адміністратор"`, assigned shift excluded from `/pending/`.
     - `[DSB-DASH-015]` (`@mutating`) Period filtering by shift start date and `client[]` store UUID filtering.
-    - `[DSB-DASH-028]` (`@mutating`, currently `test.fixme`) Strict `rejected_by.reason` verification (pending BE `feature/23591-rejected-by-reason` `2b1f8da` deployment to `dev`).
+    - `[DSB-DASH-028]` (`@mutating`) Strict `rejected_by.reason` exact match against the selected refuse reason text.
 - **`pending-rejected.negative.api.spec.ts`** (`[DSB-DASH-016..018]`, `[DSB-DASH-029]`, `#23591`):
     - `[DSB-DASH-016]` (`@prod_safe`, `@security`) Unauthenticated & invalid-token `401` on `POST` & `GET /pending/` with zero info leak.
     - `[DSB-DASH-017]` (`@mutating`, `@security`) Non-CRM RBAC (`HR`, `Contractor`) blocked with `403` on `POST` & `GET /pending/`.

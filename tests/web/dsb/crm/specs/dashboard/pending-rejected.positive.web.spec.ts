@@ -225,12 +225,11 @@ test.describe(
                 await dashboard.assertFunnelRejectedOrUnconfirmedBadgeVisible();
                 dashboard.assertZeroRuntimeErrors();
 
-                // Guard against silent fallback when BE `reason` field is not yet deployed on dev
-                const hasReasonKey = Object.prototype.hasOwnProperty.call(apiRefusedRow!.rejected_by!, 'reason');
-                test.fixme(
-                    !hasReasonKey,
-                    'BE feature/23591-rejected-by-reason (2b1f8da) not yet deployed on dev — https://redmine.eco-n-tech.co.uk/issues/23591'
-                );
+                // Strict BE->FE reason parity (#23591 v2)
+                expect(
+                    Object.prototype.hasOwnProperty.call(apiRefusedRow!.rejected_by!, 'reason'),
+                    'BE /pending/ must return rejected_by.reason (#23591)'
+                ).toBe(true);
                 const expectedReason = apiRefusedRow!.rejected_by!.reason?.trim() || '—';
                 expect(uiRefusedRow.reason).toBe(expectedReason);
             } finally {

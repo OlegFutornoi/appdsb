@@ -32,11 +32,7 @@ function assertNoPiiLeakInRejectedBy(rejectedBy: DashboardPendingRejectedBy | nu
             `rejected_by must NOT expose forbidden key "${forbiddenKey}"`
         ).toBe(false);
     }
-    const keys = Object.keys(rejectedBy).sort();
-    const expectedKeys = Object.prototype.hasOwnProperty.call(rejectedBy, 'reason')
-        ? ['full_name', 'position', 'reason', 'rejected_at']
-        : ['full_name', 'position', 'rejected_at'];
-    expect(keys).toEqual(expectedKeys);
+    expect(Object.keys(rejectedBy).sort()).toEqual(['full_name', 'position', 'reason', 'rejected_at']);
 }
 
 test.describe(
@@ -268,10 +264,6 @@ test.describe(
         });
 
         test('[DSB-DASH-028] Refused shift exposes rejected_by.reason matching the selected refuse reason text', async () => {
-            test.fixme(
-                true,
-                'BE feature/23591-rejected-by-reason (2b1f8da) is not yet merged/deployed to dev — https://redmine.eco-n-tech.co.uk/issues/23591'
-            );
             const api = createDashboardApi();
             const period = getWideDashboardPeriod();
 
@@ -295,7 +287,9 @@ test.describe(
                 offset: 0,
             });
             const row = afterRefuse.results.find((r) => r.contractor_shift_id === ctx.contractorShiftId);
-            expect(row?.rejected_by).toBeDefined();
+            expect(row, 'Refused shift must appear in /pending/').toBeDefined();
+            expect(row!.rejected_by).not.toBeNull();
+            assertNoPiiLeakInRejectedBy(row!.rejected_by);
             expect(Object.prototype.hasOwnProperty.call(row!.rejected_by, 'reason')).toBe(true);
             expect(row!.rejected_by!.reason).toBe(selectedReason!.name);
         });

@@ -24,7 +24,8 @@ function assertPendingBvaOrFuzz200Body(
     label: string,
     body: Record<string, unknown>,
     status: number,
-    data: unknown
+    data: unknown,
+    baselineCount: number
 ): void {
     if (status !== 200) return;
     const parsed = assertSchema(dashboardPendingPageSchema, data, `POST /pending/ (${label})`);
@@ -36,10 +37,11 @@ function assertPendingBvaOrFuzz200Body(
         expect(parsed.results.length).toBeLessThanOrEqual(1000);
     }
     if ('search' in body) {
+        // BE /pending/ currently ignores `search` (returns tenant-scoped baseline); verify SQLi/XSS never dumps extra rows.
         expect(
-            parsed.results,
-            `OWASP API8: search fuzz "${label}" must not bypass filter and return rows`
-        ).toHaveLength(0);
+            parsed.count,
+            `OWASP API8: search fuzz "${label}" must not bypass tenant scope or return more rows than baseline`
+        ).toBeLessThanOrEqual(baselineCount);
     }
 }
 
@@ -124,6 +126,8 @@ test.describe(
             const api = createDashboardApi();
             const period = getDynamicDashboardPeriod(30);
 
+            const baseline = await api.getPending(period, adminAuth.token);
+
             for (const bvaCase of PENDING_INVALID_DATE_BVA_CASES) {
                 const res = await api.rawPost('pending/', bvaCase.body, adminAuth.token);
                 expect(
@@ -140,7 +144,7 @@ test.describe(
                     `Filter BVA/Fuzz "${bvaCase.label}" returned unexpected HTTP ${res.status}`
                 ).toContain(res.status);
                 assertNoServerInfoLeak(res.data);
-                assertPendingBvaOrFuzz200Body(bvaCase.label, bvaCase.body, res.status, res.data);
+                assertPendingBvaOrFuzz200Body(bvaCase.label, bvaCase.body, res.status, res.data, baseline.count);
             }
         });
 

@@ -207,8 +207,8 @@ export const dashboardPendingRejectedBySchema = z
         full_name: z.string().min(1),
         position: z.enum(PENDING_REJECTED_POSITIONS),
         rejected_at: z.string().datetime({ offset: true }),
-        // Nullable string per #23591 v2 (Journal #125938 / #126016); optional until BE 2b1f8da deploys to dev (enforced in DSB-DASH-028).
-        reason: z.string().nullable().optional(),
+        // Nullable string per #23591 v2 (Journal #125938 / #126016).
+        reason: z.string().nullable(),
     })
     .strict();
 
