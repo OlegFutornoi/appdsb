@@ -1,43 +1,43 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 356,
+        "totalTests": 378,
         "byDomain": {
             "DS API": 170,
             "Infra": 14,
-            "DSB API": 59,
+            "DSB API": 76,
             "DS CRM Web": 26,
             "DS": 37,
             "DSB": 6,
-            "DSB CRM Web": 19,
+            "DSB CRM Web": 24,
             "DS E2E": 17,
             "DS HR Web": 5,
             "DSB HR Web": 3
         },
         "byTag": {
             "@ds_api": 154,
-            "@smoke": 102,
-            "@regression": 309,
-            "@positive": 210,
-            "@mutating": 247,
-            "@orders": 272,
-            "@negative": 138,
-            "@boundary": 81,
-            "@security": 91,
-            "@auth": 28,
+            "@smoke": 123,
+            "@regression": 331,
+            "@positive": 222,
+            "@mutating": 265,
+            "@orders": 294,
+            "@negative": 148,
+            "@boundary": 88,
+            "@security": 100,
+            "@auth": 31,
             "@ds_crm_api": 42,
             "@prod": 56,
-            "@prod_safe": 109,
+            "@prod_safe": 113,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 26,
             "@ds": 54,
             "@launch": 9,
-            "@dsb_crm_api": 36,
+            "@dsb_crm_api": 53,
             "@profile": 24,
             "@dsb_api": 17,
             "@dsb": 6,
-            "@dsb_crm": 19,
+            "@dsb_crm": 24,
             "@e2e": 17,
             "@ds_hr": 5,
             "@dsb_hr": 3
@@ -5896,6 +5896,345 @@
             "line": 202
         },
         {
+            "id": "DSB-SHIFTCTRL-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Tenant Admin lists orders and cities with strict Zod v4 schema and active-tenant scoping",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "DSB-SHIFTCTRL-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "tab=all_active vs tab=archive isolates active and archived orders with accurate limit=1 count and pagination",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 61
+        },
+        {
+            "id": "DSB-SHIFTCTRL-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "not_worked=true returns miss_work, rejected, and past-ended working/paused shifts and excludes reported/assigned decoys",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 98
+        },
+        {
+            "id": "DSB-SHIFTCTRL-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "confirmation=pending and confirmation=overdue filter reported shifts and combine with not_worked=true via AND semantics",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 150
+        },
+        {
+            "id": "DSB-SHIFTCTRL-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "List and Detail endpoints expose confirmation_deadline/reported_at and is_not_worked consistently",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 193
+        },
+        {
+            "id": "DSB-SHIFTCTRL-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Tenant Admin approves miss_work and rejected shifts with actual time and break_time, marking is_started=true, is_ended=true",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 231
+        },
+        {
+            "id": "DSB-SHIFTCTRL-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Tenant Admin approves past-ended working (Start / no end) and paused shifts with actual time",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 276
+        },
+        {
+            "id": "DSB-SHIFTCTRL-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Tenant Admin rejects not-worked shift with status=compliance and change persists",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 307
+        },
+        {
+            "id": "DSB-SHIFTCTRL-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Positive Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Regression: Tenant Admin confirms standard reported shift with optional new_time adjustment",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.positive.api.spec.ts",
+            "line": 324
+        },
+        {
+            "id": "DSB-SHIFTCTRL-010",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Read-Only & Security) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "OWASP API2/API5: Anon, invalid JWT, HR, and Contractor receive 401 on all Shift Control endpoints with zero leak",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 33
+        },
+        {
+            "id": "DSB-SHIFTCTRL-011",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "OWASP API5 BFLA (\"No Shift Creation\"): Tenant Admin is blocked (403) from creating/editing/deleting/archiving orders, shifts, and invites",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 97
+        },
+        {
+            "id": "DSB-SHIFTCTRL-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Read-Only & Security) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "OWASP API1 Read-Only Cross-Tenant Spoofing & Identifier BVA: spoofed X-Tenant-ID and nil/malformed UUIDs leak zero foreign data",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 57
+        },
+        {
+            "id": "DSB-SHIFTCTRL-013",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Not-worked POST .../status/ BVA rejects invalid dates, future end, >24h duration, <1m paid time, new_time, and bad break_time",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 143
+        },
+        {
+            "id": "DSB-SHIFTCTRL-014",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Closed billing-month guard rejects confirming a shift whose end falls in a closed billing snapshot period",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 164
+        },
+        {
+            "id": "DSB-SHIFTCTRL-015",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "OWASP API3 BOPLA / Mass Assignment: privileged/computed fields on POST .../status/ are stripped or rejected",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 199
+        },
+        {
+            "id": "DSB-SHIFTCTRL-016",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "OWASP API4/API8 Query BVA & SQLi/XSS/LIKE-wildcard fuzz return zero 5xx and zero server leaks",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 225
+        },
+        {
+            "id": "DSB-SHIFTCTRL-017",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control API (Negative Mutating, BFLA & BVA) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "POST .../status/ state-machine & idempotency guards reject invalid enum, future assigned shift, compliance+new_time, and finalized repeat",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/shift-control/shift-control.negative.api.spec.ts",
+            "line": 243
+        },
+        {
             "id": "DSB-SMOKE-001",
             "domain": "DSB",
             "runner": "wdio-ios",
@@ -6269,6 +6608,103 @@
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts",
             "line": 89
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-001",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Sidebar Контроль змін navigates to /shifts with API-matching Активні/Архівні counts and zero create-shift controls",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts",
+            "line": 20
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-002",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Filters (Не відпрацьовані, Очікують підтвердження, Очистити всі) match API and expanded rows show correct button states & deadline",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts",
+            "line": 60
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-003",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control Web UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Confirming not-worked shift via Підтвердження зміни modal updates UI and persists agreed + is_started/is_ended in backend",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts",
+            "line": 105
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-004",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control Web UI (Negative Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Unauthenticated navigation to /shifts redirects to /login with zero orders data leak",
+            "tags": [
+                "@dsb_crm",
+                "@prod_safe",
+                "@smoke",
+                "@regression",
+                "@negative",
+                "@security",
+                "@auth",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-005",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB Tenant Admin Shift Control Web UI (Negative Mutating) — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Modal validation blocks invalid actual time (break exceeding duration) and preserves miss_work state",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts",
+            "line": 46
         },
         {
             "id": "E2E-ANALYTICS-001",

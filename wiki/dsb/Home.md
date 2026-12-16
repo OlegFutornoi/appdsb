@@ -4,16 +4,16 @@
 
 ## Статистика покриття
 
-- **Автотестів (DSB):** 87
-- **По доменах:** DSB: 6 | DSB API: 59 | DSB CRM Web: 19 | DSB HR Web: 3
+- **Автотестів (DSB):** 109
+- **По доменах:** DSB: 6 | DSB API: 76 | DSB CRM Web: 24 | DSB HR Web: 3
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `billing`, `crm-invites`, `dashboard`, `onboarding`, `shift-lifecycle` | Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки). |
-| [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing`, `dashboard` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд). |
+| [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `billing`, `crm-invites`, `dashboard`, `onboarding`, `shift-control`, `shift-lifecycle` | Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки). |
+| [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing`, `dashboard`, `shift-control` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд). |
 | [Web Tests — DSB HR Cabinet](./Web-HR-Tests.md) | `onboarding-checklist` | Playwright Web UI тести DSB HR / Бізнес-порталу. |
 | [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `crm-invites`, `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
 
