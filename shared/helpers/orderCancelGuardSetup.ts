@@ -150,6 +150,16 @@ export async function disableSecurityCheckTemporarily(
 ): Promise<void> {
     const hrProfile = await ordersApi.getHrProfile();
     const companyId = hrProfile.company.id;
+    const rawCompany = await securityApi.getCompanyRaw(companyId);
+    if (
+        !rawCompany.ok ||
+        !rawCompany.data ||
+        typeof rawCompany.data !== 'object' ||
+        !('is_security_check_required' in rawCompany.data)
+    ) {
+        // Environments without #23556 (e.g. staging V23) do not expose or enforce order security_check.
+        return;
+    }
     const snapshot = await securityApi.snapshotCompanySecurity(companyId);
     if (snapshot.is_security_check_required) {
         await securityApi.updateCompanySecurity(companyId, { is_security_check_required: false });
