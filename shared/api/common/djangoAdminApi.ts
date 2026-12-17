@@ -535,7 +535,7 @@ export class DjangoAdminApi {
             .replace(/&amp;/g, '&');
     }
 
-    private static parseHtmlFormFields(formHtml: string): URLSearchParams {
+    static parseHtmlFormFields(formHtml: string): URLSearchParams {
         const params = new URLSearchParams();
 
         const readAttr = (tag: string, attr: string): string | null => {
@@ -545,7 +545,7 @@ export class DjangoAdminApi {
         };
 
         const hasBoolAttr = (tag: string, attr: string): boolean =>
-            new RegExp(`\\b${attr}(?:\\s*=|\\s|>|\\/)`, 'i').test(tag);
+            new RegExp(`\\b${attr}(?:\\s*=|\\s|>|\\/|$)`, 'i').test(tag);
 
         for (const match of formHtml.matchAll(/<input\b[^>]*>/gi)) {
             const tag = match[0];
@@ -604,24 +604,22 @@ export class DjangoAdminApi {
     }
 
     /**
-     * Directly updates `ContractorShift.status` via Django Admin change form
-     * (`/contractor/contractorshift/<id>/change/`) without going through contractor FSM transitions.
-     * Used on non-prod environments to reproduce system/admin/Excel direct status updates (#23570 / #23510).
+     * Updates arbitrary form fields on any Django Admin model change page (non-prod only).
      * Unconditionally blocked on `TEST_ENV=prod` regardless of `ALLOW_PROD_HARD_DELETE`.
      */
-    async updateContractorShiftStatus(
-        contractorShiftId: string,
-        newStatus: string,
+    async updateAdminObjectFields(
+        modelPath: string,
+        objectId: string,
+        fieldOverrides: Record<string, string>,
         allowRelogin = true
     ): Promise<void> {
         if (this.isProd) {
-            throw new Error(
-                `Refusing updateContractorShiftStatus(${contractorShiftId} -> ${newStatus}) on TEST_ENV=prod`
-            );
+            throw new Error(`Refusing updateAdminObjectFields(${modelPath}/${objectId}) on TEST_ENV=prod`);
         }
 
         await this.login();
-        const changeUrl = `${this.baseUrl}/contractor/contractorshift/${encodeURIComponent(contractorShiftId)}/change/`;
+        const normalizedPath = modelPath.replace(/^\/+|\/+$/g, '');
+        const changeUrl = `${this.baseUrl}/${normalizedPath}/${encodeURIComponent(objectId)}/change/`;
         const getRes = await this.fetchWithNetworkRetry(changeUrl, {
             headers: { Cookie: this.getCookieHeader() },
             redirect: 'manual',
@@ -632,26 +630,22 @@ export class DjangoAdminApi {
             const location = getRes.headers.get('location') ?? '';
             if (location.includes('/login/')) {
                 if (!allowRelogin) {
-                    throw new Error(
-                        `Django Admin session expired during GET /contractor/contractorshift/${contractorShiftId}/change/`
-                    );
+                    throw new Error(`Django Admin session expired during GET /${normalizedPath}/${objectId}/change/`);
                 }
                 this.loggedIn = false;
-                return this.updateContractorShiftStatus(contractorShiftId, newStatus, false);
+                return this.updateAdminObjectFields(modelPath, objectId, fieldOverrides, false);
             }
             throw new Error(
-                `Django Admin GET /contractor/contractorshift/${contractorShiftId}/change/ unexpected redirect (302 -> ${location})`
+                `Django Admin GET /${normalizedPath}/${objectId}/change/ unexpected redirect (302 -> ${location})`
             );
         }
         if (!getRes.ok) {
-            throw new Error(
-                `Django Admin GET /contractor/contractorshift/${contractorShiftId}/change/ failed (HTTP ${getRes.status})`
-            );
+            throw new Error(`Django Admin GET /${normalizedPath}/${objectId}/change/ failed (HTTP ${getRes.status})`);
         }
 
         const html = await getRes.text();
         const formMatch =
-            html.match(/<form\b[^>]*id="contractorshift_form"[^>]*>([\s\S]*?)<\/form>/i) ??
+            html.match(/<form\b[^>]*id="(?!logout-form)[^"]*_form"[^>]*>([\s\S]*?)<\/form>/i) ??
             html.match(/<form\b[^>]*method="post"[^>]*>([\s\S]*?)<\/form>/i);
         const formHtml = formMatch ? formMatch[1] : html;
 
@@ -660,7 +654,9 @@ export class DjangoAdminApi {
         if (csrf) {
             params.set('csrfmiddlewaretoken', csrf);
         }
-        params.set('status', newStatus);
+        for (const [key, value] of Object.entries(fieldOverrides)) {
+            params.set(key, value);
+        }
         params.set('_save', 'Save');
 
         const postRes = await this.fetchWithNetworkRetry(changeUrl, {
@@ -678,7 +674,10 @@ export class DjangoAdminApi {
         const postLocation = postRes.headers.get('location') ?? '';
         if (postRes.status !== 302 || postLocation.includes('/login/')) {
             const bodyText = await postRes.text();
-            const errorListMatches = [...bodyText.matchAll(/<ul class="errorlist[^"]*">([\s\S]*?)<\/ul>/gi)]
+            const errorListMatches = [
+                ...bodyText.matchAll(/<ul class="errorlist[^"]*">([\s\S]*?)<\/ul>/gi),
+                ...bodyText.matchAll(/<p class="errornote">([\s\S]*?)<\/p>/gi),
+            ]
                 .map((m) =>
                     m[1]
                         .replace(/<[^>]+>/g, ' ')
@@ -686,11 +685,41 @@ export class DjangoAdminApi {
                         .trim()
                 )
                 .filter(Boolean);
-            const detail = errorListMatches.length > 0 ? ` | errors: ${errorListMatches.join(' ; ')}` : '';
+            const fieldErrMatches = [
+                ...bodyText.matchAll(/class="[^"]*errors[^"]*"[\s\S]{0,400}?<li[^>]*>([\s\S]*?)<\/li>/gi),
+            ]
+                .map((m) =>
+                    m[1]
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                )
+                .filter(Boolean);
+            const combined = [...new Set([...errorListMatches, ...fieldErrMatches])];
+            const detail = combined.length > 0 ? ` | errors: ${combined.join(' ; ')}` : '';
             throw new Error(
-                `Django Admin POST updateContractorShiftStatus(${contractorShiftId} -> ${newStatus}) failed ` +
+                `Django Admin POST updateAdminObjectFields(${normalizedPath}/${objectId}) failed ` +
                     `(HTTP ${postRes.status}, location="${postLocation}"${detail})`
             );
         }
+    }
+
+    /**
+     * Directly updates `ContractorShift.status` via Django Admin change form
+     * (`/contractor/contractorshift/<id>/change/`) without going through contractor FSM transitions.
+     * Used on non-prod environments to reproduce system/admin/Excel direct status updates (#23570 / #23510).
+     * Unconditionally blocked on `TEST_ENV=prod` regardless of `ALLOW_PROD_HARD_DELETE`.
+     */
+    async updateContractorShiftStatus(
+        contractorShiftId: string,
+        newStatus: string,
+        allowRelogin = true
+    ): Promise<void> {
+        await this.updateAdminObjectFields(
+            'contractor/contractorshift',
+            contractorShiftId,
+            { status: newStatus },
+            allowRelogin
+        );
     }
 }
