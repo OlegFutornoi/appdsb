@@ -2,7 +2,7 @@ import { expect, test } from '@shared/fixtures/apiTest.js';
 import { getEnv } from '@config/env.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { assertOrdersScopedToTenant, ShiftControlApi } from '@shared/api/dsb/shiftControlApi.js';
-import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
+import { ORDER_SHIFT_AUTHORIZED_ACTORS } from '@shared/helpers/shiftControlCases.js';
 import { seedShiftControlOrder } from '@shared/helpers/shiftControlSetup.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
@@ -77,11 +77,31 @@ test.describe(
                 }),
             ]);
 
-            const [activeBadge, archiveBadge, activeList, archiveList] = await Promise.all([
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const [
+                activeBadge,
+                archiveBadge,
+                activeList,
+                archiveList,
+                archiveNotWorkedList,
+                archiveDateFiltered,
+                archivePage0,
+                archivePage1,
+            ] = await Promise.all([
                 api.listOrders({ limit: 1, offset: 0, tab: 'all_active' }),
                 api.listOrders({ limit: 1, offset: 0, tab: 'archive' }),
                 api.listOrders({ limit: 100, offset: 0, tab: 'all_active' }),
                 api.listOrders({ limit: 100, offset: 0, tab: 'archive' }),
+                api.listOrders({ limit: 100, offset: 0, tab: 'archive', not_worked: true }),
+                api.listOrders({
+                    limit: 100,
+                    offset: 0,
+                    tab: 'archive',
+                    created_at_from: todayIso,
+                    created_at_to: todayIso,
+                }),
+                api.listOrders({ limit: 1, offset: 0, tab: 'archive' }),
+                api.listOrders({ limit: 1, offset: 1, tab: 'archive' }),
             ]);
 
             expect(activeBadge.count).toBeGreaterThanOrEqual(1);
@@ -90,20 +110,21 @@ test.describe(
             expect(activeList.results.some((o) => o.id === archiveSeed.orderId)).toBe(false);
             expect(archiveList.results.some((o) => o.id === archiveSeed.orderId)).toBe(true);
             expect(archiveList.results.some((o) => o.id === activeSeed.orderId)).toBe(false);
+            expect(archiveNotWorkedList.results.some((o) => o.id === archiveSeed.orderId)).toBe(true);
+            expect(archiveNotWorkedList.results.some((o) => o.id === activeSeed.orderId)).toBe(false);
+            expect(archiveDateFiltered.results.some((o) => o.id === archiveSeed.orderId)).toBe(true);
+            const archivePageIds = new Set([...archivePage0.results, ...archivePage1.results].map((o) => o.id));
+            expect(archivePageIds.size).toBe(archivePage0.results.length + archivePage1.results.length);
             for (const o of archiveList.results) {
                 expect(['archived', 'deactivated', 'declined']).toContain(o.status);
             }
         });
 
-        test('[DSB-SHIFTCTRL-003] not_worked=true returns miss_work, rejected, and past-ended working/paused shifts and excludes reported/assigned decoys', async ({
+        test('[DSB-SHIFTCTRL-003] not_worked=true returns miss_work, rejected, and past-ended working/paused shifts with unclosed metrics and excludes reported/assigned decoys', async ({
             cleanup,
         }) => {
-            test.fail(
-                true,
-                'Known dev bug (Redmine #23614): past-ended working (Start / no end) shift is omitted by not_worked=true'
-            );
             const api = new ShiftControlApi();
-            const [missSeed, rejectedSeed, workingSeed, assignedDecoy] = await Promise.all([
+            const [missSeed, rejectedSeed] = await Promise.all([
                 seedShiftControlOrder({ testId: '23614-003-MISS', targetStatus: 'miss_work', cleanup }),
                 seedShiftControlOrder({
                     testId: '23614-003-REJ',
@@ -111,6 +132,8 @@ test.describe(
                     useSecondContractor: true,
                     cleanup,
                 }),
+            ]);
+            const [workingSeed, assignedDecoy] = await Promise.all([
                 seedShiftControlOrder({ testId: '23614-003-WORK', targetStatus: 'working', cleanup }),
                 seedShiftControlOrder({
                     testId: '23614-003-ASG',
@@ -120,27 +143,29 @@ test.describe(
                     cleanup,
                 }),
             ]);
-            const pausedSeed = await seedShiftControlOrder({
-                testId: '23614-003-PAUSE',
-                targetStatus: 'paused',
-                cleanup,
-            });
-            const reportedDecoy = await seedShiftControlOrder({
-                testId: '23614-003-REP',
-                targetStatus: 'reported',
-                useSecondContractor: true,
-                cleanup,
-            });
+            const [pausedSeed, reportedDecoy] = await Promise.all([
+                seedShiftControlOrder({ testId: '23614-003-PAUSE', targetStatus: 'paused', cleanup }),
+                seedShiftControlOrder({
+                    testId: '23614-003-REP',
+                    targetStatus: 'reported',
+                    useSecondContractor: true,
+                    cleanup,
+                }),
+            ]);
 
             const res = await api.listOrders({ limit: 100, tab: 'all_active', not_worked: true });
-            const ids = new Set(res.results.map((o) => o.id));
+            const byId = new Map(res.results.map((o) => [o.id, o]));
 
-            expect(ids.has(missSeed.orderId)).toBe(true);
-            expect(ids.has(rejectedSeed.orderId)).toBe(true);
-            expect(ids.has(workingSeed.orderId)).toBe(true);
-            expect(ids.has(pausedSeed.orderId)).toBe(true);
-            expect(ids.has(assignedDecoy.orderId)).toBe(false);
-            expect(ids.has(reportedDecoy.orderId)).toBe(false);
+            for (const included of [missSeed, rejectedSeed, workingSeed, pausedSeed]) {
+                const order = byId.get(included.orderId);
+                expect(
+                    order,
+                    `Expected ${included.targetStatus} order ${included.orderId} in not_worked=true`
+                ).toBeDefined();
+                expect(order?.shift_control_metrics.unclosed).toBeGreaterThanOrEqual(1);
+            }
+            expect(byId.has(assignedDecoy.orderId)).toBe(false);
+            expect(byId.has(reportedDecoy.orderId)).toBe(false);
 
             for (const order of res.results) {
                 expect(order.contractor_shifts.some((s) => s.is_not_worked === true)).toBe(true);
@@ -193,10 +218,6 @@ test.describe(
         test('[DSB-SHIFTCTRL-005] List and Detail endpoints expose confirmation_deadline/reported_at and is_not_worked consistently', async ({
             cleanup,
         }) => {
-            test.fail(
-                true,
-                'Known dev bug (Redmine #23614): GET /v1/users/agent/orders/contractor-shift/{id}/ omits reported_at, confirmation_deadline, and is_not_worked'
-            );
             const api = new ShiftControlApi();
             const [missSeed, reportedSeed] = await Promise.all([
                 seedShiftControlOrder({ testId: '23614-005-MISS', targetStatus: 'miss_work', cleanup }),
@@ -251,6 +272,8 @@ test.describe(
             expect(missConfirmed.status).toBe('agreed');
             expect(missConfirmed.is_started).toBe(true);
             expect(missConfirmed.is_ended).toBe(true);
+            expect(missConfirmed.is_not_worked).toBe(false);
+            expect(missConfirmed.confirmation_deadline).toBeNull();
 
             const rejConfirmed = await api.confirmShift(rejectedSeed.contractorShiftId, {
                 status: 'agreed',
@@ -260,26 +283,32 @@ test.describe(
             expect(rejConfirmed.status).toBe('agreed');
             expect(rejConfirmed.is_started).toBe(true);
             expect(rejConfirmed.is_ended).toBe(true);
+            expect(rejConfirmed.is_not_worked).toBe(false);
 
-            const [missFetched, rejFetched] = await Promise.all([
+            const [missFetched, rejFetched, missAfterList, rejAfterList, nwAfter] = await Promise.all([
                 api.getShiftDetail(missSeed.contractorShiftId),
                 api.getShiftDetail(rejectedSeed.contractorShiftId),
+                api.findOrderInList(missSeed.orderId, { tab: 'all_active' }),
+                api.findOrderInList(rejectedSeed.orderId, { tab: 'all_active' }),
+                api.listOrders({ limit: 100, tab: 'all_active', not_worked: true }),
             ]);
             expect(missFetched.status).toBe('agreed');
             expect(missFetched.is_started).toBe(true);
             expect(missFetched.is_ended).toBe(true);
+            expect(missFetched.is_not_worked).toBe(false);
             expect(rejFetched.status).toBe('agreed');
             expect(rejFetched.is_started).toBe(true);
             expect(rejFetched.is_ended).toBe(true);
+            expect(rejFetched.is_not_worked).toBe(false);
+
+            expect(missAfterList?.shift_control_metrics).toMatchObject({ worked: 1, unclosed: 0 });
+            expect(rejAfterList?.shift_control_metrics).toMatchObject({ worked: 1, unclosed: 0 });
+            expect(nwAfter.results.some((o) => o.id === missSeed.orderId || o.id === rejectedSeed.orderId)).toBe(false);
         });
 
         test('[DSB-SHIFTCTRL-007] Tenant Admin approves past-ended working (Start / no end) and paused shifts with actual time', async ({
             cleanup,
         }) => {
-            test.fail(
-                true,
-                'Known dev bug (Redmine #23614): past-ended working (Start / no end) shift returns 400 "Shift must be in reported status to change status."'
-            );
             const api = new ShiftControlApi();
             const [workingSeed, pausedSeed] = await Promise.all([
                 seedShiftControlOrder({ testId: '23614-007-WORK', targetStatus: 'working', cleanup }),
@@ -292,6 +321,9 @@ test.describe(
             ]);
 
             for (const seed of [workingSeed, pausedSeed]) {
+                const beforeOrder = await api.findOrderInList(seed.orderId, { tab: 'all_active', not_worked: true });
+                expect(beforeOrder?.shift_control_metrics.unclosed).toBe(1);
+
                 const res = await api.confirmShift(seed.contractorShiftId, {
                     status: 'agreed',
                     date_start: seed.plannedStartIso,
@@ -301,24 +333,45 @@ test.describe(
                 expect(res.status).toBe('agreed');
                 expect(res.is_started).toBe(true);
                 expect(res.is_ended).toBe(true);
+                expect(res.is_not_worked).toBe(false);
+
+                const [detail, afterOrder] = await Promise.all([
+                    api.getShiftDetail(seed.contractorShiftId),
+                    api.findOrderInList(seed.orderId, { tab: 'all_active' }),
+                ]);
+                expect(detail.status).toBe('agreed');
+                expect(detail.is_not_worked).toBe(false);
+                expect(afterOrder?.shift_control_metrics).toMatchObject({ worked: 1, unclosed: 0 });
             }
         });
 
-        test('[DSB-SHIFTCTRL-008] Tenant Admin rejects not-worked shift with status=compliance and change persists', async ({
+        test('[DSB-SHIFTCTRL-008] Tenant Admin rejects miss_work and past-ended working shifts with status=compliance and updates unclosed metrics', async ({
             cleanup,
         }) => {
             const api = new ShiftControlApi();
-            const seed = await seedShiftControlOrder({
-                testId: '23614-008-COMP',
-                targetStatus: 'miss_work',
-                cleanup,
-            });
+            const [missSeed, workingSeed] = await Promise.all([
+                seedShiftControlOrder({ testId: '23614-008-MISS', targetStatus: 'miss_work', cleanup }),
+                seedShiftControlOrder({
+                    testId: '23614-008-WORK',
+                    targetStatus: 'working',
+                    useSecondContractor: true,
+                    cleanup,
+                }),
+            ]);
 
-            const res = await api.confirmShift(seed.contractorShiftId, { status: 'compliance' });
-            expect(res.status).toBe('compliance');
+            for (const seed of [missSeed, workingSeed]) {
+                const res = await api.confirmShift(seed.contractorShiftId, { status: 'compliance' });
+                expect(res.status).toBe('compliance');
+                expect(res.is_not_worked).toBe(false);
 
-            const fetched = await api.getShiftDetail(seed.contractorShiftId);
-            expect(fetched.status).toBe('compliance');
+                const [fetched, afterOrder] = await Promise.all([
+                    api.getShiftDetail(seed.contractorShiftId),
+                    api.findOrderInList(seed.orderId, { tab: 'all_active' }),
+                ]);
+                expect(fetched.status).toBe('compliance');
+                expect(fetched.is_not_worked).toBe(false);
+                expect(afterOrder?.shift_control_metrics.unclosed).toBe(0);
+            }
         });
 
         test('[DSB-SHIFTCTRL-009] Regression: Tenant Admin confirms standard reported shift with optional new_time adjustment', async ({
@@ -336,9 +389,65 @@ test.describe(
                 new_time: '01:50:00',
             });
             expect(res.status).toBe('agreed');
+            expect(res.is_not_worked).toBe(false);
             const fetched = await api.getShiftDetail(seed.contractorShiftId);
             expect(fetched.status).toBe('agreed');
-            void TenantsApi;
+        });
+
+        test('[DSB-SHIFTCTRL-018] RBAC Regression (MR #190): HR and Agent retain POST/PUT/DELETE permissions on /v1/orders/external/{id}/shifts/', async ({
+            cleanup,
+        }) => {
+            const api = new ShiftControlApi();
+            const seed = await seedShiftControlOrder({
+                testId: '23614-018-RBAC',
+                targetStatus: 'assigned',
+                backdateWindow: 'future',
+                cleanup,
+            });
+
+            const baseStartMs = Date.now() + 26 * 60 * 60 * 1000;
+            for (const [idx, actor] of ORDER_SHIFT_AUTHORIZED_ACTORS.entries()) {
+                const shiftStart = new Date(baseStartMs + idx * 4 * 60 * 60 * 1000);
+                const shiftEnd = new Date(shiftStart.getTime() + 2 * 60 * 60 * 1000);
+                const updatedEnd = new Date(shiftStart.getTime() + 3 * 60 * 60 * 1000);
+
+                const createRes = await api.probeRaw('POST', `/v1/orders/external/${seed.orderId}/shifts/`, {
+                    actor,
+                    body: {
+                        date_start: shiftStart.toISOString(),
+                        date_end: shiftEnd.toISOString(),
+                        count_employees: 1,
+                    },
+                });
+                expect(createRes.status, `${actor} POST .../shifts/ expected 201, got ${createRes.status}`).toBe(201);
+                const createdShiftId = (createRes.data as { id?: string })?.id;
+                expect(createdShiftId, `${actor} POST .../shifts/ returned no shift id`).toBeTruthy();
+
+                const updateRes = await api.probeRaw(
+                    'PUT',
+                    `/v1/orders/external/${seed.orderId}/shifts/${createdShiftId}/`,
+                    {
+                        actor,
+                        body: {
+                            date_start: shiftStart.toISOString(),
+                            date_end: updatedEnd.toISOString(),
+                            count_employees: 2,
+                        },
+                    }
+                );
+                expect(updateRes.status, `${actor} PUT .../shifts/{id}/ expected 200, got ${updateRes.status}`).toBe(
+                    200
+                );
+
+                const deleteRes = await api.probeRaw(
+                    'DELETE',
+                    `/v1/orders/external/${seed.orderId}/shifts/${createdShiftId}/`,
+                    { actor }
+                );
+                expect(deleteRes.status, `${actor} DELETE .../shifts/{id}/ expected 204, got ${deleteRes.status}`).toBe(
+                    204
+                );
+            }
         });
     }
 );

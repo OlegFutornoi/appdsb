@@ -107,9 +107,9 @@ export const shiftControlDetailSchema = z.object({
     work_time: z.string().nullable().optional(),
     extra_time: z.string().nullable().optional(),
     supervisor: z.unknown().nullable().optional(),
-    reported_at: z.string().nullable().optional(),
-    confirmation_deadline: z.string().nullable().optional(),
-    is_not_worked: z.boolean().optional(),
+    reported_at: z.string().nullable(),
+    confirmation_deadline: z.string().nullable(),
+    is_not_worked: z.boolean(),
 });
 
 export type ShiftControlOrder = z.infer<typeof shiftControlOrderSchema>;

@@ -21,6 +21,7 @@ export class ShiftControlPage {
     readonly confirmModal: Locator;
     readonly confirmModalSubmit: Locator;
     readonly confirmModalCancel: Locator;
+    readonly shiftDetailDrawer: Locator;
 
     private readonly pageErrors: string[] = [];
     private readonly consoleErrors: string[] = [];
@@ -66,6 +67,7 @@ export class ShiftControlPage {
         this.confirmModal = page.locator('.ant-modal-content').filter({ hasText: 'Підтвердження зміни' });
         this.confirmModalSubmit = this.confirmModal.getByRole('button', { name: 'Підтвердити зміну' });
         this.confirmModalCancel = this.confirmModal.getByRole('button', { name: 'Скасувати' });
+        this.shiftDetailDrawer = page.locator('.ant-drawer-content').first();
     }
 
     startRuntimeGuard(): void {
@@ -149,6 +151,7 @@ export class ShiftControlPage {
     async getTabBadgeCount(tab: 'active' | 'archive'): Promise<number> {
         const target = tab === 'active' ? this.activeTab : this.archiveTab;
         await expect(target).toBeVisible({ timeout: 10_000 });
+        await expect(target).toHaveText(/\d+/, { timeout: 10_000 });
         const text = (await target.innerText()).replace(/\s+/g, ' ').trim();
         const match = text.match(/(\d+)\s*$/);
         if (!match) {
@@ -206,6 +209,7 @@ export class ShiftControlPage {
         await this.clearFiltersButton.click();
         const res = await resPromise;
         expect(res.status()).toBe(200);
+        await expect(this.clearFiltersButton).toBeHidden({ timeout: 5_000 });
         return res.url();
     }
 
@@ -219,9 +223,16 @@ export class ShiftControlPage {
     async expandOrderRow(formNumber: string): Promise<void> {
         const row = this.orderRowByFormNumber(formNumber);
         await expect(row).toBeVisible({ timeout: 15_000 });
-        const expandBtn = row.locator('button[aria-label="Розгорнути"]');
-        await expect(expandBtn).toBeVisible({ timeout: 10_000 });
-        await expandBtn.click();
+        if (
+            !(await this.expandedShiftRow()
+                .isVisible()
+                .catch(() => false))
+        ) {
+            const toggleBtn = row.locator('td').first().locator('button').first();
+            await expect(toggleBtn).toBeVisible({ timeout: 10_000 });
+            await toggleBtn.click();
+        }
+        await expect(this.expandedShiftRow()).toBeVisible({ timeout: 10_000 });
     }
 
     async openConfirmModalForVisibleShift(): Promise<void> {
@@ -254,16 +265,104 @@ export class ShiftControlPage {
         return { status: res.status(), body };
     }
 
+    expandedShiftRow(): Locator {
+        return this.page.locator('.MuiCollapse-entered table tbody tr').first();
+    }
+
+    async openShiftDetailDrawer(): Promise<void> {
+        const subRow = this.expandedShiftRow();
+        await expect(subRow).toBeVisible({ timeout: 10_000 });
+        const detailBtn = subRow.locator('td').nth(6).locator('button').first();
+        await expect(detailBtn).toBeVisible({ timeout: 10_000 });
+        const detailResPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes('/api/v1/users/agent/orders/contractor-shift/') && res.request().method() === 'GET',
+            { timeout: 15_000 }
+        );
+        await detailBtn.click();
+        const detailRes = await detailResPromise;
+        expect(detailRes.status()).toBe(200);
+        await expect(this.shiftDetailDrawer).toBeVisible({ timeout: 10_000 });
+    }
+
+    async closeShiftDetailDrawer(): Promise<void> {
+        const closeBtn = this.shiftDetailDrawer.locator('button[aria-label="Закрити"]');
+        await expect(closeBtn).toBeVisible({ timeout: 5_000 });
+        await closeBtn.click();
+        await expect(this.shiftDetailDrawer).toBeHidden({ timeout: 10_000 });
+    }
+
     async assertNotWorkedRowActionStates(): Promise<void> {
-        await expect(this.page.getByRole('button', { name: 'Підтвердити' }).first()).toBeEnabled();
-        const rejectBtn = this.page.getByRole('button', { name: 'Відхилити' }).first();
-        if (await rejectBtn.isVisible().catch(() => false)) {
-            await expect(rejectBtn).toBeEnabled();
+        const subRow = this.expandedShiftRow();
+        await expect(subRow).toBeVisible({ timeout: 10_000 });
+        await expect(subRow.getByRole('button', { name: 'Підтвердити' }).first()).toBeEnabled();
+
+        await this.openShiftDetailDrawer();
+        await expect(this.shiftDetailDrawer.getByRole('button', { name: 'Підтвердити зміну' })).toBeEnabled();
+        await expect(this.shiftDetailDrawer.getByRole('button', { name: 'Коригувати час' })).toBeDisabled();
+        await expect(this.shiftDetailDrawer.getByRole('button', { name: 'Відхилити' })).toBeEnabled();
+        await this.closeShiftDetailDrawer();
+    }
+
+    async assertShiftStartEndIcons(expected: {
+        start: 'cross' | 'check' | 'pending';
+        end: 'cross' | 'check' | 'pending';
+    }): Promise<void> {
+        const subRow = this.expandedShiftRow();
+        await expect(subRow).toBeVisible({ timeout: 10_000 });
+        const assertCell = async (cellIdx: number, kind: 'cross' | 'check' | 'pending'): Promise<void> => {
+            const cell = subRow.locator('td').nth(cellIdx);
+            if (kind === 'check') {
+                await expect(cell.locator('svg path[fill="#07A960"]')).toBeVisible({ timeout: 10_000 });
+            } else if (kind === 'cross') {
+                await expect(cell.locator('svg path[fill="#CD0937"]')).toBeVisible({ timeout: 10_000 });
+            } else {
+                await expect(cell.locator('svg')).toBeVisible({ timeout: 10_000 });
+                await expect(cell.locator('svg path[fill="#07A960"]')).toHaveCount(0);
+            }
+        };
+        await assertCell(3, expected.start);
+        await assertCell(4, expected.end);
+    }
+
+    async assertConfirmedShiftRowSummary(expectedWorkedSubstring: string): Promise<void> {
+        const subRow = this.expandedShiftRow();
+        await expect(subRow).toBeVisible({ timeout: 10_000 });
+        await expect(subRow.locator('td').nth(6)).toContainText(expectedWorkedSubstring);
+        await expect(subRow.locator('td').nth(7)).not.toContainText('– ₴');
+        await expect(subRow.locator('.confirmed-by__icon--agreed')).toBeVisible({ timeout: 10_000 });
+    }
+
+    async enterCustomBreakAndSubmit(
+        breakTime: string,
+        expectedTotalText: string
+    ): Promise<{ status: number; body: unknown }> {
+        const syncCheckbox = this.confirmModal.locator('input[type="checkbox"]').first();
+        if (await syncCheckbox.isChecked()) {
+            await syncCheckbox.uncheck();
         }
-        const adjustBtn = this.page.getByRole('button', { name: 'Коригувати' }).first();
-        if (await adjustBtn.isVisible().catch(() => false)) {
-            await expect(adjustBtn).toBeDisabled();
-        }
+        const timeInputs = this.confirmModal.locator('input:not([type="checkbox"])');
+        await timeInputs.nth(1).fill(breakTime);
+        await timeInputs.nth(1).press('Enter');
+        await expect(this.confirmModal).toContainText(expectedTotalText, { timeout: 5_000 });
+        return this.submitConfirmModalAndCaptureStatus();
+    }
+
+    async rejectShiftFromDetailDrawer(): Promise<{ status: number; body: unknown }> {
+        await this.openShiftDetailDrawer();
+        const rejectBtn = this.shiftDetailDrawer.getByRole('button', { name: 'Відхилити' });
+        await expect(rejectBtn).toBeEnabled({ timeout: 5_000 });
+        const resPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes('/api/v1/users/agent/orders/contractor-shift/') &&
+                res.url().includes('/status/') &&
+                res.request().method() === 'POST',
+            { timeout: 15_000 }
+        );
+        await rejectBtn.click();
+        const res = await resPromise;
+        const body = await res.json().catch(() => null);
+        return { status: res.status(), body };
     }
 
     async assertPendingDeadlineVisible(): Promise<void> {

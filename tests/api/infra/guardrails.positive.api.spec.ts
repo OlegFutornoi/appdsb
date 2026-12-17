@@ -278,4 +278,32 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             restoreEnvVar('ALLOW_PROD_HARD_DELETE', prevAllow);
         }
     });
+
+    test('[API-INFRA-015] DjangoAdminApi.parseHtmlFormFields preserves trailing boolean attributes (selected, disabled, checked, multiple)', () => {
+        const html = [
+            '<select name="status">',
+            '  <option value="applied">Applied</option>',
+            '  <option value="working" selected>Working</option>',
+            '  <option value="paused">Paused</option>',
+            '</select>',
+            '<select name="secondary">',
+            '  <option value="a">A</option>',
+            '  <option value="b" selected="selected">B</option>',
+            '</select>',
+            '<select name="ignored_disabled" disabled>',
+            '  <option value="x" selected>X</option>',
+            '</select>',
+            '<input type="checkbox" name="flag_on" value="on" checked>',
+            '<input type="checkbox" name="flag_off" value="on">',
+            '<input type="text" name="readonly_field" value="skip" disabled>',
+        ].join('\n');
+
+        const params = DjangoAdminApi.parseHtmlFormFields(html);
+        expect(params.get('status')).toBe('working');
+        expect(params.get('secondary')).toBe('b');
+        expect(params.get('ignored_disabled')).toBeNull();
+        expect(params.get('flag_on')).toBe('on');
+        expect(params.get('flag_off')).toBeNull();
+        expect(params.get('readonly_field')).toBeNull();
+    });
 });

@@ -535,7 +535,7 @@ export class DjangoAdminApi {
             .replace(/&amp;/g, '&');
     }
 
-    private static parseHtmlFormFields(formHtml: string): URLSearchParams {
+    static parseHtmlFormFields(formHtml: string): URLSearchParams {
         const params = new URLSearchParams();
 
         const readAttr = (tag: string, attr: string): string | null => {
@@ -545,7 +545,7 @@ export class DjangoAdminApi {
         };
 
         const hasBoolAttr = (tag: string, attr: string): boolean =>
-            new RegExp(`\\b${attr}(?:\\s*=|\\s|>|\\/)`, 'i').test(tag);
+            new RegExp(`\\b${attr}(?:\\s*=|\\s|>|\\/|$)`, 'i').test(tag);
 
         for (const match of formHtml.matchAll(/<input\b[^>]*>/gi)) {
             const tag = match[0];
@@ -674,7 +674,10 @@ export class DjangoAdminApi {
         const postLocation = postRes.headers.get('location') ?? '';
         if (postRes.status !== 302 || postLocation.includes('/login/')) {
             const bodyText = await postRes.text();
-            const errorListMatches = [...bodyText.matchAll(/<ul class="errorlist[^"]*">([\s\S]*?)<\/ul>/gi)]
+            const errorListMatches = [
+                ...bodyText.matchAll(/<ul class="errorlist[^"]*">([\s\S]*?)<\/ul>/gi),
+                ...bodyText.matchAll(/<p class="errornote">([\s\S]*?)<\/p>/gi),
+            ]
                 .map((m) =>
                     m[1]
                         .replace(/<[^>]+>/g, ' ')
@@ -682,7 +685,18 @@ export class DjangoAdminApi {
                         .trim()
                 )
                 .filter(Boolean);
-            const detail = errorListMatches.length > 0 ? ` | errors: ${errorListMatches.join(' ; ')}` : '';
+            const fieldErrMatches = [
+                ...bodyText.matchAll(/class="[^"]*errors[^"]*"[\s\S]{0,400}?<li[^>]*>([\s\S]*?)<\/li>/gi),
+            ]
+                .map((m) =>
+                    m[1]
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                )
+                .filter(Boolean);
+            const combined = [...new Set([...errorListMatches, ...fieldErrMatches])];
+            const detail = combined.length > 0 ? ` | errors: ${combined.join(' ; ')}` : '';
             throw new Error(
                 `Django Admin POST updateAdminObjectFields(${normalizedPath}/${objectId}) failed ` +
                     `(HTTP ${postRes.status}, location="${postLocation}"${detail})`

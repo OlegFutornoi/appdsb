@@ -12,9 +12,11 @@ export interface BflaEndpointProbeCase {
 }
 
 /**
- * Endpoints that Tenant Admin MUST NOT be allowed to invoke (Redmine #23614: "Без створення змін").
- * Every probe uses a dedicated disposable order (`D9`) or nil/placeholder body so valid requests
- * are rejected with 403 at the permission layer rather than mutating production state.
+ * Endpoints that Tenant Admin MUST NOT be allowed to invoke (Redmine #23614: "Без створення змін",
+ * updated per Journal #126309: `GET/POST .../invites/` is intentional per #22243 and `POST .../archive/`
+ * was explicitly deferred to a separate ticket outside #23614).
+ * Every probe uses a dedicated disposable order (`D8`) or placeholder body so valid requests
+ * are rejected with 403 at the permission layer rather than mutating state.
  */
 export const TENANT_ADMIN_BFLA_PROBE_CASES: BflaEndpointProbeCase[] = [
     {
@@ -28,27 +30,17 @@ export const TENANT_ADMIN_BFLA_PROBE_CASES: BflaEndpointProbeCase[] = [
         method: 'POST',
         buildPath: (orderId) => `/v1/orders/external/${orderId}/shifts/`,
         body: {},
-        knownDevBug: 'Live dev passes permission check and returns 400 validation error instead of 403',
     },
     {
         name: 'Update shift on order (PUT /v1/orders/external/{orderId}/shifts/{shiftId}/)',
         method: 'PUT',
         buildPath: (orderId, shiftId) => `/v1/orders/external/${orderId}/shifts/${shiftId}/`,
         body: {},
-        knownDevBug: 'Live dev passes permission check and returns 400/404 instead of 403',
     },
     {
         name: 'Delete shift on order (DELETE /v1/orders/external/{orderId}/shifts/{shiftId}/)',
         method: 'DELETE',
         buildPath: (orderId, shiftId) => `/v1/orders/external/${orderId}/shifts/${shiftId}/`,
-        knownDevBug: 'Live dev passes permission check on order and attempts shift lookup/delete instead of 403',
-    },
-    {
-        name: 'Archive order (POST /v1/orders/external/{orderId}/archive/)',
-        method: 'POST',
-        buildPath: (orderId) => `/v1/orders/external/${orderId}/archive/`,
-        body: {},
-        knownDevBug: 'Live dev returns 200 and archives the order instead of 403',
     },
     {
         name: 'Change order status (POST /v1/orders/external/{orderId}/change-status/)',
@@ -62,20 +54,13 @@ export const TENANT_ADMIN_BFLA_PROBE_CASES: BflaEndpointProbeCase[] = [
         buildPath: (orderId) => `/v1/orders/order/${orderId}/clone/`,
         body: {},
     },
-    {
-        name: 'List order invites (GET /v1/orders/order/{orderId}/invites/)',
-        method: 'GET',
-        buildPath: (orderId) => `/v1/orders/order/${orderId}/invites/`,
-        knownDevBug: 'Live dev returns 200 [] instead of 403',
-    },
-    {
-        name: 'Create order invite (POST /v1/orders/order/{orderId}/invites/)',
-        method: 'POST',
-        buildPath: (orderId) => `/v1/orders/order/${orderId}/invites/`,
-        body: {},
-        knownDevBug: 'Live dev passes permission check and returns 400 instead of 403',
-    },
 ];
+
+/**
+ * Roles that MUST retain full shift-management CRUD permissions on `/v1/orders/external/{orderId}/shifts/`
+ * after MR #190 restricted Tenant Admin (Redmine #23614 Journal #126309).
+ */
+export const ORDER_SHIFT_AUTHORIZED_ACTORS = ['hr', 'agent'] as const;
 
 export interface NotWorkedConfirmBvaCase {
     name: string;

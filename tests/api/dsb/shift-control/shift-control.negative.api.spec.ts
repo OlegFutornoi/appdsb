@@ -94,13 +94,9 @@ test.describe(
         ],
     },
     () => {
-        test('[DSB-SHIFTCTRL-011] OWASP API5 BFLA ("No Shift Creation"): Tenant Admin is blocked (403) from creating/editing/deleting/archiving orders, shifts, and invites', async ({
+        test('[DSB-SHIFTCTRL-011] OWASP API5 BFLA ("No Shift Creation"): Tenant Admin is blocked (403) from creating/editing/deleting orders and shifts', async ({
             cleanup,
         }) => {
-            test.fail(
-                true,
-                'Known dev security bug (Redmine #23614): Tenant Admin passes permission check on POST .../shifts/, POST .../archive/, PUT/DELETE .../shifts/{id}/, and GET/POST .../invites/'
-            );
             const api = new ShiftControlApi();
             const ordersApi = new OrdersApi(getEnv().DSB_ADMIN_API_URL, undefined, {
                 agent: {
@@ -133,6 +129,16 @@ test.describe(
                     actor: 'tenantAdmin',
                     body: probe.body,
                 });
+                const leakedId = (res.data as { id?: string } | null)?.id;
+                cleanup.registerIf(
+                    Boolean(leakedId) &&
+                        (res.status === 200 || res.status === 201) &&
+                        path.endsWith('/orders/external/'),
+                    `Safety-net cleanup leaked order (${leakedId ?? 'unknown'})`,
+                    async () => {
+                        await ordersApi.cleanupOrderAsCrm(leakedId as string);
+                    }
+                );
                 expect(res.status, `${probe.name} expected 403 for Tenant Admin, got ${res.status}`).toBe(403);
             }
 

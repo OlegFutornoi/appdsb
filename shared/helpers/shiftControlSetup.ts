@@ -4,6 +4,7 @@ import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { ShiftControlApi } from '@shared/api/dsb/shiftControlApi.js';
 import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
 import type { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
@@ -165,16 +166,18 @@ export async function seedShiftControlOrder(options: SeedShiftControlOptions): P
             date_end_0: endParts.date,
             date_end_1: endParts.time,
         });
-        const csFields: Record<string, string> = {
-            date_start_0: startParts.date,
-            date_start_1: startParts.time,
-        };
+        // For working/paused, real contractor transitions already set status + start timestamp, and
+        // backend evaluates unworked status from OrderShift.date_end (avoids Django Admin clean()
+        // capacity check rejecting in-place save on working/paused shifts with count_employees=1).
         if (options.targetStatus !== 'working' && options.targetStatus !== 'paused') {
-            csFields.status = options.targetStatus;
-            csFields.date_end_0 = endParts.date;
-            csFields.date_end_1 = endParts.time;
+            await djangoAdmin.updateAdminObjectFields('contractor/contractorshift', contractorShiftId, {
+                status: options.targetStatus,
+                date_start_0: startParts.date,
+                date_start_1: startParts.time,
+                date_end_0: endParts.date,
+                date_end_1: endParts.time,
+            });
         }
-        await djangoAdmin.updateAdminObjectFields('contractor/contractorshift', contractorShiftId, csFields);
     } else if (
         options.targetStatus !== 'assigned' &&
         options.targetStatus !== 'working' &&
@@ -189,6 +192,13 @@ export async function seedShiftControlOrder(options: SeedShiftControlOptions): P
     if (options.archiveOrder) {
         await ordersApi.changeOrderStatusAsCrm(order.id, 'archived');
     }
+
+    const shiftControlApi = new ShiftControlApi(dsbEnv.apiUrl, undefined, authOverrides);
+    const seededDetail = await shiftControlApi.getShiftDetail(contractorShiftId);
+    expect(
+        seededDetail.status,
+        `seedShiftControlOrder(${options.testId}): expected seeded status="${options.targetStatus}", got "${seededDetail.status}"`
+    ).toBe(options.targetStatus);
 
     return {
         orderId: order.id,
