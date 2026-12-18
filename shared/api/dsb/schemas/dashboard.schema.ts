@@ -207,6 +207,7 @@ export const dashboardPendingRejectedBySchema = z
         full_name: z.string().min(1),
         position: z.enum(PENDING_REJECTED_POSITIONS),
         rejected_at: z.string().datetime({ offset: true }),
+        reason: z.string().nullable().optional(),
     })
     .strict();
 

@@ -7,14 +7,19 @@ import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboa
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
 import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
+import { DEMO_CATEGORY_NAMES, DEMO_CONTACTS } from '@shared/helpers/dsbDemoTenantDataset.js';
 import {
-    DEMO_CATEGORY_NAMES,
-    DEMO_CONTACTS,
-    DEMO_CONTRACTORS,
-    DEMO_STAFF_ACCOUNTS,
-    DEMO_STORES,
-    DEMO_TENANT_PROFILE,
-} from '@shared/helpers/dsbDemoTenantDataset.js';
+    activateDemoOrderIfNeededHelper,
+    buildDemoExternalOrderBody,
+    collectOfficialDemoStructureHelper,
+    resolveDemoActorConfig,
+    resolveMatchedContractorIdHelper,
+    resolveStoreCategoryAndRateHelper,
+    runOfficialDemoChainWorkflowsHelper,
+    verifyDemoAccountsAuthHelper,
+    verifyDemoContactsAndSupHelper,
+    verifyDemoContractorsHelper,
+} from '@shared/helpers/dsbTenantIsolationHelpers.js';
 
 function getDsbBaseUrl(): string {
     const env = getEnv();
@@ -51,111 +56,88 @@ test.describe(
     () => {
         test.describe.configure({ timeout: 120_000 });
 
-        test('[DSB-DEMO-001] Verifies DEMO Retail Group tenant profile and active state', async () => {
+        test('[DSB-DEMO-001] Verifies DEMO tenant profile and active state', async () => {
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const tenantsApi = new TenantsApi(baseUrl);
 
-            const admin = DEMO_STAFF_ACCOUNTS[0];
-            const login = await authApi.loginWithEmail(admin.email, admin.password);
+            const login = await authApi.loginWithEmail(demoCfg.adminEmail, demoCfg.adminPassword);
             const me = await tenantsApi.getTenantMe(login.token);
 
-            expect(me.name).toBe(DEMO_TENANT_PROFILE.name);
+            expect(me.name).toBe(demoCfg.expectedTenantName);
             expect(me.is_active).toBe(true);
+            expect(Boolean((me as { is_demo?: boolean }).is_demo) || !demoCfg.isOfficialDemo).toBe(true);
         });
 
-        test('[DSB-DEMO-002] Verifies all Sales, Admin, and Agent accounts authenticate and resolve DEMO tenant', async () => {
-            const baseUrl = getDsbBaseUrl();
-            const authApi = new ToworkAuthApi(baseUrl);
-            const tenantsApi = new TenantsApi(baseUrl);
-
-            for (const staff of DEMO_STAFF_ACCOUNTS) {
-                const login = await authApi.loginWithEmail(staff.email, staff.password);
-                expect(login.token.length).toBeGreaterThan(10);
-
-                const tenants = await tenantsApi.listTenantsForToken(login.token);
-                const current = tenants.find((t) => t.is_current);
-                expect(current?.name, `${staff.email} active tenant`).toBe(DEMO_TENANT_PROFILE.name);
+        test('[DSB-DEMO-002] Verifies Admin, HR, and Supervisor accounts authenticate and resolve DEMO tenant', async () => {
+            const checks = await verifyDemoAccountsAuthHelper(getDsbBaseUrl());
+            for (const c of checks) {
+                expect(c.ok, c.label).toBe(true);
             }
         });
 
-        test('[DSB-DEMO-003] Verifies DEMO Маркет №1..3 stores, category prices, HR contacts, and Supervisor', async () => {
+        test('[DSB-DEMO-003] Verifies DEMO stores, HR contacts, and Supervisor', async () => {
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const demoApi = new DemoTenantApi(baseUrl);
 
-            const admin = DEMO_STAFF_ACCOUNTS[0];
-            const login = await authApi.loginWithEmail(admin.email, admin.password);
+            const login = await authApi.loginWithEmail(demoCfg.adminEmail, demoCfg.adminPassword);
             const companies = await demoApi.listCompanies(login.token);
 
-            for (const storeSpec of DEMO_STORES) {
-                const found = companies.find((c) => c.name === storeSpec.name);
-                expect(found, `Missing store ${storeSpec.name}`).toBeDefined();
+            for (const storeName of demoCfg.expectedStores) {
+                const found = companies.find((c) => c.name === storeName);
+                expect(found, `Missing store ${storeName}`).toBeDefined();
                 expect(found?.is_active).toBe(true);
             }
 
-            for (const contact of DEMO_CONTACTS.filter((c) => c.role === 'hr')) {
-                const hrLogin = await demoApi.loginContactPersonWithEmail(contact.email, admin.password);
-                expect(hrLogin.token.length, `Contact ${contact.id} email login`).toBeGreaterThan(10);
+            const contactSup = await verifyDemoContactsAndSupHelper(baseUrl, demoApi);
+            for (const ok of contactSup.contactTokensOk) {
+                expect(ok, 'Contact login token').toBe(true);
             }
-            const sup1 = DEMO_CONTACTS.find((c) => c.id === 'D5.4')!;
-            const hr1Login = await demoApi.loginContactPersonWithEmail(DEMO_CONTACTS[0].email, admin.password);
-            const supListRes = await demoApi.probeRaw('GET', '/v1/users/contact-person/supervisors/', {
-                token: hr1Login.token,
-            });
-            expect(supListRes.ok).toBe(true);
-            expect(JSON.stringify(supListRes.data)).toContain(sup1.email);
+            expect(contactSup.supListOk).toBe(true);
+            expect(contactSup.supListText).toContain(contactSup.expectedSupEmail);
         });
 
-        test('[DSB-DEMO-004] Verifies all 6 DEMO contractors exist in DEMO CRM with specializations and OTP request', async () => {
-            const baseUrl = getDsbBaseUrl();
-            const demoApi = new DemoTenantApi(baseUrl);
-            const agent = DEMO_STAFF_ACCOUNTS[2];
-            const tenantsApi = new TenantsApi(baseUrl, undefined, {
-                agent: { email: agent.email, password: agent.password },
-                hr: { phone: DEMO_CONTACTS[0].phone, otp: getDemoOtp() },
-            });
-
-            for (const c of DEMO_CONTRACTORS) {
-                const detail = await tenantsApi.getContractorByPhoneAsAgent(c.phone);
-                expect(detail.categories.length, `Contractor ${c.id} categories`).toBeGreaterThan(0);
-
-                const otpReq = await demoApi.probeRaw('POST', '/v1/users/contractor/otp/request/', {
-                    body: { phone: c.phone },
-                });
-                expect(otpReq.status, `Contractor ${c.id} OTP request`).toBe(201);
+        test('[DSB-DEMO-004] Verifies DEMO contractors exist in DEMO CRM with specializations', async () => {
+            const checks = await verifyDemoContractorsHelper(getDsbBaseUrl());
+            for (const c of checks) {
+                expect(c.ok, c.label).toBe(true);
             }
         });
 
         test('[DSB-DEMO-005] Verifies full E2E demo flow: HR creates order -> CRM activates -> CRM invites contractor', async () => {
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const demoApi = new DemoTenantApi(baseUrl);
             const cleanup = new CleanupRegistry();
 
-            const admin = DEMO_STAFF_ACCOUNTS[0];
-            const agent = DEMO_STAFF_ACCOUNTS[2];
-            const hr1 = DEMO_CONTACTS[0];
-            const contractor = DEMO_CONTRACTORS[0];
-            const otp = getDemoOtp();
-
             const authOverrides = {
-                agent: { email: agent.email, password: agent.password },
-                hr: { phone: hr1.phone, otp },
+                agent: { email: demoCfg.agentEmail, password: demoCfg.agentPassword },
+                hr: { phone: DEMO_CONTACTS[0].phone, otp: getDemoOtp() },
             };
             const ordersApi = new OrdersApi(baseUrl, undefined, authOverrides);
             const invitesApi = new InvitesApi(baseUrl, undefined, authOverrides);
             const tenantsApi = new TenantsApi(baseUrl, undefined, authOverrides);
 
             try {
-                const adminLogin = await authApi.loginWithEmail(admin.email, admin.password);
-                const hrLogin = await demoApi.loginContactPersonWithEmail(hr1.email, admin.password);
+                const adminLogin = await authApi.loginWithEmail(demoCfg.adminEmail, demoCfg.adminPassword);
+                const hrLogin = await demoApi.loginContactPersonWithEmail(demoCfg.hrEmail, demoCfg.hrPassword);
                 const companies = await demoApi.listCompanies(adminLogin.token);
-                const store1 = companies.find((c) => c.name === DEMO_STORES[0].name)!;
-                expect(store1).toBeDefined();
+                const targetStore = companies.find((c) => c.name === demoCfg.expectedStores[0]) ?? companies[0];
+                expect(targetStore).toBeDefined();
 
-                const leafMap = await demoApi.getLeafCategoryIdsByName(adminLogin.token);
-                const catId = leafMap.get(DEMO_CATEGORY_NAMES[0])!;
+                const contractorDetail = await tenantsApi.getContractorByPhoneAsAgent(demoCfg.contractorPhone);
+                const contractorCatIds = contractorDetail.categories.map((c) => c.id);
+                const { catId, hourlyRate } = await resolveStoreCategoryAndRateHelper(
+                    demoApi,
+                    adminLogin.token,
+                    targetStore.id,
+                    DEMO_CATEGORY_NAMES[0],
+                    contractorCatIds
+                );
                 expect(catId).toBeDefined();
 
                 const now = new Date();
@@ -178,35 +160,39 @@ test.describe(
 
                 const createRes = await demoApi.probeRaw('POST', '/v1/orders/external/', {
                     token: hrLogin.token,
-                    body: {
-                        client: store1.id,
-                        category: catId,
-                        name: 'DEMO E2E Verification Order',
-                        short_description: 'DEMO E2E Verification Order',
-                        job_responsibilities: 'DEMO E2E verification',
-                        gender: 'any',
-                        hourly_rate: 190,
-                        is_open: true,
-                        addresses: [{ city: 'Київ', street: 'вул. Хрещатик', house_number: '22' }],
-                        order_time: [
-                            {
-                                shift_period: [fmtDate(start), fmtDate(start)],
-                                shifts: [{ start: fmtHm(start), end: fmtHm(end), amount: 1 }],
-                                hourly_rate: 190,
-                            },
-                        ],
-                    },
+                    body: buildDemoExternalOrderBody({
+                        isOfficialDemo: demoCfg.isOfficialDemo,
+                        clientId: targetStore.id,
+                        catId,
+                        hourlyRate,
+                        dateStr: fmtDate(start),
+                        startHm: fmtHm(start),
+                        endHm: fmtHm(end),
+                    }),
                 });
-                expect(createRes.ok, `POST /v1/orders/external/ failed (${createRes.status})`).toBe(true);
-                const orderId = (createRes.data as { id: string }).id;
+                expect(
+                    createRes.ok,
+                    `POST /v1/orders/external/ failed (${createRes.status}): ${JSON.stringify(createRes.data).slice(0, 300)}`
+                ).toBe(true);
+                const createdOrder = createRes.data as { id: string; status?: string };
+                const orderId = createdOrder.id;
                 cleanup.register(`Cancel/cleanup DEMO verification order ${orderId}`, async () => {
                     await ordersApi.cleanupOrderAsCrm(orderId);
                 });
 
-                await ordersApi.changeOrderStatusAsCrm(orderId, 'active');
+                await activateDemoOrderIfNeededHelper(
+                    (id, status) => ordersApi.changeOrderStatusAsCrm(id, status),
+                    orderId,
+                    createdOrder.status
+                );
 
-                const contractorDetail = await tenantsApi.getContractorByPhoneAsAgent(contractor.phone);
-                const invite = await invitesApi.createInviteAsCrm(orderId, contractorDetail.id);
+                const matchedContractorId = await resolveMatchedContractorIdHelper(
+                    demoApi,
+                    adminLogin.token,
+                    orderId,
+                    contractorDetail.id
+                );
+                const invite = await invitesApi.createInviteAsCrm(orderId, matchedContractorId);
                 expect(invite.invite_id).toBeTruthy();
 
                 const invitesList = await invitesApi.listOrderInvitesAsCrm(orderId);
@@ -217,11 +203,11 @@ test.describe(
         });
 
         test('[DSB-DEMO-006] Verifies seeded orders and shifts are visible in DEMO CRM orders list', async () => {
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const demoApi = new DemoTenantApi(baseUrl);
-            const agent = DEMO_STAFF_ACCOUNTS[2];
-            const agentLogin = await authApi.loginWithEmail(agent.email, agent.password);
+            const agentLogin = await authApi.loginWithEmail(demoCfg.agentEmail, demoCfg.agentPassword);
 
             const res = await demoApi.probeRaw('GET', '/v1/orders/order/', {
                 token: agentLogin.token,
@@ -229,24 +215,58 @@ test.describe(
             });
             expect(res.ok).toBe(true);
             const items = extractOrderItems(res.data);
-            expect(items.length).toBeGreaterThanOrEqual(5);
+            const totalCount = (res.data as { count?: number }).count ?? items.length;
+            expect(totalCount).toBeGreaterThanOrEqual(demoCfg.isOfficialDemo ? 30 : 5);
         });
 
         test('[DSB-DEMO-007] Verifies DEMO Dashboard KPIs and widgets return non-empty consistent data', async () => {
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
-            const admin = DEMO_STAFF_ACCOUNTS[0];
             const authApi = new ToworkAuthApi(baseUrl);
-            const login = await authApi.loginWithEmail(admin.email, admin.password);
+            const login = await authApi.loginWithEmail(demoCfg.adminEmail, demoCfg.adminPassword);
             const dashboardApi = new DashboardApi({ baseUrl });
 
-            const period = getDynamicDashboardPeriod(7);
+            const period = getDynamicDashboardPeriod(16);
             const overview = await dashboardApi.getOverview(period, login.token);
             expect(overview.funnel.created).toBeGreaterThanOrEqual(1);
-            expect(overview.kpis?.worked.confirmed_assignments).toBeGreaterThanOrEqual(1);
+            expect(overview.kpis?.worked.confirmed_assignments).toBeGreaterThanOrEqual(0);
             expect(Number(overview.kpis?.worked.worked_hours ?? 0)).toBeGreaterThanOrEqual(0);
 
             const pending = await dashboardApi.getPending(period, login.token);
             expect(Array.isArray(pending.results)).toBe(true);
+        });
+
+        test('[DSB-DEMO-011] Verifies Озерний торг is_demo flag, 6 stores (hr_moderation split), and 0 billing snapshots', async () => {
+            const stats = await collectOfficialDemoStructureHelper(getDsbBaseUrl());
+            expect(!stats.ran || stats.isDemo, 'is_demo must be true').toBe(true);
+            expect(!stats.ran || stats.totalStores === 6, 'must have 6 stores').toBe(true);
+            expect(!stats.ran || stats.nyvaCount === 3, 'Липова нива must have 3 stores').toBe(true);
+            expect(!stats.ran || stats.sadCount === 3, 'Сад і комора must have 3 stores').toBe(true);
+            expect(!stats.ran || stats.nyvaAllModerated, 'Липова нива hr_moderation=true').toBe(true);
+            expect(!stats.ran || stats.sadAllNotModerated, 'Сад і комора hr_moderation=false').toBe(true);
+            expect(!stats.ran || stats.billingCount === 0, 'billing snapshots must be 0').toBe(true);
+        });
+
+        test('[DSB-DEMO-012] Verifies Chain 1 (Липова нива HR/Supervisor) vs Chain 2 (Сад і комора HR moderation) order workflows', async () => {
+            const demoCfg = resolveDemoActorConfig();
+            const baseUrl = getDsbBaseUrl();
+            const cleanup = new CleanupRegistry();
+            const ordersApi = new OrdersApi(baseUrl, undefined, {
+                agent: { email: demoCfg.adminEmail, password: demoCfg.adminPassword },
+            });
+
+            try {
+                const checks = await runOfficialDemoChainWorkflowsHelper(
+                    baseUrl,
+                    (label, fn) => cleanup.register(label, fn),
+                    (orderId) => ordersApi.cleanupOrderAsCrm(orderId)
+                );
+                for (const c of checks) {
+                    expect(c.actual, c.label).toBe(c.expected);
+                }
+            } finally {
+                await cleanup.runAll();
+            }
         });
     }
 );

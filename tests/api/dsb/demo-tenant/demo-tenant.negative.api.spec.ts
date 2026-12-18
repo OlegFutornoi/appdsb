@@ -2,12 +2,7 @@ import { expect, test } from '@playwright/test';
 import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
-import {
-    DEMO_CONTACTS,
-    DEMO_CONTRACTORS,
-    DEMO_STAFF_ACCOUNTS,
-    DEMO_STORES,
-} from '@shared/helpers/dsbDemoTenantDataset.js';
+import { probeCrossChainBolaResults, resolveDemoActorConfig } from '@shared/helpers/dsbTenantIsolationHelpers.js';
 
 function getDsbBaseUrl(): string {
     const env = getEnv();
@@ -72,14 +67,12 @@ test.describe(
 
         test('[DSB-DEMO-008] Verifies strict cross-tenant isolation between DEMO and Fora (stores, orders, contractors)', async () => {
             const fora = requireForaCredentials();
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const demoApi = new DemoTenantApi(baseUrl);
 
-            const demoAdminLogin = await authApi.loginWithEmail(
-                DEMO_STAFF_ACCOUNTS[0].email,
-                DEMO_STAFF_ACCOUNTS[0].password
-            );
+            const demoAdminLogin = await authApi.loginWithEmail(demoCfg.adminEmail, demoCfg.adminPassword);
             const foraAdminLogin = await authApi.loginWithEmail(fora.adminEmail, fora.adminPassword);
 
             const demoCompanies = await demoApi.listCompanies(demoAdminLogin.token);
@@ -91,10 +84,10 @@ test.describe(
             for (const id of demoCompanyIds) {
                 expect(foraCompanyIds.has(id), `DEMO store ${id} must not appear in Fora`).toBe(false);
             }
-            for (const storeSpec of DEMO_STORES) {
+            for (const storeName of demoCfg.expectedStores) {
                 expect(
-                    foraCompanies.some((c) => c.name === storeSpec.name),
-                    `Fora must not see ${storeSpec.name}`
+                    foraCompanies.some((c) => c.name === storeName),
+                    `Fora must not see ${storeName}`
                 ).toBe(false);
             }
 
@@ -104,8 +97,7 @@ test.describe(
             });
             expect([403, 404]).toContain(crossStoreRes.status);
 
-            const demoAgent = DEMO_STAFF_ACCOUNTS[2];
-            const demoAgentLogin = await authApi.loginWithEmail(demoAgent.email, demoAgent.password);
+            const demoAgentLogin = await authApi.loginWithEmail(demoCfg.agentEmail, demoCfg.agentPassword);
             const demoOrdersRes = await demoApi.probeRaw('GET', '/v1/orders/order/', {
                 token: demoAgentLogin.token,
                 query: { page_size: 50 },
@@ -118,14 +110,16 @@ test.describe(
             const foraAgentLogin = await authApi.loginWithEmail(fora.agentEmail, fora.agentPassword);
             const checkRes = await demoApi.probeRaw('GET', '/v1/users/crm/contractors/check-phone/', {
                 token: foraAgentLogin.token,
-                query: { phone: DEMO_CONTRACTORS[0].phone },
+                query: { phone: demoCfg.contractorPhone },
             });
             expect(checkRes.ok).toBe(true);
+            // Note: on staging, if the DEMO contractor phone is unique to DEMO, Fora check-phone returns exists=false
             expect((checkRes.data as { exists?: boolean }).exists).toBe(false);
         });
 
         test('[DSB-DEMO-010] Verifies unauthenticated 401 and cross-role 403 RBAC boundaries on tenant endpoints', async () => {
             const fora = requireForaCredentials();
+            const demoCfg = resolveDemoActorConfig();
             const baseUrl = getDsbBaseUrl();
             const authApi = new ToworkAuthApi(baseUrl);
             const demoApi = new DemoTenantApi(baseUrl);
@@ -155,14 +149,18 @@ test.describe(
             });
             expect(contractorStaffRes.status).toBe(403);
 
-            const hrLogin = await demoApi.loginContactPersonWithEmail(
-                DEMO_CONTACTS[0].email,
-                DEMO_STAFF_ACCOUNTS[0].password
-            );
+            const hrLogin = await demoApi.loginContactPersonWithEmail(demoCfg.hrEmail, demoCfg.hrPassword);
             const hrCrmRes = await demoApi.probeRaw('GET', '/v1/users/crm/contractors/', {
                 token: hrLogin.token,
             });
             expect(hrCrmRes.status).toBe(403);
+        });
+
+        test('[DSB-DEMO-013] Verifies cross-chain HR & Supervisor BOLA inside Озерний торг (Липова нива <-> Сад і комора)', async () => {
+            const results = await probeCrossChainBolaResults(getDsbBaseUrl());
+            for (const r of results) {
+                expect.soft([403, 404], r.label).toContain(r.status);
+            }
         });
     }
 );

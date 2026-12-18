@@ -132,13 +132,14 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ### Run Commands
 
-| Scenario / Suite                                                         | Command                                                                                                          |
-| :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| Seed DEMO tenant on `dev`                                                | `npx tsx scripts/seed-demo-tenant.ts --env=dev`                                                                  |
-| All DEMO Tenant API tests (`dev`)                                        | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant`                                            |
-| Positive E2E & Dashboard (`DSB-DEMO-001..007`)                           | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts`           |
-| Negative, Isolation & `#23635` Critical Checks (`DSB-DEMO-008..010`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts`           |
-| Full Multi-Tenant Security Matrix ("від противного", `DSB-ISO-001..012`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts` |
+| Scenario / Suite                                            | Command                                                                                                              |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| Seed DEMO tenant on `dev`                                   | `npx tsx scripts/seed-demo-tenant.ts --env=dev`                                                                      |
+| All DEMO Tenant API tests (`staging` — Озерний торг)        | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/demo-tenant`                                            |
+| All DEMO Tenant API tests (`dev` — DEMO Retail Group)       | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/demo-tenant`                                                |
+| Positive E2E & Dashboard (`DSB-DEMO-001..007, 011..012`)    | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts`           |
+| Negative, Isolation & Chain BOLA (`DSB-DEMO-008..010, 013`) | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts`           |
+| Full Multi-Tenant Security Matrix (`DSB-ISO-001..017`)      | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts` |
 
 ### Coverage Summary
 

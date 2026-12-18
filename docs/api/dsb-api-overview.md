@@ -2,7 +2,7 @@
 
 - **Base URL:** `https://dev-business.dospravy.com.ua/api`
 - **Auth:** `Authorization: Bearer <token>`
-- **Coverage:** 238 paths, 305 operations, 233 schemas
+- **Coverage:** 244 paths, 314 operations, 242 schemas
 - **Inspect any endpoint schema:** `npm run api:lookup -- <path-or-keyword> [--product=dsb]`
 - **Refresh schema:** `npm run api:sync -- --refresh`
 
@@ -412,6 +412,20 @@
 | `POST` | `/v1/tenants/dashboard/ratings/`                  | Same dashboard read as GET, filters in the JSON body |
 | `GET`  | `/v1/tenants/dashboard/stores-report/`            | Store activity report                                |
 | `POST` | `/v1/tenants/dashboard/stores-report/`            | Same dashboard read as GET, filters in the JSON body |
+
+## Tenant Promo Campaigns (9)
+
+| Method   | Path                                              | Summary                      |
+| -------- | ------------------------------------------------- | ---------------------------- |
+| `GET`    | `/v1/tenants/promo-campaigns/`                    | List promo campaigns         |
+| `POST`   | `/v1/tenants/promo-campaigns/`                    | Create promo campaign        |
+| `GET`    | `/v1/tenants/promo-campaigns/{id}/`               | Get promo campaign           |
+| `PATCH`  | `/v1/tenants/promo-campaigns/{id}/`               | Update promo campaign        |
+| `DELETE` | `/v1/tenants/promo-campaigns/{id}/`               | Delete promo campaign        |
+| `POST`   | `/v1/tenants/promo-campaigns/{id}/activate/`      | Enable promo campaign        |
+| `POST`   | `/v1/tenants/promo-campaigns/{id}/deactivate/`    | Disable promo campaign       |
+| `GET`    | `/v1/tenants/promo-campaigns/{id}/report/`        | Promo campaign report        |
+| `GET`    | `/v1/tenants/promo-campaigns/{id}/report/export/` | Promo campaign report (xlsx) |
 
 ## Tenant refuse reasons (5)
 

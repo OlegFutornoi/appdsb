@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 363,
+        "totalTests": 371,
         "byDomain": {
             "DS API": 163,
             "Infra": 14,
-            "DSB API": 78,
+            "DSB API": 86,
             "DS CRM Web": 22,
             "DS": 37,
             "DSB": 6,
@@ -17,13 +17,13 @@
         "byTag": {
             "@ds_api": 147,
             "@smoke": 97,
-            "@regression": 321,
-            "@positive": 210,
-            "@mutating": 257,
-            "@orders": 268,
-            "@negative": 145,
+            "@regression": 329,
+            "@positive": 212,
+            "@mutating": 265,
+            "@orders": 270,
+            "@negative": 151,
             "@boundary": 77,
-            "@security": 101,
+            "@security": 107,
             "@auth": 28,
             "@ds_crm_api": 42,
             "@prod": 56,
@@ -35,7 +35,7 @@
             "@launch": 9,
             "@dsb_crm_api": 34,
             "@profile": 24,
-            "@dsb_api": 38,
+            "@dsb_api": 46,
             "@dsb": 6,
             "@dsb_crm": 18,
             "@e2e": 17,
@@ -5255,7 +5255,7 @@
             "runner": "playwright-api",
             "feature": "demo-tenant",
             "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Verifies DEMO Retail Group tenant profile and active state",
+            "title": "Verifies DEMO tenant profile and active state",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5265,7 +5265,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 54
+            "line": 59
         },
         {
             "id": "DSB-DEMO-002",
@@ -5273,7 +5273,7 @@
             "runner": "playwright-api",
             "feature": "demo-tenant",
             "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Verifies all Sales, Admin, and Agent accounts authenticate and resolve DEMO tenant",
+            "title": "Verifies Admin, HR, and Supervisor accounts authenticate and resolve DEMO tenant",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5283,7 +5283,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 67
+            "line": 73
         },
         {
             "id": "DSB-DEMO-003",
@@ -5291,7 +5291,7 @@
             "runner": "playwright-api",
             "feature": "demo-tenant",
             "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Verifies DEMO Маркет №1..3 stores, category prices, HR contacts, and Supervisor",
+            "title": "Verifies DEMO stores, HR contacts, and Supervisor",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5301,7 +5301,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 82
+            "line": 80
         },
         {
             "id": "DSB-DEMO-004",
@@ -5309,7 +5309,7 @@
             "runner": "playwright-api",
             "feature": "demo-tenant",
             "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "Verifies all 6 DEMO contractors exist in DEMO CRM with specializations and OTP request",
+            "title": "Verifies DEMO contractors exist in DEMO CRM with specializations",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5319,7 +5319,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 110
+            "line": 103
         },
         {
             "id": "DSB-DEMO-005",
@@ -5337,7 +5337,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 130
+            "line": 110
         },
         {
             "id": "DSB-DEMO-006",
@@ -5355,7 +5355,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 219
+            "line": 205
         },
         {
             "id": "DSB-DEMO-007",
@@ -5373,7 +5373,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 235
+            "line": 222
         },
         {
             "id": "DSB-DEMO-008",
@@ -5391,7 +5391,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 73
+            "line": 68
         },
         {
             "id": "DSB-DEMO-010",
@@ -5409,7 +5409,61 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 127
+            "line": 120
+        },
+        {
+            "id": "DSB-DEMO-011",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies Озерний торг is_demo flag, 6 stores (hr_moderation split), and 0 billing snapshots",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 239
+        },
+        {
+            "id": "DSB-DEMO-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies Chain 1 (Липова нива HR/Supervisor) vs Chain 2 (Сад і комора HR moderation) order workflows",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
+            "line": 250
+        },
+        {
+            "id": "DSB-DEMO-013",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB DEMO Tenant Baseline Isolation & RBAC (Negative) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "Verifies cross-chain HR & Supervisor BOLA inside Озерний торг (Липова нива <-> Сад і комора)",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
+            "line": 159
         },
         {
             "id": "DSB-INVITE-001",
@@ -5666,7 +5720,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 54
+            "line": 56
         },
         {
             "id": "DSB-ISO-002",
@@ -5684,7 +5738,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 79
+            "line": 81
         },
         {
             "id": "DSB-ISO-003",
@@ -5702,7 +5756,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 112
+            "line": 118
         },
         {
             "id": "DSB-ISO-004",
@@ -5720,7 +5774,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 140
+            "line": 146
         },
         {
             "id": "DSB-ISO-005",
@@ -5738,7 +5792,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 188
+            "line": 194
         },
         {
             "id": "DSB-ISO-006",
@@ -5756,7 +5810,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 227
+            "line": 233
         },
         {
             "id": "DSB-ISO-007",
@@ -5774,7 +5828,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 257
+            "line": 262
         },
         {
             "id": "DSB-ISO-008",
@@ -5792,7 +5846,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 291
+            "line": 296
         },
         {
             "id": "DSB-ISO-009",
@@ -5810,7 +5864,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 328
+            "line": 331
         },
         {
             "id": "DSB-ISO-010",
@@ -5818,7 +5872,7 @@
             "runner": "playwright-api",
             "feature": "demo-tenant",
             "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
-            "title": "V13 Public Open Feed Isolation (Fail-By-Design): unauthenticated /orders/order/open/ must not expose B2B tenant orders",
+            "title": "V13 Public Open Feed Isolation: unauthenticated /orders/order/open/, retrieve, and shifts must return 401",
             "tags": [
                 "@dsb_api",
                 "@mutating",
@@ -5828,7 +5882,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 364
+            "line": 367
         },
         {
             "id": "DSB-ISO-011",
@@ -5846,7 +5900,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 384
+            "line": 390
         },
         {
             "id": "DSB-ISO-012",
@@ -5864,7 +5918,97 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 460
+            "line": 454
+        },
+        {
+            "id": "DSB-ISO-013",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V16 Authenticated Open Catalog v1/v2 Isolation: contractor sees only own tenant & gets 404 on foreign order_id",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 529
+        },
+        {
+            "id": "DSB-ISO-014",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V17 Shared Contractor Profile Fields Isolation: home_location, approved_companies, history, created_by",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 571
+        },
+        {
+            "id": "DSB-ISO-015",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V18 Open-Shift Assign/Refuse Cross-Tenant Validation: foreign ContractorShift rejected",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 637
+        },
+        {
+            "id": "DSB-ISO-016",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V19 WebSocket Publish RBAC & Active Routing: POST /v1/ws/publish/ 401/403 & zero Fora WS leaks",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 655
+        },
+        {
+            "id": "DSB-ISO-017",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "demo-tenant",
+            "suite": "DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635",
+            "title": "V20 Django Admin Demo Seed/Reset RBAC: unauthenticated redirect & non-demo tenant reset 403",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
+            "line": 682
         },
         {
             "id": "DSB-SHIFT-001",

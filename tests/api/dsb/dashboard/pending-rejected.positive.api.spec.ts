@@ -31,7 +31,7 @@ function assertNoPiiLeakInRejectedBy(rejectedBy: Record<string, unknown> | null)
             `rejected_by must NOT expose forbidden key "${forbiddenKey}"`
         ).toBe(false);
     }
-    expect(Object.keys(rejectedBy).sort()).toEqual(['full_name', 'position', 'rejected_at']);
+    expect(Object.keys(rejectedBy).sort()).toEqual(['full_name', 'position', 'reason', 'rejected_at']);
 }
 
 test.describe(

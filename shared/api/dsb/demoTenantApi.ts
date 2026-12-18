@@ -328,8 +328,21 @@ export class DemoTenantApi {
         });
     }
 
+    private static readonly contactTokenCache = new Map<string, string>();
+
     async loginContactPersonWithEmail(email: string, password: string): Promise<{ token: string }> {
-        const res = await this.client.post<unknown>('/v1/users/contact-person/login/', { email, password });
+        const cacheKey = `${email}:${password}`;
+        const cached = DemoTenantApi.contactTokenCache.get(cacheKey);
+        if (cached) {
+            return { token: cached };
+        }
+        let res = await this.client.post<unknown>('/v1/users/contact-person/login/', { email, password });
+        if (res.status === 429) {
+            const match = JSON.stringify(res.data).match(/(\d+)\s*second/i);
+            const waitSec = Math.min(Math.max(Number(match?.[1] ?? 10) + 1, 2), 45);
+            await new Promise((resolve) => setTimeout(resolve, waitSec * 1000));
+            res = await this.client.post<unknown>('/v1/users/contact-person/login/', { email, password });
+        }
         if (!res.ok) {
             throw new Error(`POST /v1/users/contact-person/login/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
@@ -338,6 +351,7 @@ export class DemoTenantApi {
         if (!token) {
             throw new Error(`Missing access token in POST /v1/users/contact-person/login/ response`);
         }
+        DemoTenantApi.contactTokenCache.set(cacheKey, token);
         return { token };
     }
 }
