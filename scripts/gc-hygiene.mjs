@@ -113,22 +113,24 @@ if (fs.existsSync(activePlansDir)) {
             }
         }
 
-        if (isMergedToMain || (done > 0 && open === 0)) {
-            if (process.argv.includes('--fix-plans') || (fixMode && ageDays > archiveDays)) {
+        if (isMergedToMain) {
+            if (process.argv.includes('--fix-plans') || fixMode) {
                 fs.unlinkSync(fullPath);
-                const reason = isMergedToMain
-                    ? `Merged to main (#${idMatch[1]})`
-                    : `Completed (${ageDays.toFixed(1)}d > ${archiveDays}d)`;
-                addFinding('warn', 'deleted-plan', rel, `Auto-deleted completed/merged plan (${reason}).`);
+                addFinding('warn', 'deleted-plan', rel, `Auto-deleted merged plan (Merged to main #${idMatch[1]}).`);
             } else {
+                addFinding('warn', 'completed-plan', rel, `Merged to main (#${idMatch[1]}) — ready to delete.`);
+            }
+        } else if (done > 0 && open === 0 && ageDays > archiveDays) {
+            if (fixMode) {
+                fs.unlinkSync(fullPath);
                 addFinding(
                     'warn',
-                    'completed-plan',
+                    'deleted-plan',
                     rel,
-                    isMergedToMain
-                        ? `Merged to main (#${idMatch[1]}) — ready to delete.`
-                        : `All ${done} checkboxes are [x] — ready to delete.`
+                    `Auto-deleted completed plan (Completed ${ageDays.toFixed(1)}d > ${archiveDays}d).`
                 );
+            } else {
+                addFinding('warn', 'completed-plan', rel, `All ${done} checkboxes are [x] — ready to delete.`);
             }
         } else if (ageDays > stalePlanDays) {
             addFinding(

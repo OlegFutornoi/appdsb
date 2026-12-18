@@ -24,14 +24,14 @@ For any other endpoint, run `npm run api:lookup -- <keyword> --product=dsb`.
 > Get the active tenant
 
 - **Query params:** `limit` (integer), `offset` (integer)
-- **Response (2xx):** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, created_at: string, updated_at: string }`
+- **Response (2xx):** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, is_demo: boolean, created_at: string, updated_at: string }`
 
 ### `PATCH /v1/tenants/me/`
 
 > Update the active tenant
 
-- **Request body:** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, created_at: string, updated_at: string }`
-- **Response (2xx):** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, created_at: string, updated_at: string }`
+- **Request body:** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, is_demo: boolean, created_at: string, updated_at: string }`
+- **Response (2xx):** `{ id: string, name*: string, description: string, logo: string, prefix_order_names: boolean, use_tenant_categories: boolean, include_unrelated_contractors_in_matching: boolean, allow_zero_rates: boolean, show_rates: boolean, rate_placeholder_text: string, is_active: boolean, is_demo: boolean, created_at: string, updated_at: string }`
 
 ### `GET /v1/tenants/billing/snapshots/`
 

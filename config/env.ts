@@ -91,6 +91,20 @@ const envSchema = z.object({
     DSB_CONTRACTOR_ND_PHONE: z.string().optional(),
     DSB_CONTRACTOR_ND_OTP: z.string().optional(),
 
+    // demo-tenant-credentials (Озерний торг)
+    DSB_DEMO_ADMIN_EMAIL: z.string().optional(),
+    DSB_DEMO_ADMIN_PASSWORD: z.string().optional(),
+    DSB_DEMO_AGENT_EMAIL: z.string().optional(),
+    DSB_DEMO_AGENT_PASSWORD: z.string().optional(),
+    DSB_DEMO_HR_NYVA_EMAIL: z.string().optional(),
+    DSB_DEMO_HR_NYVA_PASSWORD: z.string().optional(),
+    DSB_DEMO_SUPERVISOR_NYVA_EMAIL: z.string().optional(),
+    DSB_DEMO_SUPERVISOR_NYVA_PASSWORD: z.string().optional(),
+    DSB_DEMO_HR_SAD_EMAIL: z.string().optional(),
+    DSB_DEMO_HR_SAD_PASSWORD: z.string().optional(),
+    DSB_DEMO_CONTRACTOR_PHONE: z.string().optional(),
+    DSB_DEMO_CONTRACTOR_OTP: z.string().optional(),
+
     // Shift & E2E Timing Settings (centralized defaults, overridable via .env / CLI)
     SHIFT_START_OFFSET_MINUTES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(1440).default(5)),
     SHIFT_DURATION_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(24).default(4)),
