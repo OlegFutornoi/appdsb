@@ -135,16 +135,20 @@ export class TenantsApi {
         if (contractorCategories.length === 0) {
             throw new Error('Contractor has no configured categories/specialties');
         }
-        const allowedSet = allowedCategoryNames
-            ? new Set(allowedCategoryNames.map((n) => n.trim().toLowerCase()))
-            : null;
+        const envVacancies = getEnv()
+            .DSB_ALLOWED_VACANCIES?.split(',')
+            .map((n) => n.trim())
+            .filter(Boolean);
+        const effectiveAllowed =
+            allowedCategoryNames ?? (envVacancies && envVacancies.length > 0 ? envVacancies : undefined);
+        const allowedSet = effectiveAllowed ? new Set(effectiveAllowed.map((n) => n.trim().toLowerCase())) : null;
         const filteredContractorCategories = allowedSet
             ? contractorCategories.filter((c) => allowedSet.has(c.name.trim().toLowerCase()))
             : contractorCategories;
 
         if (filteredContractorCategories.length === 0) {
             throw new Error(
-                `Contractor categories [${contractorCategories.map((c) => c.name).join(', ')}] do not match allowed list [${(allowedCategoryNames ?? []).join(', ')}]`
+                `Contractor categories [${contractorCategories.map((c) => c.name).join(', ')}] do not match allowed list [${(effectiveAllowed ?? []).join(', ')}]`
             );
         }
 

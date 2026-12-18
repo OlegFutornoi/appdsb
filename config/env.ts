@@ -79,6 +79,7 @@ const envSchema = z.object({
     DSB_FORA_SUPERVISOR_EMAIL: z.string().optional(),
     DSB_FORA_DESTINATION_HR_PHONE: z.string().optional(),
     DSB_FORA_DESTINATION_HR_OTP: z.string().optional(),
+    DSB_ALLOWED_VACANCIES: z.string().optional(),
     DSB_PARTNER_API_KEY: z.string().optional(),
     DSB_CONTRACTOR_1_PHONE: z.string().optional(),
     DSB_CONTRACTOR_1_OTP: z.string().optional(),
