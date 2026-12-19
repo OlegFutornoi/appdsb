@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 56 / 410
-- **Read-only (`@prod_safe`):** 33
-- **Mutating with company-scoped hard-delete (`@mutating`):** 23
+- **Total `@prod` tests:** 61 / 415
+- **Read-only (`@prod_safe`):** 35
+- **Mutating with company-scoped hard-delete (`@mutating`):** 26
 
 ### Run Commands
 
@@ -17,7 +17,7 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 33
+## Read-Only (`@prod_safe`) — 35
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -54,8 +54,10 @@
 | `DS-AUTH-001` | DS | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:55`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L55) |
 | `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:40`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L40) |
 | `DS-SMOKE-001` | DS | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
+| `DSB-PROMO-001` | DSB API | `promo-campaigns` | Tenant Admin lists promo campaigns and validates detail/report/export contracts | `@dsb_crm_api` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts:39`](../tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts#L39) |
+| `DSB-PROMO-003` | DSB API | `promo-campaigns` | Blocks unauthenticated (401) and contractor (403) access to promo campaigns | `@dsb_crm_api` `@prod` `@prod_safe` `@smoke` `@negative` `@security` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts:54`](../tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts#L54) |
 
-## Mutating with Hard-Delete (`@mutating`) — 23
+## Mutating with Hard-Delete (`@mutating`) — 26
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -81,5 +83,8 @@
 | `API-WITHDRAW-001` | DS API | `shift-withdraw` | Contractor withdraws unconfirmed shift (applied -> withdrawn), disappears from CRM apply-requests, and can re-apply | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:54`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L54) |
 | `API-WITHDRAW-002` | DS API | `shift-withdraw` | Batch withdraw by apply_request withdraws unconfirmed shifts and skips already assigned shift | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:113`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L113) |
 | `API-WITHDRAW-003` | DS API | `shift-withdraw` | Rejects empty reason_id (400), withdraw on assigned shift (400), and cross-contractor BOLA (403/404) | `@ds_api` `@prod` `@mutating` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts:45`](../tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts#L45) |
+| `DSB-APPVER-001` | DSB API | `app-version` | Registers device with app_version, updates version for same device_id, and deletes cleanly | `@dsb_api` `@prod` `@mutating` `@smoke` `@positive` `@auth` | [`tests/api/dsb/app-version/app-version.positive.api.spec.ts:46`](../tests/api/dsb/app-version/app-version.positive.api.spec.ts#L46) |
+| `DSB-PROMO-002` | DSB API | `promo-campaigns` | Creates future scheduled campaign, updates, toggles active, checks report/export, and deletes cleanly | `@dsb_crm_api` `@prod` `@mutating` `@smoke` `@positive` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts:89`](../tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts#L89) |
+| `DSB-PROMO-004` | DSB API | `promo-campaigns` | Rejects badge_text > 40 chars, empty client_ids, and reversed date range with 400 | `@dsb_crm_api` `@prod` `@mutating` `@smoke` `@negative` `@boundary` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts:87`](../tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts#L87) |
 | `E2E-SHIFT-001` | DS E2E | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:72`](../tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L72) |
 

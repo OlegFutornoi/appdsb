@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 410,
+        "totalTests": 415,
         "byDomain": {
             "DS API": 170,
             "Infra": 15,
-            "DSB API": 106,
+            "DSB API": 111,
             "DS CRM Web": 26,
             "DS": 37,
             "DSB": 6,
@@ -16,26 +16,26 @@
         },
         "byTag": {
             "@ds_api": 154,
-            "@smoke": 125,
+            "@smoke": 130,
             "@regression": 363,
-            "@positive": 233,
-            "@mutating": 297,
-            "@orders": 305,
-            "@negative": 169,
-            "@boundary": 88,
-            "@security": 120,
-            "@auth": 31,
+            "@positive": 236,
+            "@mutating": 300,
+            "@orders": 309,
+            "@negative": 171,
+            "@boundary": 89,
+            "@security": 121,
+            "@auth": 32,
             "@ds_crm_api": 43,
-            "@prod": 56,
-            "@prod_safe": 113,
+            "@prod": 61,
+            "@prod_safe": 115,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 26,
             "@ds": 54,
             "@launch": 9,
-            "@dsb_crm_api": 54,
+            "@dsb_api": 47,
+            "@dsb_crm_api": 58,
             "@profile": 24,
-            "@dsb_api": 46,
             "@dsb": 6,
             "@dsb_crm": 25,
             "@e2e": 17,
@@ -4830,6 +4830,25 @@
             "line": 17
         },
         {
+            "id": "DSB-APPVER-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "app-version",
+            "suite": "DSB Notification Device app_version API (Positive Smoke) — https://redmine.eco-n-tech.co.uk/issues/23667",
+            "title": "Registers device with app_version, updates version for same device_id, and deletes cleanly",
+            "tags": [
+                "@dsb_api",
+                "@prod",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/app-version/app-version.positive.api.spec.ts",
+            "line": 46
+        },
+        {
             "id": "DSB-BILLING-001",
             "domain": "DSB API",
             "runner": "playwright-api",
@@ -6263,6 +6282,84 @@
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
             "line": 682
+        },
+        {
+            "id": "DSB-PROMO-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Read-Only Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Tenant Admin lists promo campaigns and validates detail/report/export contracts",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 39
+        },
+        {
+            "id": "DSB-PROMO-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive CRUD Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Creates future scheduled campaign, updates, toggles active, checks report/export, and deletes cleanly",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 89
+        },
+        {
+            "id": "DSB-PROMO-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Security Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Blocks unauthenticated (401) and contractor (403) access to promo campaigns",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "DSB-PROMO-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Boundary Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Rejects badge_text > 40 chars, empty client_ids, and reversed date range with 400",
+            "tags": [
+                "@dsb_crm_api",
+                "@prod",
+                "@mutating",
+                "@smoke",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 87
         },
         {
             "id": "DSB-SHIFT-001",

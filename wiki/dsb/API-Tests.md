@@ -6,13 +6,35 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ## Зміст
 
+- [`app-version`](#app-version)
 - [`billing`](#billing)
 - [`crm-invites`](#crm-invites)
 - [`dashboard`](#dashboard)
 - [`demo-tenant`](#demo-tenant)
 - [`onboarding`](#onboarding)
+- [`promo-campaigns`](#promo-campaigns)
 - [`shift-control`](#shift-control)
 - [`shift-lifecycle`](#shift-lifecycle)
+
+---
+
+<a id="app-version"></a>
+
+## DSB Notification Device `app_version` API Smoke Tests (`#23667`)
+
+> **Source of Truth:** Redmine [#23667](https://redmine.eco-n-tech.co.uk/issues/23667)
+
+### Run Commands
+
+| Scenario / Suite                      | Command                                                                   |
+| :------------------------------------ | :------------------------------------------------------------------------ |
+| `app_version` smoke (`staging`)       | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/app-version` |
+| `app_version` smoke (`prod`, `@prod`) | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/app-version`    |
+
+### Coverage Summary
+
+- **`app-version.positive.api.spec.ts`**:
+    - `[DSB-APPVER-001]` (`@prod`, `@mutating`, `@smoke`) Registers a synthetic `device_id` via `POST /v1/notifications/uids/` with `app_version: "2.5.0"`, updates the same `device_id` to `app_version: "2.6.0"` (confirming same record ID is updated), and deletes the synthetic device record in `afterEach`.
 
 ---
 
@@ -186,6 +208,32 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - **`onboarding.negative.api.spec.ts`** (`@dsb_hr_api @mutating @regression @negative @boundary @security @orders`):
     - `[API-ONBOARD-003]` Rejects invalid/legacy/BVA/fuzz `POST` actions with `400 {"detail":"Unknown action."}` and enforces cross-role (`403`), agent (`403`), and unauthenticated/invalid-JWT (`401`) boundaries.
     - `[API-ONBOARD-005]` Verifies supervisor calling `/contact-person/onboarding/` (`403`), invalid supervisor `POST` non-mutation (`400`), `refused` non-completion of `pick_workers`, `deleted` order exclusion (`create_order.done=false`), premature `POST celebration_seen` at `0%` (`200`, `celebration_seen=true` without mutating `started`/steps), and `archived` order boundary (`create_order.done=true`, `pick_workers.available=false`).
+
+---
+
+<a id="promo-campaigns"></a>
+
+## DSB Promo Campaigns API Smoke Tests (`#23656`)
+
+> **Source of Truth:** Redmine [#23656](https://redmine.eco-n-tech.co.uk/issues/23656) (BE) / [#23679](https://redmine.eco-n-tech.co.uk/issues/23679) (FE)
+
+### Run Commands
+
+| Scenario / Suite                             | Command                                                                                                            |
+| :------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| All Promo Campaigns smoke (`staging`)        | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/promo-campaigns`                                      |
+| All Promo Campaigns smoke (`prod`, `@prod`)  | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/promo-campaigns`                                         |
+| Read-only & security only (`prod_safe`)      | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/promo-campaigns --tag=@prod_safe`                        |
+| Positive CRUD lifecycle (`staging` / `prod`) | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts` |
+
+### Coverage Summary
+
+- **`promo-campaigns.positive.api.spec.ts`**:
+    - `[DSB-PROMO-001]` (`@prod`, `@prod_safe`, `@smoke`) Validates `GET /v1/tenants/promo-campaigns/`, detail `GET /<id>/`, `GET /<id>/report/` totals, and XLSX `GET /<id>/report/export/`.
+    - `[DSB-PROMO-002]` (`@prod`, `@mutating`, `@smoke`) Full CRUD smoke on a far-future `scheduled` campaign (`POST` create → `PATCH` update → `POST deactivate/` → `POST activate/` → `GET report/` → `GET report/export/` → `DELETE` cleanup).
+- **`promo-campaigns.negative.api.spec.ts`**:
+    - `[DSB-PROMO-003]` (`@prod`, `@prod_safe`, `@smoke`, `@security`) Enforces `401` (anon/invalid JWT) and `403` (contractor) on `/v1/tenants/promo-campaigns/`.
+    - `[DSB-PROMO-004]` (`@prod`, `@mutating`, `@smoke`, `@boundary`) Rejects `badge_text` > 40 chars, empty `client_ids: []`, and reversed dates (`date_to < date_from`) with `400`.
 
 ---
 
