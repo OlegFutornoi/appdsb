@@ -15,6 +15,8 @@ skills:
 Build reusable Manager Admin API controllers separated by project (`shared/api/{ds,dsb,common}/`), standalone API & OWASP security tests separated by project (`tests/api/{ds,dsb}/<feature>/*.{positive,negative}.api.spec.ts`), and Playwright Web Page Objects/tests separated by project (`tests/web/{ds,dsb}/{crm,hr}/`, `shared/web/`).
 
 ## Rules
+
+**Spec contents (`SPEC_TESTS_ONLY`).** Keep API and Playwright specs focused on test declarations, assertions, hooks, and runner configuration. Import helpers, contracts, fixtures, factories, and case tables from support modules. Follow the Test file contents rule in `.agents/rules/coding-guardrails.md`.
 0. **Big Tech Practices Check (Mandatory Before Coding):** Once the plan is approved and before writing any code, ask *"What approaches and best practices do Big Tech companies use when writing code for this kind of task?"* Consult `config/qa-test-standards.json` (and run a quick `perplexity_search` if needed). If a newly discovered Big Tech approach is missing from `config/qa-test-standards.json`, add it to the registry.
 1. Follow `.agents/rules/mobile-aqa.md`, `.agents/rules/coding-guardrails.md`, `config/qa-test-standards.json`, and **`config/qa-anti-patterns.json`** (ALWAYS review the Anti-Patterns Registry before writing specs/Page Objects so previously caught review mistakes are never repeated). **Hybrid API + UI Pattern (Mandatory):** prefer **API-first** (`HttpClient` + `AuthManager` + `zod`) for all prerequisite setup/seeding and teardown; use Playwright browser UI strictly for the visual screens and interactive flows under test (never click through unrelated multi-step UI wizards for setup).
 2. Browser exploration & visual QA tool routing:

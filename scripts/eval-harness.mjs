@@ -83,6 +83,44 @@ try {
             ].join('\n'),
             expectedRules: ['NO_ALL_OPTIONAL_ZOD'],
         },
+        {
+            id: 'EVAL-AST-03',
+            desc: 'audit-tests rejects support code at file, suite, and hook scope',
+            filename: 'inline-support.spec.ts',
+            content: [
+                "import { test } from '@playwright/test';",
+                'const cases = [1, 2];',
+                "test.describe('suite', () => {",
+                '  function buildCase() { return cases[0]; }',
+                '  test.beforeEach(() => { const prepare = (() => buildCase()); prepare(); });',
+                "  test('case', () => {});",
+                '});',
+            ].join('\n'),
+            expectedRules: ['SPEC_TESTS_ONLY'],
+            expectedViolationCount: 3,
+        },
+        {
+            id: 'EVAL-AST-04',
+            desc: 'audit-tests accepts imported support, parameterized tests, and runner hooks',
+            filename: 'imported-support.spec.ts',
+            content: [
+                "import { expect, test } from '@playwright/test';",
+                "import { cases, setup } from './support.js';",
+                "test.describe.serial('suite', () => {",
+                '  let value: number;',
+                '  test.beforeEach(() => { value = setup(); });',
+                '  for (const expected of cases) {',
+                '    test(String(expected), () => { expect(value).toBe(expected); });',
+                '  }',
+                '});',
+                "describe('mobile suite', function () {",
+                '  this.timeout(60_000);',
+                '  beforeEach(() => { setup(); });',
+                "  it('case', () => { expect(true).toBe(true); });",
+                '});',
+            ].join('\n'),
+            expectedRules: [],
+        },
     ];
 
     for (const trap of astTraps) {
@@ -100,11 +138,17 @@ try {
             fs.writeFileSync(targetPath, trap.content, 'utf8');
             const res = runCmd('node', ['scripts/audit-tests.mjs', targetPath]);
             const missing = trap.expectedRules.filter((r) => !res.combined.includes(r));
+            const expectedStatus = trap.expectedRules.length > 0 ? 1 : 0;
+            const violationCount = res.stderr.split('\n').filter((line) => line.startsWith('  [')).length;
+            const countMatches =
+                trap.expectedViolationCount === undefined || violationCount === trap.expectedViolationCount;
             recordEval(
                 trap.id,
                 trap.desc,
-                res.status !== 0 && missing.length === 0,
-                missing.length > 0 ? `Missing rules: ${missing.join(', ')}` : `exit=${res.status}`
+                res.status === expectedStatus && missing.length === 0 && countMatches,
+                missing.length > 0
+                    ? `Missing rules: ${missing.join(', ')}`
+                    : `exit=${res.status}, violations=${violationCount}`
             );
         } finally {
             if (cleanupPath) fs.rmSync(cleanupPath, { recursive: true, force: true });

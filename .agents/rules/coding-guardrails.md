@@ -2,6 +2,12 @@
 
 Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main agent) writing or editing tests, Screen Objects, API clients, helpers, or scripts in `APPDS`. These guardrails prevent recurring false-positives, PROD safety bypasses, WDA flakes, and silent failures.
 
+## Test file contents
+
+- Keep `*.spec.ts` focused on imports, suite and test declarations, runner configuration, hooks, and uninitialized state that hooks share with tests. Write scenario steps and assertions inside test callbacks. Parameterized suites can register tests from imported case tables.
+- Move helpers, types, classes, fixtures, factories, case tables, constants, and reusable setup or teardown into imported support modules. Put feature-specific support beside its spec and shared support in the existing layer-specific modules. Avoid declaring helpers inside suite, test, or hook callbacks.
+- Pre-commit enforces `SPEC_TESTS_ONLY` against the Git index. The baseline tracks existing declarations by file and fingerprint. Remove matching entries when extracting legacy code. Keep new code outside the baseline.
+
 ## 1. Zero False-Positive Assertions (Contract-Exact Testing)
 - **Never gate assertions behind `if`**: NEVER write `if (field) { expect(...); }` or `if (categories.length === 0) return;` — if a required field or array is missing/empty, the test MUST fail, not silently pass.
 - **Verify real endpoints & field names before writing negative/BVA tests**: Always cross-check the exact URL path and JSON field names against `shared/api/{ds,dsb,common}/*` or `docs/api/` (e.g. `control_rating`, NOT `rate`; `/v1/users/contractor/otp/request/`, NOT `/v1/users/otp/request/`; `AddTimelog` uses `reason_id` + `duration`, NOT `extra_time`).

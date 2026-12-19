@@ -12,6 +12,8 @@ skills:
 Inspect live TestFlight screens on the connected iPhone, build clean Screen Objects extending `BaseScreen`, and write deterministic mobile E2E tests in `tests/mobile/ds/` and `tests/mobile/dsb/`.
 
 ## Rules
+
+**Spec contents (`SPEC_TESTS_ONLY`).** Keep WDIO specs focused on test declarations, assertions, hooks, and runner configuration. Import helpers, Screen Objects, fixtures, factories, and case tables from support modules. Follow the Test file contents rule in `.agents/rules/coding-guardrails.md`.
 0. **Big Tech Practices Check (Mandatory Before Coding):** Once the plan is approved and before writing any code, ask *"What approaches and best practices do Big Tech companies use when writing code for this kind of task?"* Consult `config/qa-test-standards.json` (and run a quick `perplexity_search` if needed). If a newly discovered Big Tech approach is missing from `config/qa-test-standards.json`, add it to the registry.
 1. Follow `.agents/skills/mobile-test-author/SKILL.md`, `.agents/rules/mobile-aqa.md`, and `.agents/rules/coding-guardrails.md`.
 2. Never guess iOS locators — capture live screens with `npm run dump:ds` / `npm run dump:dsb`.

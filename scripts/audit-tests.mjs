@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,7 @@ import ts from 'typescript';
  * using the TypeScript Compiler API so agents cannot silently weaken assertions,
  * write all-optional Zod schemas, leak raw fetch() without timeouts, or add UI->API fallbacks.
  *
- * Optional CLI: `node scripts/audit-tests.mjs [targetDirOrFile...]` (defaults to repo roots).
+ * Optional CLI: `node scripts/audit-tests.mjs [targetDirOrFile...] | --changed | --staged`.
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,12 @@ const LEGACY_AMBIGUOUS_STATUS_ALLOWLIST = new Set([
 ]);
 
 const DEFAULT_SCAN_ROOTS = ['tests', 'shared', 'config', 'scripts'];
+const SPEC_CONTENT_BASELINE = 'config/spec-content-baseline.json';
+const SPEC_CONTENT_RULE = 'SPEC_TESTS_ONLY';
+const SUITE_CALL = /^(?:test\.)?describe(?:\.(?:only|skip|fixme|serial|parallel)(?:\.(?:only|skip))?)?$/;
+const TEST_CALL =
+    /^(?:(?:it|test|specify)\.(?:only|skip|fixme|fail|todo|slow|setTimeout|use|beforeEach|afterEach|beforeAll|afterAll|describe\.configure)|it|test|specify|before|after|beforeEach|afterEach|this\.timeout)$/;
+const specPrinter = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
 const WDA_METHODS = new Set([
     'getPageSource',
     'takeScreenshot',
@@ -94,9 +101,96 @@ function containsCallTo(node, predicate) {
     return found;
 }
 
-function auditFile(filePath, violations) {
+function auditSpecContent(sf, legacyFingerprints, report) {
+    const remaining = [...legacyFingerprints];
+    const reject = (node, message) => {
+        const fingerprint = createHash('sha256')
+            .update(specPrinter.printNode(ts.EmitHint.Unspecified, node, sf))
+            .digest('hex')
+            .slice(0, 24);
+        const index = remaining.indexOf(fingerprint);
+        if (index >= 0) {
+            remaining.splice(index, 1);
+            return;
+        }
+        report(SPEC_CONTENT_RULE, node, message);
+    };
+
+    const isSupportDeclaration = (node) =>
+        ts.isFunctionDeclaration(node) ||
+        ts.isClassDeclaration(node) ||
+        ts.isInterfaceDeclaration(node) ||
+        ts.isTypeAliasDeclaration(node) ||
+        ts.isEnumDeclaration(node) ||
+        ts.isModuleDeclaration(node);
+
+    const isFunctionValue = (initializer) => {
+        if (!initializer) return false;
+        const value = ts.skipOuterExpressions(initializer);
+        return ts.isArrowFunction(value) || ts.isFunctionExpression(value) || ts.isClassExpression(value);
+    };
+
+    const inspectTestBody = (node) => {
+        if (isSupportDeclaration(node) || (ts.isVariableDeclaration(node) && isFunctionValue(node.initializer))) {
+            reject(node, 'Move the local helper, type, or class to a support module and import it.');
+            return;
+        }
+        ts.forEachChild(node, inspectTestBody);
+    };
+
+    const inspectSuite = (statements) => {
+        for (const statement of statements) {
+            if (ts.isImportDeclaration(statement) || ts.isEmptyStatement(statement)) continue;
+            if (
+                ts.isVariableStatement(statement) &&
+                !statement.modifiers?.length &&
+                statement.declarationList.flags & ts.NodeFlags.Let &&
+                statement.declarationList.declarations.every((declaration) => !declaration.initializer)
+            ) {
+                // Hooks can assign state shared with tests in the same suite.
+                continue;
+            }
+            if (
+                ts.isForOfStatement(statement) &&
+                ts.isBlock(statement.statement) &&
+                ts.isIdentifier(statement.expression)
+            ) {
+                inspectSuite(statement.statement.statements);
+                continue;
+            }
+            if (ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression)) {
+                const call = statement.expression;
+                const name = call.expression.getText(sf).replace(/\s+/g, '');
+                const callback = call.arguments.at(-1);
+                if (
+                    SUITE_CALL.test(name) &&
+                    callback &&
+                    (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))
+                ) {
+                    if (ts.isBlock(callback.body)) {
+                        inspectSuite(callback.body.statements);
+                    } else {
+                        reject(callback.body, 'Use a suite block containing test registrations or hooks.');
+                    }
+                    continue;
+                }
+                if (TEST_CALL.test(name)) {
+                    inspectTestBody(call);
+                    continue;
+                }
+            }
+            reject(
+                statement,
+                'Keep suite-level code to test registration, hooks, runner configuration, and uninitialized hook state. Move support code to an imported module.'
+            );
+        }
+    };
+
+    inspectSuite(sf.statements);
+}
+
+function auditFile(filePath, sourceText, violations, specContentBaseline) {
     const rel = path.relative(root, filePath).split(path.sep).join('/');
-    const sourceText = fs.readFileSync(filePath, 'utf8');
     const sf = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
 
     const isSpec = rel.endsWith('.spec.ts');
@@ -114,6 +208,8 @@ function auditFile(filePath, violations) {
             message,
         });
     };
+
+    if (isSpec) auditSpecContent(sf, specContentBaseline[rel] ?? [], report);
 
     // Rule 1: @prod_safe must never coexist with fuzzing/SQLi/XSS probes (checked per describe block + whole file)
     const fuzzTokens = [
@@ -719,10 +815,24 @@ function getChangedTsFiles() {
 
 const rawArgs = process.argv.slice(2);
 const changedOnly = rawArgs.includes('--changed');
-const cliTargets = rawArgs.filter((a) => a !== '--changed');
+const stagedOnly = rawArgs.includes('--staged');
+const cliTargets = rawArgs.filter((a) => a !== '--changed' && a !== '--staged');
+const readStaged = (rel) =>
+    execFileSync('git', ['show', `:${rel}`], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const specContentBaseline = JSON.parse(
+    stagedOnly ? readStaged(SPEC_CONTENT_BASELINE) : fs.readFileSync(path.join(root, SPEC_CONTENT_BASELINE), 'utf8')
+);
 
 let files;
-if (changedOnly) {
+if (stagedOnly) {
+    files = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z'], {
+        cwd: root,
+        encoding: 'utf8',
+    })
+        .split('\0')
+        .filter((rel) => rel.endsWith('.ts') || rel.endsWith('.mjs'))
+        .map((rel) => path.join(root, rel));
+} else if (changedOnly) {
     files = getChangedTsFiles();
     if (files.length === 0) {
         console.log('[audit:tests] OK — 0 changed TS/MJS files to audit.');
@@ -738,7 +848,8 @@ if (changedOnly) {
 const violations = [];
 
 for (const file of files) {
-    auditFile(file, violations);
+    const sourceText = stagedOnly ? readStaged(path.relative(root, file)) : fs.readFileSync(file, 'utf8');
+    auditFile(file, sourceText, violations, specContentBaseline);
 }
 
 if (violations.length > 0) {
@@ -749,4 +860,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 24 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files, zero AST guardrail violations.`);

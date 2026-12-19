@@ -178,6 +178,16 @@
             "astRuleId": "NO_DISCARDED_DELETE_RESPONSE",
             "wrongPattern": "Awaiting a raw delete or DELETE fetch without checking its response.",
             "correctPattern": "Capture the response and verify deletion succeeded before clearing the tracked ID."
+        },
+        {
+            "id": "AP-018",
+            "name": "Support code inside a test spec",
+            "severity": "blocker",
+            "scope": ["api", "web", "e2e", "mobile"],
+            "caughtInIssue": null,
+            "astRuleId": "SPEC_TESTS_ONLY",
+            "wrongPattern": "Declaring helpers, types, fixtures, factories, case tables, or other support code inside a spec.",
+            "correctPattern": "Import support code from separate modules and keep specs focused on test registrations, scenario steps, assertions, hooks, and runner configuration."
         }
     ]
 }
