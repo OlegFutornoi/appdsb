@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 419,
+        "totalTests": 420,
         "byDomain": {
-            "DS API": 170,
+            "DS API": 171,
             "Infra": 15,
             "DSB API": 111,
             "DS CRM Web": 26,
@@ -15,12 +15,12 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 154,
-            "@smoke": 135,
+            "@ds_api": 155,
+            "@smoke": 136,
             "@regression": 362,
-            "@positive": 240,
-            "@mutating": 300,
-            "@orders": 312,
+            "@positive": 241,
+            "@mutating": 301,
+            "@orders": 313,
             "@negative": 171,
             "@boundary": 89,
             "@security": 121,
@@ -2958,7 +2958,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
-            "line": 68
+            "line": 95
         },
         {
             "id": "API-SECCHECK-002",
@@ -2976,7 +2976,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
-            "line": 235
+            "line": 265
         },
         {
             "id": "API-SECCHECK-003",
@@ -2994,7 +2994,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
-            "line": 300
+            "line": 330
         },
         {
             "id": "API-SECCHECK-004",
@@ -3002,7 +3002,7 @@
             "runner": "playwright-api",
             "feature": "security-check",
             "suite": "Smoke positive security check flows",
-            "title": "60-hour rule lifecycle: unverified contractor sees can_apply false (<60h) / true (>=60h), +61h apply lands in security_check, and CRM confirm unlocks +2h shift immediately",
+            "title": "60-hour rule lifecycle: unverified contractor sees can_apply false (<60h) / true (>=60h), +110h apply lands in security_check, and CRM confirm unlocks +2h shift immediately",
             "tags": [
                 "@ds_api",
                 "@mutating",
@@ -3012,7 +3012,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
-            "line": 119
+            "line": 146
         },
         {
             "id": "API-SECCHECK-005",
@@ -3030,7 +3030,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 94
+            "line": 48
         },
         {
             "id": "API-SECCHECK-006",
@@ -3048,7 +3048,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 182
+            "line": 136
         },
         {
             "id": "API-SECCHECK-007",
@@ -3056,7 +3056,7 @@
             "runner": "playwright-api",
             "feature": "security-check",
             "suite": "Regression 60h boundary and company PATCH BVA/fuzzing",
-            "title": "60-hour boundary enforcement & atomic mixed-batch rejection: +2h, +59h, and mixed [+2h, +61h] return 400 with zero contractor shifts created",
+            "title": "60-hour boundary enforcement & atomic mixed-batch rejection: +2h, +59h, and mixed [+2h, +110h] return 400 with zero contractor shifts created",
             "tags": [
                 "@ds_api",
                 "@mutating",
@@ -3066,7 +3066,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 280
+            "line": 234
         },
         {
             "id": "API-SECCHECK-008",
@@ -3084,7 +3084,25 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security-check/security-check.negative.api.spec.ts",
-            "line": 373
+            "line": 328
+        },
+        {
+            "id": "API-SECCHECK-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "security-check",
+            "suite": "Smoke positive security check flows",
+            "title": "Working-hour cutoff ignores weekends and starts weekend applications from Monday 00:00 Kyiv time",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/security-check/security-check.positive.api.spec.ts",
+            "line": 30
         },
         {
             "id": "API-SHIFT-001",

@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
@@ -10,14 +9,11 @@ import {
     assertPublicEndpointContainsOrder,
     CompanySecurityApi,
 } from '@shared/api/ds/companySecurityApi.js';
-import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import {
     applySecurityErrorSchema,
     companyExternalBootstrapSchema,
-    type OrderSecurityShiftItem,
 } from '@shared/api/ds/schemas/companySecurity.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import {
     buildKyivShiftOrderTime,
     COMPANY_PATCH_BVA_CASES,
@@ -27,55 +23,13 @@ import {
     SECURITY_PUBLIC_ENDPOINTS,
 } from '@shared/helpers/securityCheckCases.js';
 import { acquireSlotLease, defaultLeaseOwner } from '@shared/helpers/slotLease.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function requireSlot1Credentials(): { phone: string; otp: string } {
-    const env = getEnv();
-    return {
-        phone: requireDefined(env.DS_CONTRACTOR_1_PHONE, 'Missing DS_CONTRACTOR_1_PHONE'),
-        otp: requireDefined(env.DS_CONTRACTOR_1_OTP, 'Missing DS_CONTRACTOR_1_OTP'),
-    };
-}
-
-function requireSlot2Credentials(): { phone: string; otp: string } {
-    const env = getEnv();
-    return {
-        phone: requireDefined(env.DS_CONTRACTOR_2_PHONE, 'Missing DS_CONTRACTOR_2_PHONE'),
-        otp: requireDefined(env.DS_CONTRACTOR_2_OTP, 'Missing DS_CONTRACTOR_2_OTP'),
-    };
-}
-
-function sortShiftsByStart(shifts: readonly OrderSecurityShiftItem[]): OrderSecurityShiftItem[] {
-    return [...shifts].sort((a, b) => new Date(a.date_start).getTime() - new Date(b.date_start).getTime());
-}
-
-async function seedFreshUnverifiedContractor(
-    contractorsApi: ContractorsApi,
-    authApi: ToworkAuthApi,
-    cleanup: CleanupRegistry
-): Promise<{ token: string; categoryId: string; categoryName: string }> {
-    const { phone, otp } = requireSlot2Credentials();
-    await contractorsApi.deleteByPhoneIfExists(phone);
-    const categories = await contractorsApi.getRandomLeafCategories(1);
-    const category = requireDefined(categories[0], 'Expected at least 1 leaf category for contractor seeding');
-    const generated = generateContractorData({ cityDesired: 'Київ' });
-    const [firstName, ...restName] = generated.fullName.split(' ');
-    const lastName = restName.join(' ') || 'Автотест';
-
-    const { contractor } = await contractorsApi.createViaCrm({
-        phone,
-        first_name: firstName,
-        last_name: lastName,
-        city_desired: 'Київ',
-        categories: [category.id],
-    });
-    cleanup.register(`delete temporary contractor ${contractor.id}`, async () => {
-        await contractorsApi.deleteContractor(contractor.id);
-    });
-
-    const { token } = await authApi.loginContractorWithOtp(phone, otp);
-    return { token, categoryId: category.id, categoryName: category.name };
-}
+import {
+    requireContractorCredentials,
+    seedFreshUnverifiedContractor,
+    sortShiftsByStart,
+} from './support/workingHours.js';
 
 test.describe
     .serial('DS Security Check Logic API (Negative, BVA & OWASP Security) — https://redmine.eco-n-tech.co.uk/issues/23556', () => {
@@ -100,7 +54,7 @@ test.describe
                 const hrProfile = await ordersApi.getHrProfile();
                 const companyId = hrProfile.company.id;
                 const hrUserId = await companySecurityApi.getHrUserId();
-                const { phone, otp } = requireSlot1Credentials();
+                const { phone, otp } = requireContractorCredentials(1);
                 const { token: contractorToken } = await authApi.loginContractorWithOtp(phone, otp);
 
                 // /v1/companies/company/{id}/ GET & PATCH RBAC matrix
@@ -209,7 +163,7 @@ test.describe
                         security_contact: companySentinelContact,
                     });
 
-                    const { phone, otp } = requireSlot1Credentials();
+                    const { phone, otp } = requireContractorCredentials(1);
                     const { token: contractorToken } = await contractorsApi.ensureContractorSession(
                         phone,
                         otp,
@@ -277,7 +231,7 @@ test.describe
             ],
         },
         () => {
-            test('[API-SECCHECK-007] 60-hour boundary enforcement & atomic mixed-batch rejection: +2h, +59h, and mixed [+2h, +61h] return 400 with zero contractor shifts created', async () => {
+            test('[API-SECCHECK-007] 60-hour boundary enforcement & atomic mixed-batch rejection: +2h, +59h, and mixed [+2h, +110h] return 400 with zero contractor shifts created', async () => {
                 test.setTimeout(120_000);
                 const lease = await acquireSlotLease('ds-contractor-2', defaultLeaseOwner('[API-SECCHECK-007]'));
                 try {
@@ -302,19 +256,20 @@ test.describe
                         const { token, categoryId, categoryName } = await seedFreshUnverifiedContractor(
                             contractorsApi,
                             authApi,
-                            cleanup
+                            cleanup,
+                            2
                         );
 
                         const slot2h = buildKyivShiftOrderTime(2);
                         const slot59h = buildKyivShiftOrderTime(59);
-                        const slot61h = buildKyivShiftOrderTime(61);
+                        const slot110h = buildKyivShiftOrderTime(110);
 
                         const { order } = await ordersApi.createVacancyAsHr({
                             categoryId,
                             categoryName,
                             testId: `API-SECCHECK-007-${Date.now()}`,
                             extraPayloadFields: {
-                                order_time: [slot2h.orderTimeEntry, slot59h.orderTimeEntry, slot61h.orderTimeEntry],
+                                order_time: [slot2h.orderTimeEntry, slot59h.orderTimeEntry, slot110h.orderTimeEntry],
                             },
                         });
                         cleanup.register(`hard-delete 60h-boundary order ${order.id}`, async () => {
@@ -326,14 +281,14 @@ test.describe
                             await companySecurityApi.getOrderShifts('v2', order.id, token)
                         );
                         expect(shifts).toHaveLength(3);
-                        const [shift2h, shift59h, shift61h] = shifts;
+                        const [shift2h, shift59h, shift110h] = shifts;
 
                         const rejectedBatches = [
                             { label: '+2h single shift', ids: [shift2h.id], rejectedId: shift2h.id },
                             { label: '+59h single shift', ids: [shift59h.id], rejectedId: shift59h.id },
                             {
-                                label: 'mixed [+2h, +61h] batch',
-                                ids: [shift2h.id, shift61h.id],
+                                label: 'mixed [+2h, +110h] batch',
+                                ids: [shift2h.id, shift110h.id],
                                 rejectedId: shift2h.id,
                             },
                         ];
