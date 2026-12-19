@@ -254,3 +254,75 @@ test.describe(
         });
     }
 );
+
+async function verifyLiveRollout(
+    hr: OnboardingChecklistPage,
+    api: OnboardingApi,
+    enabled: boolean,
+    calls: string[],
+    before: number
+): Promise<void> {
+    if (!enabled) {
+        await hr.assertWidgetHidden();
+        expect(calls).toEqual([]);
+        return;
+    }
+    await expect.poll(() => calls.slice(before)).toContain('GET');
+    const state = await api.getOnboarding('contact-person');
+    const done = Object.values(state.steps).filter((step) => step.done).length;
+    if (done === 4) {
+        if (state.celebration_seen) await hr.assertWidgetHidden();
+        else await expect(hr.celebrationHeading).toBeVisible();
+    } else if (state.started) {
+        await hr.assertChecklistVisible(`${done}/4`);
+    } else {
+        await hr.assertStartCardVisible();
+    }
+}
+
+test.describe(
+    'DSB live onboarding visibility — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',
+    {
+        tag: [
+            '@dsb_hr', // product
+            '@prod', // environment
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
+    },
+    () => {
+        test('[HR-ONBOARD-004] Live HR workspace follows the rollout flag on desktop and mobile', async ({ page }) => {
+            test.setTimeout(90000);
+            const env = getEnv();
+            const api = new OnboardingApi();
+            const enabled = (await api.getPortalFeatures('hr')).onboarding_checklist.business;
+            const hr = new OnboardingChecklistPage(page, requireDefined(env.DSB_BUSINESS_WEB_URL, 'Missing HR URL'));
+            const calls: string[] = [];
+            page.on('request', (req) => {
+                if (req.url().includes('/v1/users/contact-person/onboarding/')) calls.push(req.method());
+            });
+            hr.startRuntimeGuard();
+            try {
+                await hr.loginWithPhoneOtp(
+                    requireDefined(env.DSB_FORA_HR_PHONE, 'Missing HR phone'),
+                    requireDefined(env.DSB_FORA_HR_OTP, 'Missing HR OTP')
+                );
+                for (const viewport of [
+                    { width: 1440, height: 900 },
+                    { width: 390, height: 844 },
+                ]) {
+                    await page.setViewportSize(viewport);
+                    const before = calls.length;
+                    await hr.gotoWorkspaceAwaitingPortalFeatures();
+                    await verifyLiveRollout(hr, api, enabled, calls, before);
+                    expect(calls.slice(before)).not.toContain('POST');
+                }
+                hr.assertZeroRuntimeErrors();
+            } finally {
+                hr.stopRuntimeGuard();
+            }
+        });
+    }
+);

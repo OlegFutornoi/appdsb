@@ -12,4 +12,4 @@
 ## Coverage Summary
 
 - **`app-version.positive.api.spec.ts`**:
-    - `[DSB-APPVER-001]` (`@prod`, `@mutating`, `@smoke`) Registers a synthetic `device_id` via `POST /v1/notifications/uids/` with `app_version: "2.5.0"`, updates the same `device_id` to `app_version: "2.6.0"` (confirming same record ID is updated), and deletes the synthetic device record in `afterEach`.
+    - `[DSB-APPVER-001]` (`@prod`, `@mutating`, `@smoke`) Registers a synthetic `device_id` via `POST /v1/notifications/uids/` with `app_version: "2.5.0"`, updates the same `device_id` to `app_version: "2.6.0"` (confirming same record ID is updated), and checks that deleting the synthetic device record in `afterEach` returns HTTP 2xx.

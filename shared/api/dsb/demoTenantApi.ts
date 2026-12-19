@@ -113,6 +113,34 @@ export class DemoTenantApi {
         return assertSchema(demoStaffCreatedSchema, res.data, 'POST /v1/tenants/staff/');
     }
 
+    async requireCampaignTestStore(token: string): Promise<string> {
+        const prod = getEnv().TEST_ENV === 'prod';
+        const id = process.env.DSB_AQTEST_COMPANY_ID?.trim();
+        if (!id && prod) throw new Error('DSB_AQTEST_COMPANY_ID is required on prod');
+        const matches = id
+            ? [await this.getCampaignStore(token, id)]
+            : (await this.listCompanies(token)).filter((store) => ['AQTEST', 'AQATEST'].includes(store.name));
+        const store = matches[0];
+        if (
+            matches.length !== 1 ||
+            !store ||
+            (id && store.id !== id) ||
+            store.is_active !== true ||
+            !(prod ? store.name === 'AQTEST' : ['AQTEST', 'AQATEST'].includes(store.name))
+        ) {
+            throw new Error('Expected exactly one active campaign test store');
+        }
+        return store.id;
+    }
+
+    private async getCampaignStore(token: string, id: string): Promise<DemoCompanySummary> {
+        const res = await this.client.get<unknown>(`/v1/companies/company/${encodeURIComponent(id)}/`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status !== 200) throw new Error(`Campaign test store lookup failed (${res.status})`);
+        return assertSchema(demoCompanySummarySchema, res.data, 'Campaign test store');
+    }
+
     async listCompanies(token: string): Promise<DemoCompanySummary[]> {
         const res = await this.client.get<unknown>('/v1/companies/company/', {
             headers: { Authorization: `Bearer ${token}` },

@@ -29,14 +29,6 @@ function getContractorCreds(): { phone: string; otp: string } {
     return { phone: env.DSB_CONTRACTOR_1_PHONE, otp: env.DSB_CONTRACTOR_1_OTP };
 }
 
-function resolveCompanyId(companies: Array<{ id: string }>): string {
-    const companyId = process.env.DSB_AQTEST_COMPANY_ID || companies[0]?.id;
-    if (!companyId) {
-        throw new Error('No company available for promo boundary validation');
-    }
-    return companyId;
-}
-
 test.describe(
     'DSB Promo Campaigns API (Negative Security Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656',
     {
@@ -91,8 +83,7 @@ test.describe(
             const auth = new ToworkAuthApi(baseUrl);
             const { token } = await auth.loginWithEmail(admin.email, admin.password);
             const demoApi = new DemoTenantApi(baseUrl);
-            const companies = await demoApi.listCompanies(token);
-            const companyId = resolveCompanyId(companies);
+            const companyId = await demoApi.requireCampaignTestStore(token);
 
             const promoApi = new PromoCampaignsApi(baseUrl);
 

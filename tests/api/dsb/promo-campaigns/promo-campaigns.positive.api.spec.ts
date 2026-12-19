@@ -15,14 +15,6 @@ function getDsbBaseAndAdmin(): { baseUrl: string; email: string; password: strin
     return { baseUrl, email, password };
 }
 
-function resolveTargetCompanyId(companies: Array<{ id: string }>): string {
-    const targetCompanyId = process.env.DSB_AQTEST_COMPANY_ID || companies[0]?.id;
-    if (!targetCompanyId) {
-        throw new Error('No company available to run promo campaign smoke test');
-    }
-    return targetCompanyId;
-}
-
 test.describe(
     'DSB Promo Campaigns API (Positive Read-Only Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656',
     {
@@ -81,7 +73,8 @@ test.describe(
 
         test.afterEach(async () => {
             if (createdId && adminToken) {
-                await promoApi.deleteCampaignRaw(adminToken, createdId);
+                const cleanup = await promoApi.deleteCampaignRaw(adminToken, createdId);
+                expect(cleanup.status).toBe(204);
                 createdId = null;
             }
         });
@@ -94,8 +87,7 @@ test.describe(
             promoApi = new PromoCampaignsApi(baseUrl);
 
             const demoApi = new DemoTenantApi(baseUrl);
-            const companies = await demoApi.listCompanies(token);
-            const targetCompanyId = resolveTargetCompanyId(companies);
+            const targetCompanyId = await demoApi.requireCampaignTestStore(token);
 
             // Pick a far-future window to avoid colliding with real or existing campaigns
             const stamp = Date.now().toString().slice(-5);

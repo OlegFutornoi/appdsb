@@ -1,33 +1,33 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 415,
+        "totalTests": 419,
         "byDomain": {
             "DS API": 170,
             "Infra": 15,
             "DSB API": 111,
             "DS CRM Web": 26,
             "DS": 37,
-            "DSB": 6,
-            "DSB CRM Web": 25,
+            "DSB": 7,
+            "DSB CRM Web": 27,
             "DS E2E": 17,
             "DS HR Web": 5,
-            "DSB HR Web": 3
+            "DSB HR Web": 4
         },
         "byTag": {
             "@ds_api": 154,
-            "@smoke": 130,
-            "@regression": 363,
-            "@positive": 236,
+            "@smoke": 135,
+            "@regression": 362,
+            "@positive": 240,
             "@mutating": 300,
-            "@orders": 309,
+            "@orders": 312,
             "@negative": 171,
             "@boundary": 89,
             "@security": 121,
-            "@auth": 32,
+            "@auth": 33,
             "@ds_crm_api": 43,
-            "@prod": 61,
-            "@prod_safe": 115,
+            "@prod": 68,
+            "@prod_safe": 119,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 26,
@@ -36,11 +36,11 @@
             "@dsb_api": 47,
             "@dsb_crm_api": 58,
             "@profile": 24,
-            "@dsb": 6,
-            "@dsb_crm": 25,
+            "@dsb": 7,
+            "@dsb_crm": 27,
             "@e2e": 17,
             "@ds_hr": 5,
-            "@dsb_hr": 3
+            "@dsb_hr": 4
         }
     },
     "tests": [
@@ -1907,18 +1907,19 @@
             "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "onboarding",
-            "suite": "DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "suite": "DSB onboarding reads — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
             "title": "Verifies portal-features flag, /me/ non-leak, strict GET /onboarding/ contract, and query-param invariance",
             "tags": [
                 "@dsb_hr_api",
-                "@mutating",
-                "@regression",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
                 "@positive",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 42
+            "line": 41
         },
         {
             "id": "API-ONBOARD-002",
@@ -1936,7 +1937,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 75
+            "line": 90
         },
         {
             "id": "API-ONBOARD-003",
@@ -1974,7 +1975,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 100
+            "line": 115
         },
         {
             "id": "API-ONBOARD-005",
@@ -2012,7 +2013,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 333
+            "line": 348
         },
         {
             "id": "API-ORDERCANCEL-001",
@@ -4846,7 +4847,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/app-version/app-version.positive.api.spec.ts",
-            "line": 46
+            "line": 47
         },
         {
             "id": "DSB-BILLING-001",
@@ -5196,6 +5197,7 @@
             "title": "POST & GET /v1/tenants/dashboard/pending/ match schema, support pagination & client filter, allow both Admin and Agent, and never leak PII in rejected_by",
             "tags": [
                 "@dsb_crm_api",
+                "@prod",
                 "@prod_safe",
                 "@smoke",
                 "@positive",
@@ -5203,7 +5205,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 50
+            "line": 51
         },
         {
             "id": "DSB-DASH-013",
@@ -5221,7 +5223,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 110
+            "line": 111
         },
         {
             "id": "DSB-DASH-014",
@@ -5239,7 +5241,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 163
+            "line": 164
         },
         {
             "id": "DSB-DASH-015",
@@ -5257,7 +5259,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 232
+            "line": 233
         },
         {
             "id": "DSB-DASH-016",
@@ -5500,7 +5502,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 266
+            "line": 267
         },
         {
             "id": "DSB-DASH-029",
@@ -6300,7 +6302,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 39
+            "line": 31
         },
         {
             "id": "DSB-PROMO-002",
@@ -6319,7 +6321,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 89
+            "line": 82
         },
         {
             "id": "DSB-PROMO-003",
@@ -6339,7 +6341,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 54
+            "line": 46
         },
         {
             "id": "DSB-PROMO-004",
@@ -6359,7 +6361,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 87
+            "line": 79
         },
         {
             "id": "DSB-SHIFT-001",
@@ -6402,10 +6404,11 @@
             "domain": "DSB API",
             "runner": "playwright-api",
             "feature": "shift-lifecycle",
-            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575",
+            "suite": "DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Live) — https://redmine.eco-n-tech.co.uk/issues/23575",
             "title": "should allow HR to rate an agreed shift (rating 4 with comment) and persist control metadata",
             "tags": [
                 "@dsb_api",
+                "@prod",
                 "@mutating",
                 "@regression",
                 "@positive",
@@ -6413,7 +6416,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
-            "line": 20
+            "line": 21
         },
         {
             "id": "DSB-SHIFT-004",
@@ -6431,7 +6434,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
-            "line": 66
+            "line": 81
         },
         {
             "id": "DSB-SHIFT-005",
@@ -6449,7 +6452,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts",
-            "line": 114
+            "line": 129
         },
         {
             "id": "DSB-SHIFT-006",
@@ -6908,6 +6911,24 @@
             "line": 7
         },
         {
+            "id": "DSB-SMOKE-002",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "smoke",
+            "suite": "До Справи Бізнес — Contractor cabinet",
+            "title": "opens contractor tasks and retains access after a cold launch",
+            "tags": [
+                "@dsb",
+                "@smoke",
+                "@positive",
+                "@mutating",
+                "@auth"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/smoke/contractor-cabinet.positive.spec.ts",
+            "line": 10
+        },
+        {
             "id": "DSBCRM-BILLING-001",
             "domain": "DSB CRM Web",
             "runner": "playwright-crm",
@@ -7100,10 +7121,11 @@
             "domain": "DSB CRM Web",
             "runner": "playwright-crm",
             "feature": "dashboard",
-            "suite": "DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591",
+            "suite": "DSB dashboard live table — https://redmine.eco-n-tech.co.uk/issues/23591",
             "title": "Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 7 columns including «Статус», «Користувач», «Причина відміни» and zero runtime errors",
             "tags": [
                 "@dsb_crm",
+                "@prod",
                 "@prod_safe",
                 "@smoke",
                 "@positive",
@@ -7111,7 +7133,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 37
+            "line": 38
         },
         {
             "id": "DSBCRM-DASH-008",
@@ -7129,7 +7151,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 140
+            "line": 155
         },
         {
             "id": "DSBCRM-DASH-009",
@@ -7147,7 +7169,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 66
+            "line": 81
         },
         {
             "id": "DSBCRM-DASH-010",
@@ -7265,6 +7287,25 @@
             "line": 89
         },
         {
+            "id": "DSBCRM-PROMO-001",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promotion — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin previews cashback for AQTEST through all four steps without publishing",
+            "tags": [
+                "@dsb_crm",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 19
+        },
+        {
             "id": "DSBCRM-SHIFTCTRL-001",
             "domain": "DSB CRM Web",
             "runner": "playwright-crm",
@@ -7379,6 +7420,25 @@
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts",
             "line": 155
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-007",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-control",
+            "suite": "DSB live shift controls — https://redmine.eco-n-tech.co.uk/issues/23614",
+            "title": "Live active and archive counts match CRM tabs without seeding",
+            "tags": [
+                "@dsb_crm",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts",
+            "line": 233
         },
         {
             "id": "E2E-ANALYTICS-001",
@@ -7799,6 +7859,25 @@
             "severity": "normal",
             "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.negative.web.spec.ts",
             "line": 21
+        },
+        {
+            "id": "HR-ONBOARD-004",
+            "domain": "DSB HR Web",
+            "runner": "playwright-hr",
+            "feature": "onboarding-checklist",
+            "suite": "DSB live onboarding visibility — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580",
+            "title": "Live HR workspace follows the rollout flag on desktop and mobile",
+            "tags": [
+                "@dsb_hr",
+                "@prod",
+                "@prod_safe",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
+            "line": 296
         },
         {
             "id": "HR-ORDERCANCEL-001",

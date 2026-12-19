@@ -18,11 +18,12 @@ Playwright Web UI тести DSB HR / Бізнес-порталу.
 
 ### Run Commands
 
-| Scenario / Suite                                  | Command                                                                                                                           |
-| :------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------- |
-| All DSB Onboarding Web UI tests (dev)             | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist`                                           |
-| Positive Desktop + Mobile (`HR-ONBOARD-001..002`) | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts` |
-| Negative & Flag Gate (`HR-ONBOARD-003`)           | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.negative.web.spec.ts` |
+| Scenario / Suite                                  | Command                                                                                                                                         |
+| :------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| All DSB Onboarding Web UI tests (dev)             | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist`                                                         |
+| Positive Desktop + Mobile (`HR-ONBOARD-001..002`) | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts`               |
+| Negative & Flag Gate (`HR-ONBOARD-003`)           | `npm run run:tests -- web --env=dev --spec=tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.negative.web.spec.ts`               |
+| Live HR rollout flag                              | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts` |
 
 ### Coverage Summary
 

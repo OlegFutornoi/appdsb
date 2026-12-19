@@ -1,0 +1,161 @@
+{
+    "issue": 23614,
+    "environment": "staging",
+    "appdsRevision": "b208a9b",
+    "deployedRevision": null,
+    "startTime": "2026-12-19T13:06:37.347Z",
+    "duration": 271800.09699999995,
+    "workers": 1,
+    "repeatEach": 1,
+    "retries": 0,
+    "excluded": ["DSB-SHIFTCTRL-012", "DSB-SHIFTCTRL-015", "DSB-SHIFTCTRL-016"],
+    "tests": [
+        {
+            "id": "DSB-SHIFTCTRL-010",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 7633
+        },
+        {
+            "id": "DSB-SHIFTCTRL-011",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 9467
+        },
+        {
+            "id": "DSB-SHIFTCTRL-013",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 9121
+        },
+        {
+            "id": "DSB-SHIFTCTRL-014",
+            "project": "api",
+            "expected": "passed",
+            "actual": "failed",
+            "durationMs": 383
+        },
+        {
+            "id": "DSB-SHIFTCTRL-017",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 10391
+        },
+        {
+            "id": "DSB-SHIFTCTRL-001",
+            "project": "api",
+            "expected": "passed",
+            "actual": "failed",
+            "durationMs": 684
+        },
+        {
+            "id": "DSB-SHIFTCTRL-002",
+            "project": "api",
+            "expected": "passed",
+            "actual": "failed",
+            "durationMs": 26118
+        },
+        {
+            "id": "DSB-SHIFTCTRL-003",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 19670
+        },
+        {
+            "id": "DSB-SHIFTCTRL-004",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 24400
+        },
+        {
+            "id": "DSB-SHIFTCTRL-005",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 22644
+        },
+        {
+            "id": "DSB-SHIFTCTRL-006",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 8419
+        },
+        {
+            "id": "DSB-SHIFTCTRL-007",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 9331
+        },
+        {
+            "id": "DSB-SHIFTCTRL-008",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 10190
+        },
+        {
+            "id": "DSB-SHIFTCTRL-009",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 6644
+        },
+        {
+            "id": "DSB-SHIFTCTRL-018",
+            "project": "api",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 14279
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-004",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 2029
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-005",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 11208
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-001",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 16586
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-002",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "passed",
+            "durationMs": 17635
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-003",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "failed",
+            "durationMs": 16153
+        },
+        {
+            "id": "DSBCRM-SHIFTCTRL-006",
+            "project": "crm",
+            "expected": "passed",
+            "actual": "failed",
+            "durationMs": 23129
+        }
+    ]
+}

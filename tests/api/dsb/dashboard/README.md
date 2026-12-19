@@ -12,6 +12,7 @@
 | `#23570` Funnel `with_worked` positive (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.positive.api.spec.ts`      |
 | `#23570` Funnel `with_worked` negative (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.negative.api.spec.ts`      |
 | Via unified runner (`dev` smoke)                | `npm run run:tests -- api --env=dev --tag=@dsb_crm_api,@smoke`                                                                                        |
+| DSB-DASH-012 live dashboard                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts`                               |
 
 ## Coverage Summary
 

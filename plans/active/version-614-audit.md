@@ -1,21 +1,67 @@
-# Redmine Version 614 (Release V4) — Full Issue Audit & Test Inventory
+# Release V4 · Version 614 — evidence audit
 
-> **Source of Truth:** [Redmine Version 614 (Open Issues)](https://redmine.eco-n-tech.co.uk/projects/fora/issues?fixed_version_id=614&set_filter=1&status_id=o)
-> **Audit Date:** 2026-12-18 (read full descriptions, all comments/journals, and related issues for all 13 tickets)
+> **Source of Truth:** [Redmine · open version 614](https://redmine.eco-n-tech.co.uk/projects/fora/issues?fixed_version_id=614&set_filter=1&status_id=o) · 19 Dec 2026 · APPDS `b208a9b`
+>
+> **HOLD — release readiness is unconfirmed.** [Editable Excalidraw map](version-614.excalidraw) · [Verification plan](task-614.md) · [Spec inventory](#spec-inventory)
+>
+> All 13 issues are accounted for. **9 active** (2 with unresolved failures from 18 Dec, 4 with incomplete regression evidence, 2 API smoke only, 1 without a dedicated test), **3 superseded feature scopes**, **1 deployment ticket**. None of the nine has complete, build-specific acceptance evidence here. This does not imply nine product defects.
 
-## Summary Matrix
+## Block 2 update · 19 Dec
 
-| Category                                       | Issues                                                                                                             | Count  |       Automated Tests       |
-| :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- | :----: | :-------------------------: |
-| **1. Covered (Active & Ready for Regression)** | `#23635`, `#23614`, `#23591`, `#23580` + `#23348`, `#23575`                                                        |   6    |   **84 tests / 17 specs**   |
-| **2. Uncovered / Partially Covered (Active)**  | `#23656` (API smoke done), `#23679` (FE Web pending), `#23667` (`app_version` API smoke done; mobile push pending) |   3    | **5 smoke tests / 3 specs** |
-| **3. Obsolete / Superseded (Do NOT Test)**     | `#23522`, `#23523`, `#23574`                                                                                       |   3    |              —              |
-| **4. Meta / Release Tracking**                 | `#23689`                                                                                                           |   1    |              —              |
-| **Total**                                      |                                                                                                                    | **13** |   **84 tests / 17 specs**   |
+[Staging findings and outstanding checks](task-614.md#block-2-staging-check) · [25 case results](version-614-block-2.json). **24 passed, 1 expected failure, 3 excluded.** No full release rerun. The historical counts below remain unchanged.
 
----
+- #23580 — Manager/deputy progress, auto-assigned state and cancellation confirmed. Flag off, premature celebration accepted. Backfill, foreign company and scheduler remain open.
+- #23591 — Live system rejection, reason and exact counter changes confirmed. Invalid date returned **500 instead of 400**. A cancelled application disappears from the list while the funnel retains one loss.
+- #23575 — Auto-assigned denied. HR comment validation, save and duplicate prevention confirmed. [Star instead of numeric score](version-614-rating-cell.png) after reload. Real scheduled auto-confirmation remains open.
 
-## 1. Covered Tasks (Ready to Run)
+## Staging onboarding flag · 19 Dec
+
+Enabled the Constance flag. The staging API returned `onboarding_checklist.business: true` and HR-ONBOARD-001 passed on desktop and mobile layouts. [Stage check](task-614.md#staging-onboarding-flag--19-dec-2026)
+
+## #23614 staging retest · 19 Dec
+
+**16 passed, 5 failed, 3 excluded.** Confirmation succeeded in both CRM cases, but the amount cell still showed `– ₴`. The former 500/404 did not recur in the exercised paths. The three API failures were the tenant scope assertion, test OTP setup and an invalid legacy snapshot. Separate checks verified the tenant catalog and the closed-month guard. [Retest details](task-614.md#23614-staging-retest--19-dec)
+
+## AQATEST rate follow-up · 19 Dec
+
+The pizza baker category rate was 0 UAH/hour during the original check. After the catalog rate reached 100 UAH/hour, the API calculated 200 UAH for the same two-hour scenario and CRM test 003 passed. CRM test 006 passed on a traced rerun after intermittent HTTP 500 responses in the first attempt. [Store rates and retest](task-614.md#23614--aqatest-rate-follow-up)
+
+## Decision by ticket
+
+The counts below reproduce the 18 Dec staging record. They describe runner outcomes, not the fraction of requirements verified. Each test is assigned to one owner, including the paired onboarding tickets.
+
+| Ticket                                                  | Scope                    | Recorded green / total | What still needs evidence                                                                                                              |
+| ------------------------------------------------------- | ------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [#23614](https://redmine.eco-n-tech.co.uk/issues/23614) | Shift control · partial  | 18/24                  | Paid scenarios passed on retest. Intermittent CRM 500 did not recur in the traced run. Seeded archive test hit OTP.                    |
+| [#23635](https://redmine.eco-n-tech.co.uk/issues/23635) | DEMO · failed            | 24/29                  | Fix or explain four tenant/seed/invite failures. Decide the global uniqueness exception separately. Prove isolation with a live event. |
+| [#23348](https://redmine.eco-n-tech.co.uk/issues/23348) | Onboarding UI · partial  | 2/3                    | Flag enabled and live test passed in the 19 Dec retest. Remaining live flows are tracked in V4-008.                                    |
+| [#23580](https://redmine.eco-n-tech.co.uk/issues/23580) | Onboarding API · partial | 6/6                    | Verify pre-release backfill, foreign company and actual scheduled jobs.                                                                |
+| [#23591](https://redmine.eco-n-tech.co.uk/issues/23591) | Dashboard · partial      | 15/15¹                 | Fix invalid-date 500. Verify null reason, permit exclusion and full UI filters.                                                        |
+| [#23575](https://redmine.eco-n-tech.co.uk/issues/23575) | Rating · partial         | 7/7                    | Confirm expected numeric display and verify rating after scheduled auto-confirmation.                                                  |
+| [#23656](https://redmine.eco-n-tech.co.uk/issues/23656) | Campaign API · smoke     | 4/4²                   | Missing date/location rules, populated report and workbook, agent and tenant isolation, mobile contract and unchanged billing.         |
+| [#23667](https://redmine.eco-n-tech.co.uk/issues/23667) | App update · smoke       | 1/1                    | Same-ID API response only. Verify launch, delivery, audience, store, retry, logout and deployment order.                               |
+| [#23679](https://redmine.eco-n-tech.co.uk/issues/23679) | CRM promotion · missing  | 0 tests                | Verify the approved four-step flow, conflicts, status locks, report and read-only agent.                                               |
+
+### What the numbers support
+
+- **Inventory verified on 19 Dec.** Both Redmine queries (open and all statuses) returned the same 13 IDs. Compared descriptions, journals and related decisions with the registry, spec bodies and Playwright discovery. `--list` found **89 unique tests in 20 files** (74 API, 12 CRM, 3 HR). The old 84/17 subtotal omitted five smoke cases in three files. No native mobile test in this set.
+- **18 Dec staging record** — 77 green + 12 failed. ¹ [DSB-DASH-029](../../tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts#L151) declares `test.fail(true)` before authentication. A green runner result can hide the expected failure or an earlier error. At most 76 ordinary passes in the record. The 19 Dec retest confirmed HTTP 500. Journal 125668 treats this as minor.
+- **19 Dec local evidence** — `logs/compact-last.log` at 14:16 Kyiv reported five smoke passes with retries disabled, without build/environment identification. ² The last imported records for these 89 IDs in `logs/flake-history.json` were **73 passed / 4 flaky / 12 failed**, with all four promo IDs flagged. [Importer](../../scripts/flake-tracker.mjs#L54) aggregates by ID and stamps import time. This is neither a fresh 89-test run nor proof of four retries in the five-test run. No full candidate report was available. This snapshot predates the targeted block 2 retest. The compact log is overwritten by the next command. Its five IDs were DSB-APPVER-001 and DSB-PROMO-001–004 (5.8 s).
+- **Release record** — [126343](https://redmine.eco-n-tech.co.uk/issues/23689#note-2) confirms FE on stage. [126391](https://redmine.eco-n-tech.co.uk/issues/23689#note-3) reports success for shift control, dashboard, rating and onboarding. It omits DEMO, campaigns and push. [126469](https://redmine.eco-n-tech.co.uk/issues/23689#note-4) requests production deployment. Obtain the actual BE/FE revisions, migration state, flags and dated retest before reconciling these claims with the failures.
+
+### Where existing automated checks stop
+
+- **#23614** — [126310](https://redmine.eco-n-tech.co.uk/issues/23614#note-16) lists `3d699fc`, `4b4bd67`, `6e9500b`. Verify equivalent changes on stage even after the dev sign-off. Archive **tab** stays in scope. Archive **action** and invite restrictions are excluded by 126309. API 004 can accept an empty intersection, 005 needs exact timestamps across list/detail/status, 018 lacks supervisor. UI 003/006 need persisted amounts and rejection after fixing the earlier assertion. Add rejected/paused approvals.
+- **#23635** — [126365](https://redmine.eco-n-tech.co.uk/issues/23635#note-9) and attachments 30634–30635 require the full DEMO journey, Django superuser seed/reset and credential rotation, ordinary staff denial, job, billing, R2R and mail isolation. Verify the sales handover (URL, secure access and data inventory) without copying credentials. [Earlier baseline](task-23635.md) had 8/9 positive vs 5/9 in this run. Verify active tenant and moderation fixtures first. DEMO-011 expects Nyva true and Sad false, while the guide describes instant HR publication at Nyva and moderation at Sad. Establish flag semantics before calling this a defect. DEMO-005 stops at invite. DEMO-011/012 may lack a real shared actor. ISO-014 accepts a broad delete result, 015 misses refuse, [016](../../shared/helpers/dsbTenantIsolationHelpers.ts#L1067) reads notifications over HTTP without a successful live WebSocket control, 017 lacks the successful admin flow. ISO-011 is a real recorded failure despite its label.
+- **#23591** — [126114](https://redmine.eco-n-tech.co.uk/issues/23591#note-15) distinguishes permits from applications. [126151](https://redmine.eco-n-tech.co.uk/issues/23591#note-16) records dev success. CRM 009/011/015 use mocks. Seed pending, HR, admin, agent and automatic rejection with null/non-null reason and a foreign store. Reconcile exact counts and rows.
+- **#23575** — [125659](https://redmine.eco-n-tech.co.uk/issues/23575#note-4) and [125666](https://redmine.eco-n-tech.co.uk/issues/23575#note-6) distinguish mandatory UI comments at 1–4 from optional API comments. SHIFT-006 only exercises applied and assigned. Verify 5 without comment and unchanged rating after a duplicate.
+- **#23580 / #23348** — use [125431](https://redmine.eco-n-tech.co.uk/issues/23348#note-9) and the newer contract in 125662/125759. 125661 reports the flag off by default. Verify the intended rollout separately. API-ONBOARD-004 covers deputy progress and a group control. 005 explicitly accepts premature celebration. Check the four CTA destinations, 30 s refresh throttle, collapse until login, no-review role, completion once and persistence on desktop and mobile web. [#23640](https://redmine.eco-n-tech.co.uk/issues/23640#note-1) is an unversioned notification translation proposal, separate from checklist acceptance.
+- **#23656 / #23679** — [126089](https://redmine.eco-n-tech.co.uk/issues/23656#note-5) governs the API including read-only Django support. PROMO-001 loops over at most one result and may skip details. 002 covers a future campaign with zero shifts and checks XLSX headers. 003 checks unauthenticated/contractor access. 004 checks three invalid requests. Use [126292](https://redmine.eco-n-tech.co.uk/issues/23679#note-4) as approved in [126318](https://redmine.eco-n-tech.co.uk/issues/23679#note-6). The screenshots are examples. [#23671 · 126396](https://redmine.eco-n-tech.co.uk/issues/23671#note-5) belongs to **609**. Per-shift UI in the picker remains undecided. Keep the API v2 mixed-date assertion for 614.
+- **#23667** — [APPVER-001](../../tests/api/dsb/app-version/app-version.positive.api.spec.ts#L35) posts a synthetic iOS UID twice and checks the returned ID/version. Teardown sends DELETE without checking its result. [#23382 · 126466](https://redmine.eco-n-tech.co.uk/issues/23382#note-23) belongs to **609** and adds a deployment dependency. Verify BE support before mobile 1.1.0 (production duplicate-device 400 reported on 17 Dec). Check both OSs, background, cold start, signed out, wrong-store fallback, network retry on return, single registration, logout removal and admin readback. Signed-out iOS was untested there. Linked #23317 returned 403. No independent Figma comment access was available. Decisions above use Redmine.
+
+## Spec inventory
+
+Historical marks below indicate runner outcomes only. Open items under smoke describe the full acceptance scope still to prove, including cases sampled by smoke.
 
 ### `#23635` — Створення і тестування тенанта для DEMO сейлзам в інших країнах
 
@@ -40,9 +86,9 @@
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23591
 - **Status:** `Ready for Stage` | **Notes:** Updated requirements in Journal `#125883`–`#126016` added `Статус` (merged `Чекає`/`Відхилено`), `Користувач`, and `Причина відміни` (`rejected_by.reason`). Journal `#126151`: verified on `dev`. Known minor bug (`#125668`): invalid date `2026-02-30` returns `500` instead of `400` (tracked by `DSB-DASH-029`).
-- **Automated Tests (15 tests / 4 files — `staging`: 15/15 PASS):**
+- **Automated Tests (15 tests / 4 files — `staging`: 15/15 runner green incl. one expected-failure marker):**
     - [x] `tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts` (5): `DSB-DASH-012`..`015`, `028` (5/5 PASS on `staging`)
-    - [x] `tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts` (4): `DSB-DASH-016`..`018`, `029` (4/4 PASS on `staging`)
+    - [x] `tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts` (4): `DSB-DASH-016`..`018`, `029` (4/4 runner green including the expected-failure marker)
     - [x] `tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts` (3): `DSBCRM-DASH-007`..`009` (3/3 PASS on `staging`)
     - [x] `tests/web/dsb/crm/specs/dashboard/pending-rejected.negative.web.spec.ts` (3): `DSBCRM-DASH-010`..`011`, `015` (3/3 PASS on `staging`)
 
@@ -66,12 +112,12 @@
 
 ---
 
-## 2. Uncovered Active Tasks (Need Automated Tests)
+## Active scopes with smoke or no tests
 
 ### `#23656` — [BE] Промоушен магазинів Part 2: розділ «Реклама / Просування» і рекламні кампанії для локацій
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23656
-- **Status:** `QA` | **Notes:** **Replaces** `#23522`, `#23523`, `#23574`! MR `!169` (Journal `#126089`). Related FE `#23679` & Mobile `#23671`.
+- **Status:** `QA` | **Notes:** Replaces old feature requirements in `#23522`, `#23523`, `#23574`. MR `!169` (Journal `#126089`). Related FE `#23679` & Mobile `#23671`.
 - **Smoke Tests Added (branch `task-v4-smoke`, 4/4 PASS on `staging`):**
     - [x] `tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts` (`DSB-PROMO-001`, `DSB-PROMO-002`, `@prod`, `@smoke`)
     - [x] `tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts` (`DSB-PROMO-003`, `DSB-PROMO-004`, `@prod`, `@smoke`)
@@ -109,7 +155,7 @@
 ### `#23667` — [BE] Пуш про оновлення застосунку: перехід у App Store / Google Play + відправка app_version
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23667
-- **Status:** `Ready for Stage` | **Notes:** Originally `[Mobile Business]`, renamed to `[BE]` in Journal `#126070`. Relates to `#23382` (BE push sending command). **Note:** mostly mobile push/store redirect + `app_version` registration in `POST /api/v1/notifications/uids/`.
+- **Status:** `Ready for Stage` | **Notes:** Originally `[Mobile Business]`, renamed to `[BE]` in Journal `#126070` and moved from 609 to 614. Track BE acceptance separately from mobile integration. Relates to `#23382` (BE push sending command). **Note:** mostly mobile push/store redirect + `app_version` registration in `POST /api/v1/notifications/uids/`.
 - **Smoke Tests Added (branch `task-v4-smoke`, 1/1 PASS on `staging`):**
     - [x] `tests/api/dsb/app-version/app-version.positive.api.spec.ts` (`DSB-APPVER-001`, `@prod`, `@smoke`)
 - **Requirements Checklist (API + Mobile):**
@@ -121,7 +167,7 @@
 
 ---
 
-## 3. Obsolete / Superseded / Meta Issues (Do NOT Test)
+## Superseded requirements and release tracking
 
 ### `#23522` — [Back-end] Промо-магазини: +10% до ставки на місяць... (`Pending`)
 
@@ -133,33 +179,18 @@
 ### `#23523` — [FE] Промо-магазини: керування промо, позначка «гаряча пропозиція», показ ставки +10% (`Reopened`)
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23523
-- **Why skipped:** Explicitly superseded by `#23656` (reopened only to remove unused code):
+- **Old feature superseded.** Removal was requested. Verify obsolete controls are absent before closing cleanup:
     - `#23523` Journal `#126305`: _«Так як функціонал по промо зроблено в рамках задачі https://redmine.eco-n-tech.co.uk/issues/23656 зробили цей функціонал у іншому вигляді, все що не використовується прошу прибрати.»_
     - `#23656` Journal `#126320`: _«#23523 і #23522 не актуальні»_
 
 ### `#23574` — [BE+FE] Рекламування локації: до 50 промо-магазинів замість одного (`QA`)
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23574
-- **Why skipped:** Explicitly superseded by `#23656`; unused FE already removed:
+- **Old cap superseded.** FE removal reported. Confirm the old 50-location cap does not affect 51–100 and review residual BE cleanup:
     - `#23574` Journal `#126307`: _«Так як функціонал по промо зроблено в рамках задачі https://redmine.eco-n-tech.co.uk/issues/23656 ... все що не використовується прошу прибрати.»_
     - `#23574` Journal `#126312`: _«Фронт прибраний»_
 
 ### `#23689` — Release V4 (`Ready for Stage`)
 
 - **URL:** https://redmine.eco-n-tech.co.uk/issues/23689
-- **Why skipped:** Meta/deployment tracking ticket for deploying version 614 (`Release V4`) to Stage/Prod (Journal `#126469`: _«Прошу поставити на прод V4»_), not a testable feature itself.
-
----
-
-## 4. Staging Execution Summary (2026-12-18)
-
-| Task                | Scope                                      |     Result     | Key Findings                                                                                                                                           |
-| :------------------ | :----------------------------------------- | :------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `#23656`            | Promo Campaigns API smoke                  |  **4/4 PASS**  | All CRUD, report, export, RBAC, and BVA smoke checks pass                                                                                              |
-| `#23667`            | `app_version` API smoke                    |  **1/1 PASS**  | Device register/update/delete works cleanly                                                                                                            |
-| `#23575`            | Rate `agreed` shift API                    |  **7/7 PASS**  | Clean pass with `--cleanup`                                                                                                                            |
-| `#23591`            | Dashboard pending/rejected (API + Web CRM) | **15/15 PASS** | API 9/9 + Web CRM 6/6 pass                                                                                                                             |
-| `#23580` + `#23348` | Onboarding checklist (API + Web HR)        |  **8/9 PASS**  | API 6/6; `HR-ONBOARD-001` FAIL (`onboarding_checklist.business=false` on `staging`)                                                                    |
-| `#23635`            | DEMO tenant & isolation                    | **24/29 PASS** | 1 Fail-By-Design (`DSB-ISO-011`); `DSB-DEMO-001/002/005/011` FAIL (active tenant / seed data mismatch on `staging`)                                    |
-| `#23614`            | Shift Control (API + Web CRM)              | **18/24 PASS** | API 14/18 (`500` on `GET /v1/users/agent/orders/`, foreign client check, `404` shift detail, billing snapshot schema); Web 4/6 (`"– ₴"` after confirm) |
-| **Total**           |                                            | **77/89 PASS** | **12 FAIL** (documented above; `#23679` FE Web & `#23667` mobile push still need tests)                                                                |
+- **Release evidence required:** Deployment tracking ticket for deploying version 614 (`Release V4`) to Stage/Prod (Journal `#126469`: _«Прошу поставити на прод V4»_), not a testable feature itself.

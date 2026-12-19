@@ -26,19 +26,18 @@ function formatPlannedDuration(startUtc: Date, endUtc: Date): string {
 }
 
 test.describe(
-    'DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',
+    'DSB onboarding reads — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',
     {
         tag: [
             '@dsb_hr_api', // product
-            '@mutating', // safety
-            '@regression', // level
+            '@prod', // environment
+            '@prod_safe', // safety
+            '@smoke', // level
             '@positive', // type
             '@orders', // feature
         ],
     },
     () => {
-        test.describe.configure({ timeout: 120_000 });
-
         test('[API-ONBOARD-001] Verifies portal-features flag, /me/ non-leak, strict GET /onboarding/ contract, and query-param invariance', async () => {
             const api = new OnboardingApi();
 
@@ -71,6 +70,22 @@ test.describe(
             });
             expect(onboardingWithQuery).toEqual(onboarding);
         });
+    }
+);
+
+test.describe(
+    'DSB Manager Onboarding Checklist API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',
+    {
+        tag: [
+            '@dsb_hr_api', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
+    },
+    () => {
+        test.describe.configure({ timeout: 120_000 });
 
         test('[API-ONBOARD-002] POST /onboarding/ with action="start" is idempotent and resists mass-assignment of started/celebration_seen', async () => {
             const api = new OnboardingApi();

@@ -4,11 +4,12 @@
 
 ## Run Commands
 
-| Scenario / Suite                                               | Command                                                                                              |
-| :------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| All DSB Onboarding API tests (dev)                             | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding`                                 |
-| Positive + Full 0%-100% E2E (`API-ONBOARD-001..002, 004, 006`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts` |
-| Negative, RBAC & Order Boundaries (`API-ONBOARD-003, 005`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.negative.api.spec.ts` |
+| Scenario / Suite                                               | Command                                                                                                            |
+| :------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| All DSB Onboarding API tests (dev)                             | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding`                                               |
+| Positive + Full 0%-100% E2E (`API-ONBOARD-001..002, 004, 006`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts`               |
+| Negative, RBAC & Order Boundaries (`API-ONBOARD-003, 005`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.negative.api.spec.ts`               |
+| API-ONBOARD-001 live reads                                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts` |
 
 ## Coverage Summary
 

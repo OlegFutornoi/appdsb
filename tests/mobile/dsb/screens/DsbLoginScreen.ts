@@ -1,5 +1,5 @@
 import allure from '@wdio/allure-reporter';
-import { $, driver } from '@wdio/globals';
+import { $, $$, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 
 /**
@@ -40,7 +40,9 @@ export class DsbLoginScreen extends BaseScreen {
     }
 
     private get chooseSpecializationSelector(): string {
-        return this.byPredicate('label BEGINSWITH "Обрати"');
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND label BEGINSWITH "Обрати" AND NOT (label BEGINSWITH "Обрати змін")'
+        );
     }
 
     private get understoodButtonSelector(): string {
@@ -103,10 +105,48 @@ export class DsbLoginScreen extends BaseScreen {
         });
     }
 
+    private async selectForaHead(): Promise<void> {
+        await allure.step('DSB: Select Fora Head on the company picker', async () => {
+            const heading = this.byAccessibilityId('Оберіть компанію');
+            await this.waitForDisplayed(heading);
+            await this.tap(this.byAccessibilityId('F\nFora Head'), 'Select Fora Head');
+            await this.tap(this.byAccessibilityId('Увійти'), 'Enter the selected company');
+            await this.waitForNotDisplayed(heading);
+        });
+    }
+
     async dismissPostLoginOverlays(): Promise<void> {
         await allure.step('DSB: Dismiss post-login PIN, specialization, and coach-mark overlays', async () => {
             for (let attempt = 0; attempt < 10; attempt++) {
-                if (await this.acceptAlertIfPresent()) {
+                if (await this.isDisplayed(this.byAccessibilityId('Оберіть компанію'), 1000)) {
+                    await this.selectForaHead();
+                    continue;
+                }
+                const locationPrompt = this.byAccessibilityId('Увімкнути геолокацію');
+                if (await this.isDisplayed(locationPrompt, 800)) {
+                    const closeButtons = await $$(
+                        this.byPredicate(
+                            'type == "XCUIElementTypeButton" AND visible == 1 AND (name == nil OR name == "")'
+                        )
+                    );
+                    if ((await closeButtons.length) !== 1)
+                        throw new Error('Expected one visible close button on the address hint');
+                    await closeButtons[0].click();
+                    await this.waitForNotDisplayed(locationPrompt);
+                    continue;
+                }
+                if (
+                    await this.isDisplayed(
+                        this.byPredicate('type == "XCUIElementTypeButton" AND label BEGINSWITH "Завдання"'),
+                        500
+                    )
+                )
+                    return;
+                if (await this.isDisplayed(this.phoneInputSelector, 400)) return;
+                if (
+                    (await this.isDisplayed(this.byPredicate('type == "XCUIElementTypeAlert"'), 500)) &&
+                    (await this.acceptAlertIfPresent())
+                ) {
                     continue;
                 }
                 if (await this.isDisplayed(this.pinLaterButtonSelector, 1500)) {
@@ -193,9 +233,8 @@ export class DsbLoginScreen extends BaseScreen {
             }
             await this.typeDigitsOnKeypadOrField(otp, this.otpInputSelector);
 
-            if (await this.isDisplayed(this.continueButtonSelector, 2500)) {
-                await this.tap(this.continueButtonSelector, 'Tap "Далі" to confirm OTP');
-            }
+            // DSB submits the last digit automatically. The old button can still be visible during navigation.
+            await this.waitForNotDisplayed(this.otpInputSelector, 15000);
         });
 
         await this.dismissPostLoginOverlays();

@@ -34,11 +34,12 @@ test.describe(
 
         test.afterEach(async () => {
             if (createdUidId && contractorToken && baseUrl) {
-                await fetch(`${baseUrl}/v1/notifications/uids/${createdUidId}/`, {
+                const cleanup = await fetch(`${baseUrl}/v1/notifications/uids/${createdUidId}/`, {
                     method: 'DELETE',
                     headers: { Authorization: `Bearer ${contractorToken}` },
                     signal: AbortSignal.timeout(30_000),
                 });
+                expect(cleanup.ok, `Device cleanup returned HTTP ${cleanup.status}`).toBe(true);
                 createdUidId = null;
             }
         });

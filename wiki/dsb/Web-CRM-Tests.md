@@ -8,6 +8,7 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 
 - [`billing`](#billing)
 - [`dashboard`](#dashboard)
+- [`promo-campaigns`](#promo-campaigns)
 - [`shift-control`](#shift-control)
 
 ---
@@ -53,6 +54,7 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 | `#23570` Funnel `with_worked` positive (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts`      |
 | `#23570` Funnel `with_worked` negative (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.negative.web.spec.ts`      |
 | Fast FE Smoke via runner (`dev`)               | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                                      |
+| DSBCRM-DASH-007 live reads                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts`                               |
 
 ### Coverage Summary
 
@@ -80,6 +82,20 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 
 ---
 
+<a id="promo-campaigns"></a>
+
+### Run Commands
+
+| Scenario         | Command                                                                          |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Live CRM preview | `npm run run:tests -- --env=prod --spec=tests/web/dsb/crm/specs/promo-campaigns` |
+
+### Coverage
+
+[Promotion #23679](https://redmine.eco-n-tech.co.uk/issues/23679) — DSBCRM-PROMO-001 checks the live list and four-step cashback preview for AQTEST. Requires the test store and admin access. Stops before launch and checks for unexpected campaign writes.
+
+---
+
 <a id="shift-control"></a>
 
 ## DSB Tenant Admin Shift Control Web UI (`tests/web/dsb/crm/specs/shift-control/`)
@@ -88,11 +104,12 @@ Playwright Web UI тести DSB CRM-кабінету (оплати та рах�
 
 ### Run Commands
 
-| Scope / Scenario                         | Command                                                                                                          |
-| :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| Positive Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts` |
-| Negative Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts` |
-| All DSB CRM Web orders tests (`dev`)     | `npm run run:tests -- --env=dev --tag=@dsb_crm,@orders`                                                          |
+| Scope / Scenario                         | Command                                                                                                                            |
+| :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| Positive Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts`                   |
+| Negative Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts`                   |
+| All DSB CRM Web orders tests (`dev`)     | `npm run run:tests -- --env=dev --tag=@dsb_crm,@orders`                                                                            |
+| Live CRM shift tabs                      | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts` |
 
 ### Coverage Summary
 
