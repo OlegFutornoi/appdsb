@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 56 / 410
-- **Read-only (`@prod_safe`):** 33
-- **Mutating with company-scoped hard-delete (`@mutating`):** 23
+- **Total `@prod` tests:** 68 / 419
+- **Read-only (`@prod_safe`):** 41
+- **Mutating with company-scoped hard-delete (`@mutating`):** 27
 
 ### Run Commands
 
@@ -17,7 +17,7 @@
 | Positive `@prod` API regression only | `npm run run:tests -- api --env=prod --tag=@prod,@regression,@positive` |
 | CRM Web `@prod` suite | `npm run run:tests -- crm --env=prod --tag=@prod,@regression` |
 
-## Read-Only (`@prod_safe`) — 33
+## Read-Only (`@prod_safe`) — 41
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -34,6 +34,7 @@
 | `API-DEEPLINK-008` | DS API | `order-deeplink` | Query parameter BVA on GET /v1/orders/order/ returns clean 200/400 without 500 and preserves deeplink type | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts:29`](../tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts#L29) |
 | `API-FEED-002` | DS API | `feed-ranking` | Jooble / ДоСправи orders in PROD open feed display real company name and valid HTTPS logo or fallback | `@ds_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts:101`](../tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts#L101) |
 | `API-FEED-003` | DS API | `feed-ranking` | Open feed query BVA returns clean 200/400 without 500 or server info leaks | `@ds_api` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts:32`](../tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts#L32) |
+| `API-ONBOARD-001` | DSB API | `onboarding` | Verifies portal-features flag, /me/ non-leak, strict GET /onboarding/ contract, and query-param invariance | `@dsb_hr_api` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/api/dsb/onboarding/onboarding.positive.api.spec.ts:41`](../tests/api/dsb/onboarding/onboarding.positive.api.spec.ts#L41) |
 | `API-ORDERCANCEL-014` | DS API | `order-cancel-guard` | OWASP API2 Auth: unauthenticated and invalid JWT on nil UUID return 401 | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@security` `@boundary` `@orders` | [`tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts:432`](../tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts#L432) |
 | `API-ORDERCANCEL-015` | DS API | `order-cancel-guard` | Identifier BVA on nil/malformed UUID returns exact pinned 404 without 5xx | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@security` `@boundary` `@orders` | [`tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts:458`](../tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts#L458) |
 | `API-ORDERSEARCH-002` | DS API | `order-search` | Non-matching search returns empty list and Sales role can search when configured | `@ds_crm_api` `@prod` `@prod_safe` `@regression` `@positive` `@orders` | [`tests/api/ds/order-search/order-search.positive.api.spec.ts:159`](../tests/api/ds/order-search/order-search.positive.api.spec.ts#L159) |
@@ -54,8 +55,15 @@
 | `DS-AUTH-001` | DS | `auth` | should log in with phone + OTP, match backend profile, and preserve session across background/relaunch | `@ds` `@prod` `@prod_safe` `@smoke` `@regression` `@positive` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts:55`](../tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts#L55) |
 | `DS-AUTH-002` | DS | `auth` | should block progression to OTP when phone number is incomplete (8 digits) | `@ds` `@prod` `@prod_safe` `@regression` `@negative` `@boundary` `@auth` | [`tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts:40`](../tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts#L40) |
 | `DS-SMOKE-001` | DS | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
+| `DSB-DASH-012` | DSB API | `dashboard` | POST & GET /v1/tenants/dashboard/pending/ match schema, support pagination & client filter, allow both Admin and Agent, and never leak PII in rejected_by | `@dsb_crm_api` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts:51`](../tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts#L51) |
+| `DSB-PROMO-001` | DSB API | `promo-campaigns` | Tenant Admin lists promo campaigns and validates detail/report/export contracts | `@dsb_crm_api` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts:31`](../tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts#L31) |
+| `DSB-PROMO-003` | DSB API | `promo-campaigns` | Blocks unauthenticated (401) and contractor (403) access to promo campaigns | `@dsb_crm_api` `@prod` `@prod_safe` `@smoke` `@negative` `@security` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts:46`](../tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts#L46) |
+| `DSBCRM-DASH-007` | DSB CRM Web | `dashboard` | Both Tenant Admin and Agent see renamed table «Відгуки чекають підтвердження або Відхилені» with 7 columns including «Статус», «Користувач», «Причина відміни» and zero runtime errors | `@dsb_crm` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts:38`](../tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts#L38) |
+| `DSBCRM-PROMO-001` | DSB CRM Web | `promo-campaigns` | Admin previews cashback for AQTEST through all four steps without publishing | `@dsb_crm` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts:19`](../tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts#L19) |
+| `DSBCRM-SHIFTCTRL-007` | DSB CRM Web | `shift-control` | Live active and archive counts match CRM tabs without seeding | `@dsb_crm` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts:233`](../tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts#L233) |
+| `HR-ONBOARD-004` | DSB HR Web | `onboarding-checklist` | Live HR workspace follows the rollout flag on desktop and mobile | `@dsb_hr` `@prod` `@prod_safe` `@smoke` `@positive` `@orders` | [`tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts:296`](../tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts#L296) |
 
-## Mutating with Hard-Delete (`@mutating`) — 23
+## Mutating with Hard-Delete (`@mutating`) — 27
 
 | ID | Domain | Feature | What It Tests | Tags | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -81,5 +89,9 @@
 | `API-WITHDRAW-001` | DS API | `shift-withdraw` | Contractor withdraws unconfirmed shift (applied -> withdrawn), disappears from CRM apply-requests, and can re-apply | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:54`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L54) |
 | `API-WITHDRAW-002` | DS API | `shift-withdraw` | Batch withdraw by apply_request withdraws unconfirmed shifts and skips already assigned shift | `@ds_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts:113`](../tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts#L113) |
 | `API-WITHDRAW-003` | DS API | `shift-withdraw` | Rejects empty reason_id (400), withdraw on assigned shift (400), and cross-contractor BOLA (403/404) | `@ds_api` `@prod` `@mutating` `@regression` `@negative` `@boundary` `@orders` | [`tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts:45`](../tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts#L45) |
+| `DSB-APPVER-001` | DSB API | `app-version` | Registers device with app_version, updates version for same device_id, and deletes cleanly | `@dsb_api` `@prod` `@mutating` `@smoke` `@positive` `@auth` | [`tests/api/dsb/app-version/app-version.positive.api.spec.ts:47`](../tests/api/dsb/app-version/app-version.positive.api.spec.ts#L47) |
+| `DSB-PROMO-002` | DSB API | `promo-campaigns` | Creates future scheduled campaign, updates, toggles active, checks report/export, and deletes cleanly | `@dsb_crm_api` `@prod` `@mutating` `@smoke` `@positive` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts:82`](../tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts#L82) |
+| `DSB-PROMO-004` | DSB API | `promo-campaigns` | Rejects badge_text > 40 chars, empty client_ids, and reversed date range with 400 | `@dsb_crm_api` `@prod` `@mutating` `@smoke` `@negative` `@boundary` `@orders` | [`tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts:79`](../tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts#L79) |
+| `DSB-SHIFT-003` | DSB API | `shift-lifecycle` | should allow HR to rate an agreed shift (rating 4 with comment) and persist control metadata | `@dsb_api` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts:21`](../tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts#L21) |
 | `E2E-SHIFT-001` | DS E2E | `shift-lifecycle` | should complete full HR -> CRM -> DS iOS UI -> HR shift lifecycle, verify notifications, audit data, and clean up contractor + order | `@e2e` `@ds` `@prod` `@mutating` `@regression` `@positive` `@orders` | [`tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts:72`](../tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts#L72) |
 

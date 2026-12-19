@@ -139,7 +139,8 @@ export class OnboardingChecklistPage {
             { timeout: 15_000 }
         );
         await this.page.goto(`${this.baseUrl}/workspace`, { waitUntil: 'domcontentloaded' });
-        await pfPromise;
+        const response = await pfPromise;
+        expect(response.status()).toBe(200);
         await expect(this.workspaceLandmark).toBeVisible({ timeout: 15_000 });
     }
 
@@ -244,7 +245,12 @@ export class OnboardingChecklistPage {
         await postPromise;
     }
 
+    async assertStartCardVisible(): Promise<void> {
+        await expect(this.page.getByText('Ваш чекліст налаштування', { exact: true })).toBeVisible();
+    }
+
     async assertWidgetHidden(): Promise<void> {
+        await expect(this.page.getByText('Ваш чекліст налаштування', { exact: true })).toBeHidden();
         await expect(this.checklistHeading).toBeHidden();
         await expect(this.celebrationHeading).toBeHidden();
     }

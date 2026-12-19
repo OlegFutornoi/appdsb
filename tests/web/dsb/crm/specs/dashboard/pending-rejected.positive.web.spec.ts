@@ -23,13 +23,14 @@ function assertPendingRowMatchesVariant(row: PendingTableRow, variant: PendingUi
 }
 
 test.describe(
-    'DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591',
+    'DSB dashboard live table — https://redmine.eco-n-tech.co.uk/issues/23591',
     {
         tag: [
-            '@dsb_crm', // product / layer
-            '@prod_safe', // env safety (read-only)
-            '@smoke', // suite level
-            '@positive', // test type
+            '@dsb_crm', // product
+            '@prod', // environment
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@positive', // type
             '@orders', // feature
         ],
     },
@@ -62,7 +63,21 @@ test.describe(
                 dashboard.stopRuntimeGuard();
             }
         });
+    }
+);
 
+test.describe(
+    'DSB Dashboard Pending & Refused Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591',
+    {
+        tag: [
+            '@dsb_crm', // product / layer
+            '@prod_safe', // env safety (read-only)
+            '@smoke', // suite level
+            '@positive', // test type
+            '@orders', // feature
+        ],
+    },
+    () => {
         test('[DSBCRM-DASH-009] Pending/Refused table renders «Статус» (Чекає / Відхилено Kyiv time), «Користувач», «Причина відміни» (text or dash), and escapes XSS in both full_name and reason', async ({
             page,
         }) => {

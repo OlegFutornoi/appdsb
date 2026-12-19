@@ -4,11 +4,12 @@
 
 ## Run Commands
 
-| Scope / Scenario                         | Command                                                                                                          |
-| :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| Positive Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts` |
-| Negative Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts` |
-| All DSB CRM Web orders tests (`dev`)     | `npm run run:tests -- --env=dev --tag=@dsb_crm,@orders`                                                          |
+| Scope / Scenario                         | Command                                                                                                                            |
+| :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| Positive Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts`                   |
+| Negative Shift Control Web suite (`dev`) | `npm run run:tests -- --env=dev --spec=tests/web/dsb/crm/specs/shift-control/shift-control.negative.web.spec.ts`                   |
+| All DSB CRM Web orders tests (`dev`)     | `npm run run:tests -- --env=dev --tag=@dsb_crm,@orders`                                                                            |
+| Live CRM shift tabs                      | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/web/dsb/crm/specs/shift-control/shift-control.positive.web.spec.ts` |
 
 ## Coverage Summary
 

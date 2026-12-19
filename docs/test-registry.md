@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 410
-- **By domain:** DS API: 170 | Infra: 15 | DSB API: 106 | DS CRM Web: 26 | DS: 37 | DSB: 6 | DSB CRM Web: 25 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 3
-- **By tag:** `@ds_api`: 154 | `@smoke`: 125 | `@regression`: 363 | `@positive`: 233 | `@mutating`: 297 | `@orders`: 305 | `@negative`: 169 | `@boundary`: 88 | `@security`: 120 | `@auth`: 31 | `@ds_crm_api`: 43 | `@prod`: 56 | `@prod_safe`: 113 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 26 | `@ds`: 54 | `@launch`: 9 | `@dsb_crm_api`: 54 | `@profile`: 24 | `@dsb_api`: 46 | `@dsb`: 6 | `@dsb_crm`: 25 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 3
+- **Total tests:** 419
+- **By domain:** DS API: 170 | Infra: 15 | DSB API: 111 | DS CRM Web: 26 | DS: 37 | DSB: 7 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
+- **By tag:** `@ds_api`: 154 | `@smoke`: 135 | `@regression`: 362 | `@positive`: 240 | `@mutating`: 300 | `@orders`: 312 | `@negative`: 171 | `@boundary`: 89 | `@security`: 121 | `@auth`: 33 | `@ds_crm_api`: 43 | `@prod`: 68 | `@prod_safe`: 119 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 26 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 47 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 7 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
 
 ## DS (37)
 
@@ -50,7 +50,7 @@
 | `DS-SHIFTCAL-010` | `order-shift-calendar` | Stale-full race when Actor A fills a free shift between opening Order Details and tapping apply | `@ds` `@mutating` `@regression` `@negative` `@orders` | normal | [`tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts:145`](../tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts#L145) |
 | `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## DSB (6)
+## DSB (7)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -60,4 +60,5 @@
 | `DSB-INVUI-004` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:421`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L421) |
 | `DSB-INVUI-005` | `crm-invites` | Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed | `@dsb` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:494`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L494) |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:7`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L7) |
+| `DSB-SMOKE-002` | `smoke` | opens contractor tasks and retains access after a cold launch | `@dsb` `@smoke` `@positive` `@mutating` `@auth` | normal | [`tests/mobile/dsb/specs/smoke/contractor-cabinet.positive.spec.ts:10`](../tests/mobile/dsb/specs/smoke/contractor-cabinet.positive.spec.ts#L10) |
 

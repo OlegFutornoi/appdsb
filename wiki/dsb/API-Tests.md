@@ -6,13 +6,35 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ## Зміст
 
+- [`app-version`](#app-version)
 - [`billing`](#billing)
 - [`crm-invites`](#crm-invites)
 - [`dashboard`](#dashboard)
 - [`demo-tenant`](#demo-tenant)
 - [`onboarding`](#onboarding)
+- [`promo-campaigns`](#promo-campaigns)
 - [`shift-control`](#shift-control)
 - [`shift-lifecycle`](#shift-lifecycle)
+
+---
+
+<a id="app-version"></a>
+
+## DSB Notification Device `app_version` API Smoke Tests (`#23667`)
+
+> **Source of Truth:** Redmine [#23667](https://redmine.eco-n-tech.co.uk/issues/23667)
+
+### Run Commands
+
+| Scenario / Suite                      | Command                                                                   |
+| :------------------------------------ | :------------------------------------------------------------------------ |
+| `app_version` smoke (`staging`)       | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/app-version` |
+| `app_version` smoke (`prod`, `@prod`) | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/app-version`    |
+
+### Coverage Summary
+
+- **`app-version.positive.api.spec.ts`**:
+    - `[DSB-APPVER-001]` (`@prod`, `@mutating`, `@smoke`) Registers a synthetic `device_id` via `POST /v1/notifications/uids/` with `app_version: "2.5.0"`, updates the same `device_id` to `app_version: "2.6.0"` (confirming same record ID is updated), and checks that deleting the synthetic device record in `afterEach` returns HTTP 2xx.
 
 ---
 
@@ -90,6 +112,7 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 | `#23570` Funnel `with_worked` positive (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.positive.api.spec.ts`      |
 | `#23570` Funnel `with_worked` negative (`dev`)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=api tests/api/dsb/dashboard/with-worked.negative.api.spec.ts`      |
 | Via unified runner (`dev` smoke)                | `npm run run:tests -- api --env=dev --tag=@dsb_crm_api,@smoke`                                                                                        |
+| DSB-DASH-012 live dashboard                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts`                               |
 
 ### Coverage Summary
 
@@ -170,11 +193,12 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ### Run Commands
 
-| Scenario / Suite                                               | Command                                                                                              |
-| :------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| All DSB Onboarding API tests (dev)                             | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding`                                 |
-| Positive + Full 0%-100% E2E (`API-ONBOARD-001..002, 004, 006`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts` |
-| Negative, RBAC & Order Boundaries (`API-ONBOARD-003, 005`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.negative.api.spec.ts` |
+| Scenario / Suite                                               | Command                                                                                                            |
+| :------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| All DSB Onboarding API tests (dev)                             | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding`                                               |
+| Positive + Full 0%-100% E2E (`API-ONBOARD-001..002, 004, 006`) | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts`               |
+| Negative, RBAC & Order Boundaries (`API-ONBOARD-003, 005`)     | `npm run run:tests -- api --env=dev --spec=tests/api/dsb/onboarding/onboarding.negative.api.spec.ts`               |
+| API-ONBOARD-001 live reads                                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/api/dsb/onboarding/onboarding.positive.api.spec.ts` |
 
 ### Coverage Summary
 
@@ -186,6 +210,34 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - **`onboarding.negative.api.spec.ts`** (`@dsb_hr_api @mutating @regression @negative @boundary @security @orders`):
     - `[API-ONBOARD-003]` Rejects invalid/legacy/BVA/fuzz `POST` actions with `400 {"detail":"Unknown action."}` and enforces cross-role (`403`), agent (`403`), and unauthenticated/invalid-JWT (`401`) boundaries.
     - `[API-ONBOARD-005]` Verifies supervisor calling `/contact-person/onboarding/` (`403`), invalid supervisor `POST` non-mutation (`400`), `refused` non-completion of `pick_workers`, `deleted` order exclusion (`create_order.done=false`), premature `POST celebration_seen` at `0%` (`200`, `celebration_seen=true` without mutating `started`/steps), and `archived` order boundary (`create_order.done=true`, `pick_workers.available=false`).
+
+---
+
+<a id="promo-campaigns"></a>
+
+## DSB Promo Campaigns API Smoke Tests (`#23656`)
+
+> **Source of Truth:** Redmine [#23656](https://redmine.eco-n-tech.co.uk/issues/23656) (BE) / [#23679](https://redmine.eco-n-tech.co.uk/issues/23679) (FE)
+
+### Run Commands
+
+| Scenario / Suite                             | Command                                                                                                            |
+| :------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| All Promo Campaigns smoke (`staging`)        | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/promo-campaigns`                                      |
+| All Promo Campaigns smoke (`prod`, `@prod`)  | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/promo-campaigns`                                         |
+| Read-only & security only (`prod_safe`)      | `npm run run:tests -- api --env=prod --spec=tests/api/dsb/promo-campaigns --tag=@prod_safe`                        |
+| Positive CRUD lifecycle (`staging` / `prod`) | `npm run run:tests -- api --env=staging --spec=tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts` |
+
+### Coverage Summary
+
+- **`promo-campaigns.positive.api.spec.ts`**:
+    - `[DSB-PROMO-001]` (`@prod`, `@prod_safe`, `@smoke`) Validates `GET /v1/tenants/promo-campaigns/`, detail `GET /<id>/`, `GET /<id>/report/` totals, and XLSX `GET /<id>/report/export/`.
+    - `[DSB-PROMO-002]` (`@prod`, `@mutating`, `@smoke`) Full CRUD smoke on a far-future `scheduled` campaign (`POST` create → `PATCH` update → `POST deactivate/` → `POST activate/` → `GET report/` → `GET report/export/` → `DELETE` cleanup).
+- **`promo-campaigns.negative.api.spec.ts`**:
+    - `[DSB-PROMO-003]` (`@prod`, `@prod_safe`, `@smoke`, `@security`) Enforces `401` (anon/invalid JWT) and `403` (contractor) on `/v1/tenants/promo-campaigns/`.
+    - `[DSB-PROMO-004]` (`@prod`, `@mutating`, `@smoke`, `@boundary`) Rejects `badge_text` > 40 chars, empty `client_ids: []`, and reversed dates (`date_to < date_from`) with `400`.
+
+Production writes require `DSB_AQTEST_COMPANY_ID` matching the active AQTEST store. Without an ID on dev or staging, exactly one active AQTEST or AQATEST must be identifiable in the returned company list. A failed teardown fails the test.
 
 ---
 
@@ -217,19 +269,20 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 
 ### Команди запуску
 
-| Сценарій / Область                                                                                                                             | CLI-команда                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                                                                     | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                             |
-| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                                                                       | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                       |
-| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек)                                                     | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                            |
-| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення                                                                  | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                   |
-| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)                                                      | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`            |
-| Недомашній магазин (штрихкод ECC) — Контрактор 3 (Stage, замовлення зберігається)                                                              | `DSB_CONTRACTOR_SLOT=3 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts"`                                                            |
-| Недомашній магазин (штрихкод ECC) — Контрактор 4 (Stage, 5 год, автоочищення)                                                                  | `DSB_CONTRACTOR_SLOT=4 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts" --cleanup` |
-| Оцінка вже підтвердженої (`agreed`) зміни — позитивні сценарії ([Redmine #23575](https://redmine.eco-n-tech.co.uk/issues/23575))               | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts" --cleanup`                                                       |
-| Оцінка вже підтвердженої (`agreed`) зміни — негативні, BVA та OWASP Security ([Redmine #23575](https://redmine.eco-n-tech.co.uk/issues/23575)) | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts" --cleanup`                                                       |
-| Повний набір тестів оцінки `agreed` зміни (Positive + Negative/BVA/Security)                                                                   | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift." --cleanup`                                                                           |
-| Усі API-тести DSB за тегом                                                                                                                     | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                                          |
+| Сценарій / Область                                                                                                                             | CLI-команда                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Повний цикл DSB — Контрактор 1 (за замовчуванням, замовлення зберігається)                                                                     | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                                                                                                 |
+| Повний цикл DSB — Контрактор 2 (замовлення зберігається)                                                                                       | `DSB_CONTRACTOR_SLOT=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                                                                           |
+| Повний цикл DSB — 5 годин відпрацювання через `new_time` (швидкий прогін, утримання 2 сек)                                                     | `SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts"`                                                                                                                |
+| Повний цикл DSB — з автоматичним очищенням (видаленням) створеного замовлення                                                                  | `npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                                                                                       |
+| Повний цикл DSB — Контрактор 2 з усіма параметрами (5 год, утримання 2 сек, автоочищення)                                                      | `DSB_CONTRACTOR_SLOT=2 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/full-shift-flow.positive.api.spec.ts" --cleanup`                                                                                |
+| Недомашній магазин (штрихкод ECC) — Контрактор 3 (Stage, замовлення зберігається)                                                              | `DSB_CONTRACTOR_SLOT=3 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts"`                                                                                                                                |
+| Недомашній магазин (штрихкод ECC) — Контрактор 4 (Stage, 5 год, автоочищення)                                                                  | `DSB_CONTRACTOR_SLOT=4 SHIFT_DURATION_HOURS=5 SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=staging --spec="tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts" --cleanup`                                                                     |
+| Оцінка вже підтвердженої (`agreed`) зміни — позитивні сценарії ([Redmine #23575](https://redmine.eco-n-tech.co.uk/issues/23575))               | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts" --cleanup`                                                                                                                           |
+| Оцінка вже підтвердженої (`agreed`) зміни — негативні, BVA та OWASP Security ([Redmine #23575](https://redmine.eco-n-tech.co.uk/issues/23575)) | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts" --cleanup`                                                                                                                           |
+| Повний набір тестів оцінки `agreed` зміни (Positive + Negative/BVA/Security)                                                                   | `SHIFT_WORK_HOLD_SECONDS=2 npm run run:tests -- api --env=dev --spec="tests/api/dsb/shift-lifecycle/rate-agreed-shift." --cleanup`                                                                                                                                               |
+| Усі API-тести DSB за тегом                                                                                                                     | `npm run run:tests -- api --env=dev --tag=@dsb_api`                                                                                                                                                                                                                              |
+| AQTEST · одна оплачувана зміна, без автоочищення                                                                                               | `TEST_ENV=prod ALLOW_PROD_MUTATIONS=true SHIFT_DURATION_HOURS=1 SHIFT_DAYS_COUNT=1 CLEANUP_AFTER_TEST=false npx playwright test --config=config/playwright.config.ts --project=api tests/api/dsb/shift-lifecycle/rate-agreed-shift.positive.api.spec.ts --retries=0 --workers=1` |
 
 ### Вибір слоту контрактора (1, 2, 3 або 4)
 

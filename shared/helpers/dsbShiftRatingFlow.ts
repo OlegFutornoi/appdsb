@@ -82,6 +82,16 @@ export async function createDsbShiftForRating(options: CreateDsbShiftOptions): P
     const pickedCategory = matchedCategories[0];
     const contractorId = contractorCrm.id;
 
+    if (dsbEnv.envName === 'prod' && testId === 'DSB-SHIFT-003') {
+        expect(process.env.ALLOW_PROD_MUTATIONS).toBe('true');
+        expect(hrProfile.company.name).toBe('AQTEST');
+        expect(hrProfile.company.id).toBe(process.env.DSB_AQTEST_COMPANY_ID);
+        expect(Number(pickedCategory.hourlyRate)).toBe(1);
+        expect(shiftCfg.durationHours).toBe(1);
+        expect(shiftCfg.daysCount).toBe(1);
+        expect(options.explicitSchedule).toBeUndefined();
+    }
+
     const { order, shiftId, schedule } = await telemetry.measure('1.hr_create_store_order', () =>
         ordersApi.createVacancyAsHr({
             categoryId: pickedCategory.id,

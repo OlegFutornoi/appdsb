@@ -138,6 +138,42 @@ function auditFile(filePath, violations) {
     }
 
     const visit = (node) => {
+        // AP-016: a missing test store must never select a real company by position.
+        if (
+            ts.isBinaryExpression(node) &&
+            [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind) &&
+            node.left.getText(sf).includes('DSB_AQTEST_COMPANY_ID') &&
+            /\[\s*0\s*\]|\.at\(0\)/.test(node.right.getText(sf))
+        ) {
+            report('NO_IMPLICIT_AQTEST_TARGET', node, 'Require an explicit test store before writes.');
+        }
+
+        // AP-017: raw HTTP clients return normally for failed DELETE requests.
+        if (isSpec && ts.isExpressionStatement(node) && ts.isAwaitExpression(node.expression)) {
+            const call = node.expression.expression;
+            if (ts.isCallExpression(call)) {
+                const method = call.expression;
+                const rawDelete = ts.isPropertyAccessExpression(method) && /^delete.*Raw$/.test(method.name.text);
+                const fetchDelete =
+                    method.getText(sf) === 'fetch' &&
+                    call.arguments[1] &&
+                    ts.isObjectLiteralExpression(call.arguments[1]) &&
+                    call.arguments[1].properties.some(
+                        (prop) =>
+                            ts.isPropertyAssignment(prop) &&
+                            prop.name.getText(sf) === 'method' &&
+                            ts.isStringLiteral(prop.initializer) &&
+                            prop.initializer.text.toUpperCase() === 'DELETE'
+                    );
+                if (rawDelete || fetchDelete)
+                    report(
+                        'NO_DISCARDED_DELETE_RESPONSE',
+                        node,
+                        'Check the DELETE response before clearing the tracked ID.'
+                    );
+            }
+        }
+
         // Rule 2: All-optional Zod object/looseObject schemas without .refine()
         if (isSchema && ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
             const method = node.expression.name.text;
@@ -713,4 +749,4 @@ if (violations.length > 0) {
     process.exit(1);
 }
 
-console.log(`[audit:tests] OK — audited ${files.length} files across 22 AST guardrail rules, zero violations.`);
+console.log(`[audit:tests] OK — audited ${files.length} files across 24 AST guardrail rules, zero violations.`);

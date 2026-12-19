@@ -1,5 +1,5 @@
 import allure from '@wdio/allure-reporter';
-import { $ } from '@wdio/globals';
+import { $, driver } from '@wdio/globals';
 import { BaseScreen } from '@shared/helpers/BaseScreen.js';
 import {
     detectOrangeBadgeInRect,
@@ -24,20 +24,38 @@ export class DsbHomeScreen extends BaseScreen {
         );
     }
 
+    private async dismissMessageCard(): Promise<void> {
+        const card = this.byAccessibilityId('message-card-view');
+        if (!(await this.isDisplayed(card, 1200))) return;
+        await allure.step('Dismiss in-app card without activating its offer', async () => {
+            await this.waitForDisplayed(this.byAccessibilityId('card-primary-action-button'), 3000);
+            // The iOS card exposes no close control. Tap only the verified backdrop above it.
+            const { x, y } = await $(card).getLocation();
+            const { width } = await $(card).getSize();
+            if (y < 100 || width <= 0) throw new Error('No safe backdrop above the in-app card');
+            await driver.execute('mobile: tap', { x: Math.round(x + width / 2), y: Math.round(y - 25) });
+            await this.waitForNotDisplayed(card, 5000);
+        });
+    }
+
     async waitForLoaded(timeout = 20000): Promise<void> {
         await allure.step('DSB Home: Wait for bottom tab bar ("Завдання")', async () => {
+            await this.dismissMessageCard();
             await this.waitForDisplayed(this.tasksTabSelector, timeout);
         });
     }
 
     async isAuthenticated(timeout = 4000): Promise<boolean> {
+        await this.dismissMessageCard();
         return this.isDisplayed(this.tasksTabSelector, timeout);
     }
 
     async openTasksTab(): Promise<void> {
         await allure.step('DSB Home: Open "Завдання" bottom tab', async () => {
             await this.waitForDisplayed(this.tasksTabSelector, 15000);
+            await this.dismissMessageCard();
             await this.tap(this.tasksTabSelector);
+            await this.dismissMessageCard();
         });
     }
 

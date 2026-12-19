@@ -6,10 +6,11 @@ import { hrShiftStatusResponseSchema } from '@shared/api/common/schemas/shift.sc
 import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
 
 test.describe(
-    'DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575',
+    'DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Live) — https://redmine.eco-n-tech.co.uk/issues/23575',
     {
         tag: [
             '@dsb_api', // product
+            '@prod', // environment
             '@mutating', // safety
             '@regression', // level
             '@positive', // type
@@ -62,7 +63,21 @@ test.describe(
                 });
             }
         });
+    }
+);
 
+test.describe(
+    'DSB Shift Rating — Rate Agreed Shift Without Prior Rating (Positive) — https://redmine.eco-n-tech.co.uk/issues/23575',
+    {
+        tag: [
+            '@dsb_api', // product
+            '@mutating', // safety
+            '@regression', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
+    },
+    () => {
         test('[DSB-SHIFT-004] should allow HR to rate an agreed shift with max rating 5 without comment', async ({
             cleanup,
             leaseSlot,

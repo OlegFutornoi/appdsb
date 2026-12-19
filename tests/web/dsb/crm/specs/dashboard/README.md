@@ -12,6 +12,7 @@
 | `#23570` Funnel `with_worked` positive (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts`      |
 | `#23570` Funnel `with_worked` negative (`dev`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/dsb/crm/specs/dashboard/with-worked.negative.web.spec.ts`      |
 | Fast FE Smoke via runner (`dev`)               | `npm run run:tests -- crm --env=dev --tag=@dsb_crm,@smoke`                                                                                                      |
+| DSBCRM-DASH-007 live reads                     | `npm run run:tests -- --env=prod --tag=@prod_safe --spec=tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts`                               |
 
 ## Coverage Summary
 

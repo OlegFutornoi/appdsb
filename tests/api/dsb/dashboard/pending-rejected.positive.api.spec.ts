@@ -40,6 +40,7 @@ test.describe(
     {
         tag: [
             '@dsb_crm_api', // product / layer
+            '@prod', // environment
             '@prod_safe', // env safety (read-only)
             '@smoke', // suite level
             '@positive', // test type

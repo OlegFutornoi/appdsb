@@ -216,3 +216,46 @@ test.describe(
         });
     }
 );
+
+test.describe(
+    'DSB live shift controls — https://redmine.eco-n-tech.co.uk/issues/23614',
+    {
+        tag: [
+            '@dsb_crm', // product
+            '@prod', // environment
+            '@prod_safe', // safety
+            '@smoke', // level
+            '@positive', // type
+            '@orders', // feature
+        ],
+    },
+    () => {
+        test('[DSBCRM-SHIFTCTRL-007] Live active and archive counts match CRM tabs without seeding', async ({
+            page,
+        }) => {
+            const env = requireDsbBillingWebEnv();
+            const api = new ShiftControlApi();
+            const [activeApi, archiveApi] = await Promise.all([
+                api.listOrders({ limit: 1, tab: 'all_active' }),
+                api.listOrders({ limit: 1, tab: 'archive' }),
+            ]);
+
+            const shiftPage = new ShiftControlPage(page, env.crmWebUrl);
+            shiftPage.startRuntimeGuard();
+            try {
+                await shiftPage.loginAs(env.adminEmail, env.adminPassword);
+                await shiftPage.gotoShiftControlViaSidebar();
+                await shiftPage.assertNoCreateShiftControls();
+
+                expect(await shiftPage.getTabBadgeCount('active')).toBe(activeApi.count);
+                expect(await shiftPage.getTabBadgeCount('archive')).toBe(archiveApi.count);
+
+                await shiftPage.switchTab('archive');
+                await shiftPage.switchTab('active');
+                shiftPage.assertZeroRuntimeErrors();
+            } finally {
+                shiftPage.stopRuntimeGuard();
+            }
+        });
+    }
+);

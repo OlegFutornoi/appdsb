@@ -158,6 +158,26 @@
             "astRuleId": "NO_TRIVIAL_TRUE_POLL_UNTIL",
             "wrongPattern": "Calling pollUntil(async () => true, ...) as a settle window (returns immediately on tick 0), or wrapping an API call in .catch(() => ({ status: 400 })) before asserting status < 500.",
             "correctPattern": "Use a real condition in pollUntil (returning false until a duplicate/sentinel appears or timeout expires), and use raw HTTP methods to assert real status codes without swallowing 5xx."
+        },
+        {
+            "id": "AP-016",
+            "name": "Implicit production store selection",
+            "severity": "blocker",
+            "scope": ["api"],
+            "caughtInIssue": "#23656",
+            "astRuleId": "NO_IMPLICIT_AQTEST_TARGET",
+            "wrongPattern": "Falling back to the first company when DSB_AQTEST_COMPANY_ID is missing.",
+            "correctPattern": "Require a configured production ID and verify the active AQTEST store before writes."
+        },
+        {
+            "id": "AP-017",
+            "name": "Discarded cleanup response",
+            "severity": "blocker",
+            "scope": ["api"],
+            "caughtInIssue": "#23656 / #23667",
+            "astRuleId": "NO_DISCARDED_DELETE_RESPONSE",
+            "wrongPattern": "Awaiting a raw delete or DELETE fetch without checking its response.",
+            "correctPattern": "Capture the response and verify deletion succeeded before clearing the tracked ID."
         }
     ]
 }

@@ -7,6 +7,11 @@ description: Author typed API controllers, strict Zod v4 response contracts, pos
 
 Use this skill whenever building or updating backend API clients, contract schemas, Manager Cabinet helpers for mobile E2E tests, or standalone API & security specs.
 
+## Production test data (AP-016, AP-017)
+
+- Require an explicit production store ID and verify the active test store before campaign writes. Never default to the first company.
+- Check raw DELETE responses in teardown. Clear a tracked ID only after verified success.
+
 ## 1. Architecture & Location
 - **API Knowledge Base**: ALWAYS check `docs/api/ds-api-overview.md`, `docs/api/ds-api-key-contracts.md`, or run `npm run api:lookup -- <keyword>` before writing any endpoint call — never guess paths or request payloads!
 - **Zod Schemas**: `shared/api/{ds,dsb,common}/schemas/<domain>.schema.ts` using `assertSchema()` (Zod v4 `z.looseObject(...)`). Use `z.lazy(...)` for recursive trees (e.g. categories). NEVER bypass Zod with raw `res.data as SomeType` casts.
