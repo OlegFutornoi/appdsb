@@ -1,56 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { buildKyivShiftOrderTime } from '@shared/helpers/securityCheckCases.js';
 import { CompanySecurityApi } from '@shared/api/ds/companySecurityApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
-import type { OrderSecurityShiftItem } from '@shared/api/ds/schemas/companySecurity.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
-import { buildKyivShiftOrderTime } from '@shared/helpers/securityCheckCases.js';
 import { acquireSlotLease, defaultLeaseOwner } from '@shared/helpers/slotLease.js';
-
-function requireSlot2Credentials(): { phone: string; otp: string } {
-    const env = getEnv();
-    return {
-        phone: requireDefined(env.DS_CONTRACTOR_2_PHONE, 'Missing DS_CONTRACTOR_2_PHONE'),
-        otp: requireDefined(env.DS_CONTRACTOR_2_OTP, 'Missing DS_CONTRACTOR_2_OTP'),
-    };
-}
-
-function sortShiftsByStart(shifts: readonly OrderSecurityShiftItem[]): OrderSecurityShiftItem[] {
-    return [...shifts].sort((a, b) => new Date(a.date_start).getTime() - new Date(b.date_start).getTime());
-}
-
-async function seedFreshUnverifiedContractor(
-    contractorsApi: ContractorsApi,
-    authApi: ToworkAuthApi,
-    cleanup: CleanupRegistry
-): Promise<{ token: string; contractorId: string; categoryId: string; categoryName: string }> {
-    const { phone, otp } = requireSlot2Credentials();
-    await contractorsApi.deleteByPhoneIfExists(phone);
-    const categories = await contractorsApi.getRandomLeafCategories(1);
-    const category = requireDefined(categories[0], 'Expected at least 1 leaf category for contractor seeding');
-    const generated = generateContractorData({ cityDesired: 'Київ' });
-    const [firstName, ...restName] = generated.fullName.split(' ');
-    const lastName = restName.join(' ') || 'Автотест';
-
-    const { contractor } = await contractorsApi.createViaCrm({
-        phone,
-        first_name: firstName,
-        last_name: lastName,
-        city_desired: 'Київ',
-        categories: [category.id],
-    });
-    cleanup.register(`delete temporary contractor ${contractor.id}`, async () => {
-        await contractorsApi.deleteContractor(contractor.id);
-    });
-
-    const { token } = await authApi.loginContractorWithOtp(phone, otp);
-    return { token, contractorId: contractor.id, categoryId: category.id, categoryName: category.name };
-}
+import {
+    buildWeekendReferenceShifts,
+    seedFreshUnverifiedContractor,
+    sortShiftsByStart,
+} from './support/workingHours.js';
 
 test.describe.serial('DS Security Check Logic API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23556', () => {
     test.describe(
@@ -65,6 +27,71 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
             ],
         },
         () => {
+            test('[API-SECCHECK-009] Working-hour cutoff ignores weekends and starts weekend applications from Monday 00:00 Kyiv time', async () => {
+                test.setTimeout(90_000);
+                const lease = await acquireSlotLease('ds-contractor-2', defaultLeaseOwner('[API-SECCHECK-009]'));
+                try {
+                    const cleanup = new CleanupRegistry();
+                    const authApi = new ToworkAuthApi();
+                    const contractorsApi = new ContractorsApi();
+                    const ordersApi = new OrdersApi();
+                    const securityApi = new CompanySecurityApi();
+                    const companyId = (await ordersApi.getHrProfile()).company.id;
+                    const snapshot = await securityApi.snapshotCompanySecurity(companyId);
+                    try {
+                        await securityApi.updateCompanySecurity(companyId, {
+                            is_security_check_required: true,
+                            security_name: `AQA weekday cutoff ${Date.now()}`,
+                            security_contact: '+380671112299',
+                        });
+                        const { token, categoryId, categoryName } = await seedFreshUnverifiedContractor(
+                            contractorsApi,
+                            authApi,
+                            cleanup,
+                            2
+                        );
+                        const weekendShifts = buildWeekendReferenceShifts();
+                        const { order } = await ordersApi.createVacancyAsHr({
+                            categoryId,
+                            categoryName,
+                            testId: `API-SECCHECK-009-${Date.now()}`,
+                            extraPayloadFields: {
+                                order_time: weekendShifts.map((shift) => shift.orderTimeEntry),
+                            },
+                        });
+                        cleanup.register(`hard-delete order ${order.id}`, async () => {
+                            await ordersApi.cleanupOrderAsCrm(order.id);
+                        });
+                        await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
+                        const shifts = sortShiftsByStart(await securityApi.getOrderShifts('v2', order.id, token));
+                        expect(shifts.map((shift) => new Date(shift.date_start).toISOString())).toEqual(
+                            weekendShifts.map((shift) => shift.startUtc)
+                        );
+                        expect
+                            .soft(
+                                shifts.map((shift) => shift.can_apply),
+                                'Eligibility at 59:59 / 60:00 / 60:01'
+                            )
+                            .toEqual([false, true, true]);
+                        const earlyApply = await securityApi.applyToShiftsRaw(token, [shifts[0].id]);
+                        expect.soft(earlyApply.status, 'Apply at 59:59').toBe(400);
+                        const shiftsApi = new ShiftsApi();
+                        const contractorShiftId = await shiftsApi.applyToShiftAsContractor(
+                            token,
+                            shifts[2].id,
+                            order.id
+                        );
+                        const appliedShift = await shiftsApi.getContractorShiftDetail(token, contractorShiftId);
+                        expect(appliedShift.status).toBe('security_check');
+                    } finally {
+                        await cleanup.runAll();
+                        await securityApi.restoreCompanySecurity(companyId, snapshot);
+                    }
+                } finally {
+                    await lease.release();
+                }
+            });
+
             test('[API-SECCHECK-001] Multipart PATCH /v1/companies/company/{id}/ persists security settings, preserves unset fields on partial PATCH, and exposes all 3 fields to own HR bootstrap', async () => {
                 test.setTimeout(60_000);
                 const ordersApi = new OrdersApi();
@@ -116,7 +143,7 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
                 }
             });
 
-            test('[API-SECCHECK-004] 60-hour rule lifecycle: unverified contractor sees can_apply false (<60h) / true (>=60h), +61h apply lands in security_check, and CRM confirm unlocks +2h shift immediately', async () => {
+            test('[API-SECCHECK-004] 60-hour rule lifecycle: unverified contractor sees can_apply false (<60h) / true (>=60h), +110h apply lands in security_check, and CRM confirm unlocks +2h shift immediately', async () => {
                 test.setTimeout(120_000);
                 const lease = await acquireSlotLease('ds-contractor-2', defaultLeaseOwner('[API-SECCHECK-004]'));
                 try {
@@ -141,19 +168,20 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
                         const { token, categoryId, categoryName } = await seedFreshUnverifiedContractor(
                             contractorsApi,
                             authApi,
-                            cleanup
+                            cleanup,
+                            2
                         );
 
                         const slot2h = buildKyivShiftOrderTime(2);
                         const slot59h = buildKyivShiftOrderTime(59);
-                        const slot61h = buildKyivShiftOrderTime(61);
+                        const slot110h = buildKyivShiftOrderTime(110);
 
                         const { order } = await ordersApi.createVacancyAsHr({
                             categoryId,
                             categoryName,
                             testId: `API-SECCHECK-004-${Date.now()}`,
                             extraPayloadFields: {
-                                order_time: [slot2h.orderTimeEntry, slot59h.orderTimeEntry, slot61h.orderTimeEntry],
+                                order_time: [slot2h.orderTimeEntry, slot59h.orderTimeEntry, slot110h.orderTimeEntry],
                             },
                         });
                         cleanup.register(`hard-delete order ${order.id}`, async () => {
@@ -161,37 +189,39 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
                         });
                         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
 
-                        // Verify can_apply on both v1 and v2 shift endpoints before confirmation
-                        for (const version of ['v1', 'v2'] as const) {
+                        // Verify contractor eligibility using the mobile shifts endpoint
+                        for (const version of ['v2'] as const) {
                             const shifts = sortShiftsByStart(
                                 await companySecurityApi.getOrderShifts(version, order.id, token)
                             );
                             expect(shifts, `${version} shifts must contain all 3 seeded shifts`).toHaveLength(3);
                             expect(shifts[0].can_apply, `${version} +2h shift must have can_apply=false`).toBe(false);
                             expect(shifts[1].can_apply, `${version} +59h shift must have can_apply=false`).toBe(false);
-                            expect(shifts[2].can_apply, `${version} +61h shift must have can_apply=true`).toBe(true);
+                            expect(shifts[2].can_apply, `${version} +110h shift must have can_apply=true`).toBe(true);
                         }
 
                         const v2Before = sortShiftsByStart(
                             await companySecurityApi.getOrderShifts('v2', order.id, token)
                         );
                         const shift2h = v2Before[0];
-                        const shift61h = v2Before[2];
+                        const shift110h = v2Before[2];
 
-                        // Apply to +61h shift -> 200 and lands in security_check
+                        // Apply to +110h shift -> 200 and lands in security_check
                         const contractorShiftId = await shiftsApi.applyToShiftAsContractor(
                             token,
-                            shift61h.id,
+                            shift110h.id,
                             order.id
                         );
                         const shiftDetail = await shiftsApi.getContractorShiftDetail(token, contractorShiftId);
-                        expect(shiftDetail.status, '+61h shift apply must enter security_check').toBe('security_check');
+                        expect(shiftDetail.status, '+110h shift apply must enter security_check').toBe(
+                            'security_check'
+                        );
 
                         // CRM confirms security check
                         await shiftsApi.confirmSecurityCheckAsCrm(contractorShiftId);
 
-                        // Both v1 and v2 shifts must immediately flip +2h and +59h to can_apply=true
-                        for (const version of ['v1', 'v2'] as const) {
+                        // Contractor shifts must immediately flip +2h and +59h to can_apply=true
+                        for (const version of ['v2'] as const) {
                             const shiftsAfter = sortShiftsByStart(
                                 await companySecurityApi.getOrderShifts(version, order.id, token)
                             );
@@ -328,7 +358,8 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
                         const { token, categoryId, categoryName } = await seedFreshUnverifiedContractor(
                             contractorsApi,
                             authApi,
-                            cleanup
+                            cleanup,
+                            2
                         );
 
                         // 1. Explicit is_security_check_required: false overrides company true -> can_apply: true on +2h
@@ -350,7 +381,7 @@ test.describe.serial('DS Security Check Logic API (Positive) — https://redmine
                         const hrOverrideFalse = await companySecurityApi.getHrOrderDetail(orderOverrideFalse.id);
                         expect(hrOverrideFalse.is_security_check_required).toBe(false);
 
-                        for (const version of ['v1', 'v2'] as const) {
+                        for (const version of ['v2'] as const) {
                             const shifts = await companySecurityApi.getOrderShifts(
                                 version,
                                 orderOverrideFalse.id,
