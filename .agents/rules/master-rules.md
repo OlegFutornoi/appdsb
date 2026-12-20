@@ -76,4 +76,4 @@ Write the **main human-readable prose of `plan.md` in concise Ukrainian** (title
   - `feat` prefix → **`LITE` mode** (short plan or direct edit + `npm run verify` + targeted tests).
 - **Issue Traceability in Code:** Embed the full Redmine issue URL directly in every spec's `describe(...)` / `test.describe(...)` title.
 - **Feature Docs & Sync:** Every feature spec folder must have a `README.md` (Run Commands table first, then coverage summary). Always run `npm run registry:sync`, `npm run wiki:sync`, `npm run verify`, and `npm run test:infra` after spec changes.
-- **Merging to `main`:** Delete the `dev` tag (if present), merge the task branch into `main`, then delete the merged branch both locally and on `origin`.
+- **Merging to `main`:** Delete the entire task plan folder `plans/active/task-<id>/` (or legacy `plans/active/task-<id>.md`) as part of the merge (also enforced via `.husky/post-merge` + `gc-hygiene.mjs --fix-plans`), delete the `dev` tag if present, merge into `main`, and delete the merged branch both locally and on `origin`.

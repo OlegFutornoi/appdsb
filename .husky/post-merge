@@ -1,0 +1,8 @@
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
+if [ "$BRANCH" = "main" ]; then
+  node scripts/gc-hygiene.mjs --fix-plans >/dev/null 2>&1 || true
+  if [ -n "$(git status --porcelain plans/active/ 2>/dev/null)" ]; then
+    echo "[post-merge] Removed merged task plan folder(s) from plans/active/."
+    echo "[post-merge] Stage & commit cleanup: git add plans/active && git commit --amend --no-edit"
+  fi
+fi

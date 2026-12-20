@@ -121,13 +121,25 @@ if (fs.existsSync(activePlansDir)) {
         const done = (text.match(/^\s*-\s*\[[xX]\]\s+/gm) || []).length;
         const open = (text.match(/^\s*-\s*\[\s\]\s+/gm) || []).length;
 
-        const idMatch = entryName.replace(/^\d{4}-\d{2}-\d{2}-/, '').match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
+        const taskId =
+            entryName.match(/(?:^|[-_])task-(\d{3,6})(?:\.md)?$/i)?.[1] ||
+            entryName.replace(/^\d{4}-\d{2}-\d{2}-/, '').match(/\b(\d{3,6})\b/)?.[1] ||
+            text.match(/^#\s+#?(\d{3,6})\b/m)?.[1] ||
+            null;
         let isMergedToMain = false;
-        if (idMatch) {
+        if (taskId) {
             try {
                 const mergedLog = execFileSync(
                     'git',
-                    ['log', '-n', '1', `--grep=#${idMatch[1]}`, '--format=%H', 'main'],
+                    [
+                        'log',
+                        '-n',
+                        '1',
+                        '--extended-regexp',
+                        `--grep=(^|[^0-9])(task-|#)${taskId}([^0-9]|$)`,
+                        '--format=%H',
+                        'main',
+                    ],
                     { cwd: repoRoot, encoding: 'utf8' }
                 ).trim();
                 isMergedToMain = Boolean(mergedLog);
@@ -147,9 +159,9 @@ if (fs.existsSync(activePlansDir)) {
         if (isMergedToMain) {
             if (process.argv.includes('--fix-plans') || fixMode) {
                 removePlan();
-                addFinding('warn', 'deleted-plan', rel, `Auto-deleted merged plan (Merged to main #${idMatch[1]}).`);
+                addFinding('warn', 'deleted-plan', rel, `Auto-deleted merged plan (Merged to main #${taskId}).`);
             } else {
-                addFinding('warn', 'completed-plan', rel, `Merged to main (#${idMatch[1]}) — ready to delete.`);
+                addFinding('warn', 'completed-plan', rel, `Merged to main (#${taskId}) — ready to delete.`);
             }
         } else if (done > 0 && open === 0 && ageDays > archiveDays) {
             if (fixMode) {
