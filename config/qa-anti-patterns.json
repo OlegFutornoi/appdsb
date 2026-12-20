@@ -187,7 +187,27 @@
             "caughtInIssue": null,
             "astRuleId": "SPEC_TESTS_ONLY",
             "wrongPattern": "Declaring helpers, types, fixtures, factories, case tables, or other support code inside a spec.",
-            "correctPattern": "Import support code from separate modules and keep specs focused on test registrations, scenario steps, assertions, hooks, and runner configuration."
+            "correctPattern": "Import feature support code from a dedicated support/ subfolder and keep the feature root focused on specs and README; specs contain test registrations, scenario steps, assertions, hooks, and runner configuration."
+        },
+        {
+            "id": "AP-019",
+            "name": "Nested test registration inside a running test",
+            "severity": "blocker",
+            "scope": ["api", "web", "e2e", "mobile"],
+            "caughtInIssue": "#23604",
+            "astRuleId": "NO_NESTED_TEST_DECLARATION",
+            "wrongPattern": "Registering test(...), test.only(...), test.skip(...), or test.fixme(...) with a callback inside another test callback.",
+            "correctPattern": "Register tests at suite scope; nested scenario actions use test.step instead of declaring another test."
+        },
+        {
+            "id": "AP-020",
+            "name": "Night classification expected IDs derived from the API response",
+            "severity": "major",
+            "scope": ["api", "mobile"],
+            "caughtInIssue": "#23604",
+            "astRuleId": "NO_RESPONSE_DERIVED_NIGHT_SHIFT_ORACLE",
+            "wrongPattern": "Derive overnightShiftIds by filtering is_night and assert is_night on those same IDs.",
+            "correctPattern": "Match IDs to the seeded local schedule and assert the returned flag for both included and excluded controls."
         }
     ]
 }

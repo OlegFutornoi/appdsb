@@ -13,6 +13,7 @@ import {
     buildKyivNightShiftOrderTimeEntry,
     buildKyivOrderTimeEntryForDay,
     getKyivDateOffset,
+    toKyivCalendarDateFromIso,
     KYIV_TIMEZONE,
     type KyivOrderTimeEntry,
 } from '@shared/helpers/feedCalendarCases.js';
@@ -190,10 +191,11 @@ export interface MultiDaySeedResult {
     daytimeShiftIds: string[];
     eveningShiftId: string;
     overnightShiftIds: string[];
+    expectedNightByShiftId: Map<string, boolean>;
 }
 
 /**
- * Seeds D2: 7 scheduled days (Day+3, Day+5, Day+6, Day+7, Day+8, Day+9 [21:00–01:00], Day+11 [23:00–03:00])
+ * Seeds D2: 7 scheduled days (Day+3, Day+5, Day+6, Day+7, Day+8, Day+9 [21:00–04:00], Day+11 [23:00–03:00])
  * omitting gap days Day+4, Day+10 and post-overnight Day+12.
  */
 export async function seedOrderShiftCalendarMultiDay(
@@ -212,7 +214,7 @@ export async function seedOrderShiftCalendarMultiDay(
     const d8 = buildKyivOrderTimeEntryForDay(8, { startTime: '10:00', endTime: '14:00', hourlyRate: rate, amount: 2 });
     const d9 = buildKyivNightShiftOrderTimeEntry(9, {
         startTime: '21:00',
-        endTime: '01:00',
+        endTime: '04:00',
         hourlyRate: rate,
         amount: 2,
     });
@@ -226,6 +228,7 @@ export async function seedOrderShiftCalendarMultiDay(
     const { orderId, orderName } = await createActiveMultiDayOrder(cleanup, {
         testId: `${prefix}-${Date.now()}`,
         hourlyRate: rate,
+        extraPayloadFields: { is_security_check_required: false },
         orderTime: [
             d3a.orderTimeEntry,
             d3b.orderTimeEntry,
@@ -246,13 +249,27 @@ export async function seedOrderShiftCalendarMultiDay(
         { timeoutMs: 15_000, intervalMs: 500, description: 'D2 multi-day shifts ready' }
     );
 
-    const daytimeShiftIds = shifts.filter((s) => !s.is_night && s.date_start.includes(d3a.dateStr)).map((s) => s.id);
-    const eveningShift = shifts.find((s) => s.date_start.includes(d5.dateStr));
-    const overnightShiftIds = shifts.filter((s) => s.is_night).map((s) => s.id);
-
-    if (!eveningShift || overnightShiftIds.length < 2) {
-        throw new Error(`D2 shifts classification mismatch: got ${JSON.stringify(shifts)}`);
-    }
+    const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: KYIV_TIMEZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+    const expectedNightByShiftId = new Map<string, boolean>();
+    const planned = [d3a, d3b, d5, d6, d7, d8, d9, d11];
+    const shiftIds = planned.map((entry) => {
+        const matches = shifts.filter((shift) => {
+            const start = new Date(shift.date_start);
+            return (
+                toKyivCalendarDateFromIso(shift.date_start) === entry.dateStr &&
+                timeFormatter.format(start) === entry.startTime
+            );
+        });
+        if (matches.length !== 1) throw new Error(`Expected one shift on ${entry.dateStr} at ${entry.startTime}`);
+        const id = matches[0].id;
+        expectedNightByShiftId.set(id, entry === d9);
+        return id;
+    });
 
     return {
         orderId,
@@ -261,9 +278,10 @@ export async function seedOrderShiftCalendarMultiDay(
         scheduledDates: [d3a.dateStr, d5.dateStr, d6.dateStr, d7.dateStr, d8.dateStr, d9.dateStr, d11.dateStr],
         gapDates: [getKyivDateOffset(4), getKyivDateOffset(10)],
         postOvernightPhantomDate: getKyivDateOffset(12),
-        daytimeShiftIds,
-        eveningShiftId: eveningShift.id,
-        overnightShiftIds,
+        daytimeShiftIds: shiftIds.slice(0, 2),
+        eveningShiftId: shiftIds[2],
+        overnightShiftIds: shiftIds.slice(-2),
+        expectedNightByShiftId,
     };
 }
 

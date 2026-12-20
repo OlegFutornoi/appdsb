@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const checkMode = process.argv.includes('--check');
+const inspectFileArg = process.argv.find((arg) => arg.startsWith('--inspect-file='));
 
 const PRODUCT_TAGS = new Set([
     '@ds',
@@ -94,6 +95,8 @@ function parseSpecFile(absPath, specRoot) {
     const describeOpenRe = /(?:test\.)?describe\(\s*$/;
     const stringLineRe = /^\s*(['"`])(.+?)\1/;
     const testRe = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1/;
+    const testOpenRe = /^\s*(?:it|test)\(\s*$/;
+    const tagOptionRe = /tag\s*:\s*(\[[\s\S]*?\]|['"`][^'"`]*['"`])/;
     const severityRe = /addSeverity\(\s*(['"`])(.+?)\1\s*\)/;
     const idRe = /^\[([A-Z0-9]+-[A-Z0-9]+-\d{3,})\]\s*(.*)$/;
 
@@ -127,16 +130,32 @@ function parseSpecFile(absPath, specRoot) {
         }
 
         const tMatch = line.match(testRe);
+        let rawTitle = null;
+        let titleLineIdx = i;
         if (tMatch) {
-            const rawTitle = tMatch[2].trim();
+            rawTitle = tMatch[2].trim();
+        } else if (testOpenRe.test(line) && i + 1 < lines.length) {
+            const nextMatch = lines[i + 1].match(stringLineRe);
+            if (nextMatch) {
+                rawTitle = nextMatch[2].trim();
+                titleLineIdx = i + 1;
+            }
+        }
+        if (rawTitle !== null) {
+            const headerBlock = lines
+                .slice(i, Math.min(lines.length, titleLineIdx + 8))
+                .join('\n')
+                .split('=>')[0];
+            const tagOptMatch = headerBlock.match(tagOptionRe);
+            const optionTags = tagOptMatch ? extractTags(tagOptMatch[1]) : [];
             const idMatch = rawTitle.match(idRe);
             const id = idMatch ? idMatch[1] : null;
             const cleanTitle = (idMatch ? idMatch[2] : rawTitle).replace(/@[a-zA-Z0-9_-]+/g, '').trim();
-            const tags = [...new Set([...currentSuiteTags, ...extractTags(rawTitle)])];
+            const tags = [...new Set([...currentSuiteTags, ...optionTags, ...extractTags(rawTitle)])];
 
             // Look ahead a few lines for allure.addSeverity(...)
             let severity = 'normal';
-            for (let j = i + 1; j < Math.min(i + 8, lines.length); j++) {
+            for (let j = titleLineIdx + 1; j < Math.min(titleLineIdx + 8, lines.length); j++) {
                 const sMatch = lines[j].match(severityRe);
                 if (sMatch) {
                     severity = sMatch[2];
@@ -188,6 +207,18 @@ function parseSpecFile(absPath, specRoot) {
 
 const allCases = [];
 const allViolations = [];
+
+if (inspectFileArg) {
+    const targetPath = path.resolve(root, inspectFileArg.slice('--inspect-file='.length));
+    const result = parseSpecFile(targetPath, {
+        dir: path.dirname(path.relative(root, targetPath)),
+        domain: 'Infra',
+        runner: 'playwright-api',
+        fixedFeature: 'inspect',
+    });
+    console.log(JSON.stringify(result));
+    process.exit(result.violations.length > 0 ? 1 : 0);
+}
 
 // Enforce strict project separation under tests/api/, tests/e2e/, and shared/api/
 const PROJECT_ROOT_GUARDS = [

@@ -164,6 +164,8 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
                     '    void staticDate;',
                     '    expect(res.status).toBeLessThan(500);',
                     '  });',
+                    "  test('[API-BAD-002] outer', () => { test('[API-BAD-003] nested', () => { expect(true).toBe(true); }); });",
+                    '  const overnightShiftIds = shifts.filter((shift) => shift.is_night).map((shift) => shift.id);',
                     '});',
                 ].join('\n'),
                 'utf8'
@@ -178,6 +180,8 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             expect(auditRes.stderr).toContain('NO_BARE_LT_500');
             expect(auditRes.stderr).toContain('NO_RAW_FETCH_WITHOUT_TIMEOUT');
             expect(auditRes.stderr).toContain('NO_HARDCODED_YEAR_DATES');
+            expect(auditRes.stderr).toContain('NO_NESTED_TEST_DECLARATION');
+            expect(auditRes.stderr).toContain('NO_RESPONSE_DERIVED_NIGHT_SHIFT_ORACLE');
 
             // Verify Search/Filter AST rules (NO_RECALL_ONLY_SEARCH_ASSERT, NO_SECURITY_BYPASS_STATUS_ONLY)
             const apiTmpDir = path.join(REPO_ROOT, 'tests', 'api', '.tmp-audit-proof');
@@ -242,6 +246,34 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             } finally {
                 fs.rmSync(webTmpDir, { recursive: true, force: true });
             }
+
+            // Verify generate-test-registry.mjs indexes multiline test() calls and { tag } options
+            const regSpec = path.join(tmpDir, 'multiline.positive.api.spec.ts');
+            fs.writeFileSync(
+                regSpec,
+                [
+                    "import { test } from '@playwright/test';",
+                    "test.describe('Multiline', { tag: ['@ds_api', '@mutating', '@regression', '@positive'] }, () => {",
+                    '  test(',
+                    "    '[API-REG-001] Multiline boundary test',",
+                    "    { tag: '@boundary' },",
+                    '    async () => {}',
+                    '  );',
+                    "  test('[API-REG-002] Single-line security test', { tag: ['@security'] }, async () => {});",
+                    '});',
+                ].join('\n'),
+                'utf8'
+            );
+            const regRes = spawnSync('node', ['scripts/generate-test-registry.mjs', `--inspect-file=${regSpec}`], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(regRes.status, `registry inspect failed: ${regRes.stderr}`).toBe(0);
+            const parsedReg = JSON.parse(regRes.stdout) as { cases: Array<{ id: string; tags: string[] }> };
+            expect(parsedReg.cases.map((c) => c.id)).toEqual(['API-REG-001', 'API-REG-002']);
+            expect(parsedReg.cases[0].tags).toContain('@boundary');
+            expect(parsedReg.cases[1].tags).toContain('@security');
         } finally {
             fs.rmSync(tmpDir, { recursive: true, force: true });
         }

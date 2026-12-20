@@ -5,7 +5,8 @@ Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main ag
 ## Test file contents
 
 - Keep `*.spec.ts` focused on imports, suite and test declarations, runner configuration, hooks, and uninitialized state that hooks share with tests. Write scenario steps and assertions inside test callbacks. Parameterized suites can register tests from imported case tables.
-- Move helpers, types, classes, fixtures, factories, case tables, constants, and reusable setup or teardown into imported support modules. Put feature-specific support beside its spec and shared support in the existing layer-specific modules. Avoid declaring helpers inside suite, test, or hook callbacks.
+- Move helpers, types, classes, fixtures, factories, case tables, constants, and reusable setup or teardown into imported support modules. Put feature-specific support in a dedicated `support/` subfolder, leaving specs and README in the feature root; put shared support in existing layer-specific modules. Avoid declaring helpers inside suite, test, or hook callbacks.
+- Register tests at suite scope, never inside another test callback; use `test.step` for nested scenario actions (`NO_NESTED_TEST_DECLARATION`, AP-019).
 - Pre-commit enforces `SPEC_TESTS_ONLY` against the Git index. The baseline tracks existing declarations by file and fingerprint. Remove matching entries when extracting legacy code. Keep new code outside the baseline.
 
 ## 1. Zero False-Positive Assertions (Contract-Exact Testing)

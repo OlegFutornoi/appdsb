@@ -234,6 +234,41 @@ function auditFile(filePath, sourceText, violations, specContentBaseline) {
     }
 
     const visit = (node) => {
+        if (
+            (isSpec || rel.startsWith('shared/helpers/')) &&
+            ts.isVariableDeclaration(node) &&
+            /^\w*(night|daytime)\w*shiftids$/i.test(node.name.getText(sf)) &&
+            node.initializer &&
+            /\.filter\s*\([^\n]*\.is_night\b/.test(node.initializer.getText(sf))
+        ) {
+            report(
+                'NO_RESPONSE_DERIVED_NIGHT_SHIFT_ORACLE',
+                node,
+                'Resolve expected shift IDs from seeded schedules before asserting the returned is_night flag.'
+            );
+        }
+        if (
+            isSpec &&
+            ts.isCallExpression(node) &&
+            /^(test|it)(\.(only|skip|fixme))?$/.test(node.expression.getText(sf)) &&
+            node.arguments.some((argument) => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument))
+        ) {
+            let ancestor = node.parent;
+            while (ancestor) {
+                if (
+                    ts.isCallExpression(ancestor) &&
+                    /^(test|it)(\.(only|skip|fixme))?$/.test(ancestor.expression.getText(sf))
+                ) {
+                    report(
+                        'NO_NESTED_TEST_DECLARATION',
+                        node,
+                        'Declare tests at suite scope, never inside another test callback.'
+                    );
+                    break;
+                }
+                ancestor = ancestor.parent;
+            }
+        }
         // AP-016: a missing test store must never select a real company by position.
         if (
             ts.isBinaryExpression(node) &&
