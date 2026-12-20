@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 459
-- **By domain:** DS API: 208 | Infra: 16 | DSB API: 111 | DS CRM Web: 27 | DS: 37 | DSB: 7 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
-- **By tag:** `@ds_api`: 194 | `@smoke`: 141 | `@regression`: 400 | `@positive`: 274 | `@mutating`: 335 | `@orders`: 351 | `@negative`: 177 | `@boundary`: 97 | `@security`: 123 | `@auth`: 33 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 124 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 47 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 7 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
+- **Total tests:** 469
+- **By domain:** DS API: 208 | Infra: 16 | DSB API: 119 | DS CRM Web: 27 | DS: 37 | DSB: 9 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
+- **By tag:** `@ds_api`: 194 | `@smoke`: 145 | `@regression`: 406 | `@positive`: 280 | `@mutating`: 345 | `@orders`: 351 | `@negative`: 181 | `@boundary`: 97 | `@security`: 123 | `@auth`: 43 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 124 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 55 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 9 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
 
 ## DS (37)
 
@@ -50,7 +50,7 @@
 | `DS-SHIFTCAL-010` | `order-shift-calendar` | Stale-full race when Actor A fills a free shift between opening Order Details and tapping apply | `@ds` `@mutating` `@regression` `@negative` `@orders` | normal | [`tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts:145`](../tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts#L145) |
 | `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## DSB (7)
+## DSB (9)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -59,6 +59,8 @@
 | `DSB-INVUI-003` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Accept opens calendar picker, select day & shift -> confirm, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:347`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L347) |
 | `DSB-INVUI-004` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:421`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L421) |
 | `DSB-INVUI-005` | `crm-invites` | Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed | `@dsb` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:494`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L494) |
+| `DSB-PUSH-009` | `app-update-push` | Sends ios app_version on login and re-syncs real app_version on cold relaunch | `@dsb` `@mutating` `@regression` `@positive` `@auth` | critical | [`tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts:46`](../tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts#L46) |
+| `DSB-PUSH-010` | `app-update-push` | Login creates exactly 1 device record (no duplicate) and logout deletes it from backend | `@dsb` `@mutating` `@regression` `@positive` `@auth` | critical | [`tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts:103`](../tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts#L103) |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:7`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L7) |
 | `DSB-SMOKE-002` | `smoke` | opens contractor tasks and retains access after a cold launch | `@dsb` `@smoke` `@positive` `@mutating` `@auth` | normal | [`tests/mobile/dsb/specs/smoke/contractor-cabinet.positive.spec.ts:10`](../tests/mobile/dsb/specs/smoke/contractor-cabinet.positive.spec.ts#L10) |
 

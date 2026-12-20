@@ -1,12 +1,32 @@
 import { getEnv } from '@config/env.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import type { AuthManager } from '@shared/api/authManager.js';
-import { HttpClient, type HttpLogHook } from '@shared/api/httpClient.js';
+import {
+    HttpClient,
+    maskSensitive,
+    type HttpLogHook,
+    type HttpMethod,
+    type HttpResponse,
+} from '@shared/api/httpClient.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
-import { wsNotificationsResponseSchema, type WsNotification } from '@shared/api/common/schemas/notification.schema.js';
+import {
+    deviceUidListResponseSchema,
+    deviceUidSchema,
+    wsNotificationsResponseSchema,
+    type DeviceType,
+    type DeviceUid,
+    type DeviceUidListResponse,
+    type WsNotification,
+} from '@shared/api/common/schemas/notification.schema.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 
 export type NotificationActor = 'hr' | 'crm' | 'contractor';
+
+export interface RegisterDeviceUidPayload {
+    device_id: string;
+    device_type: DeviceType;
+    app_version?: string | null;
+}
 
 export class NotificationsApi {
     private readonly client: HttpClient;
@@ -147,5 +167,96 @@ export class NotificationsApi {
         const raw = res.data as { results?: unknown[] } | unknown[];
         const devices = Array.isArray(raw) ? raw : Array.isArray(raw?.results) ? raw.results : [];
         return { status: res.status, devices };
+    }
+
+    /**
+     * Fetches the validated paginated list of push notification devices (`GET /v1/notifications/uids/`).
+     */
+    async listDeviceUidsPage(contractorToken: string): Promise<{ status: number; page: DeviceUidListResponse }> {
+        const res = await this.client.get<unknown>('/v1/notifications/uids/', {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/notifications/uids/ failed (${res.status}): ${JSON.stringify(maskSensitive(res.data)).slice(0, 500)}`
+            );
+        }
+        const page = assertSchema(deviceUidListResponseSchema, res.data, 'GET /v1/notifications/uids/');
+        return { status: res.status, page };
+    }
+
+    /**
+     * Fetches a single push notification device by UUID (`GET /v1/notifications/uids/{id}/`).
+     */
+    async getDeviceUid(contractorToken: string, id: string): Promise<{ status: number; device: DeviceUid }> {
+        const res = await this.client.get<unknown>(`/v1/notifications/uids/${encodeURIComponent(id)}/`, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/notifications/uids/${id}/ failed (${res.status}): ${JSON.stringify(maskSensitive(res.data)).slice(0, 500)}`
+            );
+        }
+        const device = assertSchema(deviceUidSchema, res.data, `GET /v1/notifications/uids/${id}/`);
+        return { status: res.status, device };
+    }
+
+    /**
+     * Registers a new push notification device (`201`) or updates `app_version` on an existing device (`200`)
+     * via `POST /v1/notifications/uids/`.
+     */
+    async registerDeviceUid(
+        contractorToken: string,
+        payload: RegisterDeviceUidPayload
+    ): Promise<{ status: number; device: DeviceUid }> {
+        const res = await this.client.post<unknown>('/v1/notifications/uids/', payload, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (!res.ok) {
+            throw new Error(
+                `POST /v1/notifications/uids/ failed (${res.status}): ${JSON.stringify(maskSensitive(res.data)).slice(0, 500)}`
+            );
+        }
+        const device = assertSchema(deviceUidSchema, res.data, 'POST /v1/notifications/uids/');
+        return { status: res.status, device };
+    }
+
+    /**
+     * Deletes a push notification device by UUID (`DELETE /v1/notifications/uids/{id}/`).
+     */
+    async deleteDeviceUid(contractorToken: string, id: string): Promise<{ status: number }> {
+        const res = await this.client.delete<unknown>(`/v1/notifications/uids/${encodeURIComponent(id)}/`, {
+            headers: { Authorization: `Bearer ${contractorToken}` },
+        });
+        if (res.status !== 204 && res.status !== 200) {
+            throw new Error(
+                `DELETE /v1/notifications/uids/${id}/ failed (${res.status}): ${JSON.stringify(maskSensitive(res.data)).slice(0, 500)}`
+            );
+        }
+        return { status: res.status };
+    }
+
+    /**
+     * Raw probe helper for negative, BVA, and OWASP security tests against `/v1/notifications/uids/`.
+     */
+    async probeDeviceUidsRaw(
+        endpoint: string,
+        options?: {
+            method?: HttpMethod;
+            token?: string;
+            body?: unknown;
+            query?: Record<string, string | number | boolean | undefined>;
+        }
+    ): Promise<HttpResponse<unknown>> {
+        const headers: Record<string, string> = {};
+        if (options?.token) {
+            headers.Authorization = `Bearer ${options.token}`;
+        }
+        return this.client.request<unknown>(endpoint, {
+            method: options?.method ?? 'GET',
+            headers,
+            body: options?.body,
+            query: options?.query,
+        });
     }
 }
