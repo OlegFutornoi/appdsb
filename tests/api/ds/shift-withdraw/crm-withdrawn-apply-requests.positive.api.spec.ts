@@ -3,32 +3,16 @@ import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
-import {
-    crmApplyRequestsListSchema,
-    type CrmApplyRequestGroup,
-    type CrmApplyRequestShift,
-} from '@shared/api/common/schemas/shift.schema.js';
+import { crmApplyRequestsListSchema } from '@shared/api/common/schemas/shift.schema.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-
-function futureDateStr(daysAhead: number): string {
-    return new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
-}
-
-function findGroupByOrderId(groups: CrmApplyRequestGroup[], orderId: string): CrmApplyRequestGroup | undefined {
-    return groups.find((g) => g.order.id === orderId);
-}
-
-function assertWithdrawnAtKeyAbsent(shifts: CrmApplyRequestShift[], context: string): void {
-    for (const shift of shifts) {
-        expect(
-            Object.prototype.hasOwnProperty.call(shift, 'withdrawn_at'),
-            `${context}: withdrawn_at must be absent`
-        ).toBe(false);
-    }
-}
+import {
+    futureDateStr,
+    findGroupByOrderId,
+    assertWithdrawnAtKeyAbsent,
+} from '@tests/api/ds/shift-withdraw/support/crm-withdrawn-apply-requests.positive.api.support.js';
 
 test.describe(
     'DS CRM Withdrawn Apply Requests API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23571',

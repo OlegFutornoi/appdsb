@@ -3,32 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-
-const REPO_ROOT = process.cwd();
-
-interface AffectedSelectionJson {
-    env: string;
-    repeatEach: number;
-    commands: Array<{ group: string; specs: string[]; cmd: string }>;
-    skipped: Array<{ group: string; specs: string[]; reason: string }>;
-}
-
-interface OrchestratorMetricsJson {
-    totalRuns: number;
-    passedCount: number;
-    passRatePct: number;
-    passAt1Count: number;
-    passAt1RatePct: number;
-    circuitBreakerCount: number;
-    topBlockers: Array<{ reason: string; count: number }>;
-}
-
-interface GcHygieneJson {
-    errorCount: number;
-    warnCount: number;
-    status: string;
-    findings: Array<{ severity: string; category: string; target: string }>;
-}
+import {
+    REPO_ROOT,
+    type AffectedSelectionJson,
+    type OrchestratorMetricsJson,
+    type GcHygieneJson,
+} from '@tests/api/infra/support/orchestrator-v2.positive.api.support.js';
 
 test.describe('Infra — Enterprise Orchestrator v2 Harness Invariants @ds_api @smoke @positive @prod_safe', () => {
     test('[API-INFRA-008] Heuristic selector maps changed API/Web specs to dev/staging commands with --repeat-each and blocks prod', () => {

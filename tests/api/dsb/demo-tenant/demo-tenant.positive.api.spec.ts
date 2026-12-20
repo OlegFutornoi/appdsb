@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { InvitesApi } from '@shared/api/common/invitesApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
@@ -20,27 +19,13 @@ import {
     verifyDemoContactsAndSupHelper,
     verifyDemoContractorsHelper,
 } from '@shared/helpers/dsbTenantIsolationHelpers.js';
-
-function getDsbBaseUrl(): string {
-    const env = getEnv();
-    const baseUrl = env.DSB_ADMIN_API_URL || env.ADMIN_API_URL;
-    if (!baseUrl) {
-        throw new Error(`Missing DSB_ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return baseUrl.replace(/\/+$/, '');
-}
-
-function getDemoOtp(): string {
-    const env = getEnv();
-    return env.DSB_FORA_HR_OTP || env.HR_OTP || '1111';
-}
-
-function extractOrderItems(data: unknown): unknown[] {
-    if (Array.isArray(data)) {
-        return data;
-    }
-    return (data as { results?: unknown[] } | null)?.results ?? [];
-}
+import {
+    getDsbBaseUrl,
+    getDemoOtp,
+    extractOrderItems,
+    fmtDate,
+    fmtHm,
+} from '@tests/api/dsb/demo-tenant/support/demo-tenant.positive.api.support.js';
 
 test.describe(
     'DSB DEMO Tenant Positive E2E & Dashboard API — https://redmine.eco-n-tech.co.uk/issues/23635',
@@ -143,20 +128,6 @@ test.describe(
                 const now = new Date();
                 const start = new Date(now.getTime() + 60_000);
                 const end = new Date(start.getTime() + 2 * 3_600_000);
-                const fmtDate = (d: Date): string =>
-                    new Intl.DateTimeFormat('en-CA', {
-                        timeZone: 'Europe/Kyiv',
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                    }).format(d);
-                const fmtHm = (d: Date): string =>
-                    new Intl.DateTimeFormat('en-GB', {
-                        timeZone: 'Europe/Kyiv',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                    }).format(d);
 
                 const createRes = await demoApi.probeRaw('POST', '/v1/orders/external/', {
                     token: hrLogin.token,

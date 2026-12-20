@@ -1,36 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { generateContractorData, generateSyntheticPhone } from '@shared/helpers/contractorDataFactory.js';
 import { SECURITY_FUZZ_PAYLOADS, assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function getRequiredApiUrl(): string {
-    const apiUrl = getEnv().ADMIN_API_URL;
-    if (!apiUrl) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
-    }
-    return apiUrl;
-}
-
-function getContractor1Creds(): { phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.DS_CONTRACTOR_PHONE || !env.DS_CONTRACTOR_OTP) {
-        throw new Error(`Missing DS_CONTRACTOR_PHONE or DS_CONTRACTOR_OTP in .env.${env.TEST_ENV}`);
-    }
-    return { phone: env.DS_CONTRACTOR_PHONE, otp: env.DS_CONTRACTOR_OTP };
-}
-
-async function cleanupBypassedContractor(
-    contractorsApi: ContractorsApi,
-    wasCreated: boolean,
-    phone: string
-): Promise<void> {
-    if (wasCreated) {
-        await contractorsApi.deleteByPhoneIfExists(phone).catch(() => undefined);
-    }
-}
+import {
+    getRequiredApiUrl,
+    getContractor1Creds,
+    cleanupBypassedContractor,
+} from '@tests/api/ds/security/support/registration-security.negative.api.support.js';
 
 test.describe('Contractor Registration Security Audit @ds_api @ds_crm_api @security @regression @negative @mutating @registration', () => {
     test('[API-SEC-004] OTP Bypass & Mass Assignment Check: Direct POST /v1/users/contractor/ without OTP verification MUST be rejected', async () => {

@@ -1,13 +1,15 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
-import { HomeScreen } from '@ds/screens/HomeScreen.js';
-import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
-import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
 import { sendToBackgroundAndResume } from '@shared/helpers/deviceState.js';
+import {
+    homeScreen,
+    profileScreen,
+    loginModal,
+} from '@tests/mobile/ds/specs/auth/support/phone-otp-login.positive.support.js';
 
 describe(
     [
@@ -21,10 +23,6 @@ describe(
         '@auth', // feature
     ].join(' '),
     () => {
-        const homeScreen = new HomeScreen();
-        const loginModal = new LoginModalScreen();
-        const profileScreen = new ProfileScreen();
-
         beforeEach(async () => {
             const bundleId = requireMobileEnv().DS_BUNDLE_ID;
             if (!bundleId) {

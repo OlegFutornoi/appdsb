@@ -1,12 +1,9 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
-import { getEnv } from '@config/env.js';
 import { DevToolsScreen } from '@ds/screens/DevToolsScreen.js';
 import { OnboardingScreen } from '@ds/screens/OnboardingScreen.js';
 import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
 import { DjangoAdminApi, type DjangoProductEventRow } from '@shared/api/common/djangoAdminApi.js';
-import { OrdersApi } from '@shared/api/common/ordersApi.js';
-import { assertValidOrderDeeplinkUrl, extractOrderCategoryIds } from '@shared/api/common/schemas/order.schema.js';
 import { openDeepLink, terminateApp } from '@shared/helpers/appLifecycle.js';
 import { sendToBackgroundAndResume } from '@shared/helpers/deviceState.js';
 import { pollUntil } from '@shared/helpers/polling.js';
@@ -16,70 +13,11 @@ import {
     clearProxymanSession,
     ensureProxymanRunning,
 } from '@shared/helpers/proxymanCapture.js';
-
-function requireDeeplinkE2eEnv(): { bundleId: string; apiDomain: string; apiUrl: string } {
-    const env = getEnv();
-    if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL) {
-        throw new Error(`Missing DS_BUNDLE_ID or ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return {
-        bundleId: env.DS_BUNDLE_ID,
-        apiDomain: new URL(env.ADMIN_API_URL).hostname,
-        apiUrl: env.ADMIN_API_URL,
-    };
-}
-
-async function resolveActiveOrderDeeplink(apiUrl: string): Promise<{ orderId: string; deeplink: string }> {
-    const ordersApi = new OrdersApi(apiUrl);
-    const activeOrders = await ordersApi.listCrmOrders({ status: 'active' });
-    const candidate = activeOrders.find(
-        (order) => typeof order.deeplink === 'string' && order.deeplink.trim().length > 0
-    );
-    if (candidate) {
-        assertValidOrderDeeplinkUrl(candidate.deeplink, candidate.id);
-        return { orderId: candidate.id, deeplink: candidate.deeplink };
-    }
-    const fallbackOrder = activeOrders.find((order) => order.is_open !== false) ?? activeOrders[0];
-    if (!fallbackOrder) {
-        throw new Error('No active CRM order found for E2E deeplink launch.');
-    }
-    const categoryId = extractOrderCategoryIds(fallbackOrder)[0];
-    const params = new URLSearchParams({
-        deep_link_value: fallbackOrder.id,
-        deep_link_sub1: 'order',
-    });
-    if (categoryId) {
-        params.set('deep_link_sub2', categoryId);
-    }
-    const deeplink = `https://dospravy.onelink.me/JqYC?${params.toString()}`;
-    assertValidOrderDeeplinkUrl(deeplink, fallbackOrder.id);
-    return { orderId: fallbackOrder.id, deeplink };
-}
-
-async function completeFreshOnboardingSlides(onboarding: OnboardingScreen): Promise<void> {
-    await onboarding.waitForOnboardingStart(10_000);
-
-    await onboarding.tapNext('Тут обираєте ви, а не вас!');
-    await onboarding.handleSystemAlertIfPresent(['Дозволити', 'Allow'], 4500);
-
-    expect(await onboarding.isWorkNearYouDisplayed(10_000)).toBe(true);
-    await onboarding.tapNext('Робота поруч із вами');
-    await onboarding.handleSystemAlertIfPresent(
-        [
-            'Дозволяти при використанні',
-            'Дозволяти під час використання',
-            'Дозволяти при використанні програми',
-            'Allow While Using App',
-            'Дозволити',
-            'Allow',
-        ],
-        3500
-    );
-
-    expect(await onboarding.isTimeUnderControlDisplayed(10_000)).toBe(true);
-    await onboarding.tapNext('Час під вашим контролем');
-    await onboarding.handleAdsConsentAndAttIfPresent();
-}
+import {
+    requireDeeplinkE2eEnv,
+    resolveActiveOrderDeeplink,
+    completeFreshOnboardingSlides,
+} from '@tests/e2e/ds/analytics/support/deeplink-feed-viewed.support.js';
 
 describe('E2E DS Deeplink-to-Order Without Feed Visit (Negative) — https://redmine.eco-n-tech.co.uk/issues/23541 @e2e @ds @regression @negative @mutating @launch', () => {
     afterEach(async () => {

@@ -7,10 +7,7 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { WithdrawnApplyRequestsPage } from '@tests/web/ds/crm/pages/WithdrawnApplyRequestsPage.js';
-
-function futureDateStr(daysAhead: number): string {
-    return new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
-}
+import { futureDateStr } from '@tests/web/ds/crm/specs/withdrawn-apply-requests/support/withdrawn-apply-requests.positive.web.support.js';
 
 test.describe(
     'DS CRM Withdrawn Apply Requests Web UI (Positive, Hybrid API+UI) — https://redmine.eco-n-tech.co.uk/issues/23571',

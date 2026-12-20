@@ -25,6 +25,7 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
    - Positive: `tests/mobile/ds/specs/<feature>/<scenario>.positive.spec.ts`
    - Negative / Boundary: `tests/mobile/ds/specs/<feature>/<scenario>.negative.spec.ts`
 2. Always import via path aliases (`@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*`) — NEVER `../` or `../../`.
+   - **Spec contents (`SPEC_TESTS_ONLY`, AP-018)**: Keep `*.spec.ts` strictly to imports, suite/test declarations, scenario steps, assertions, hooks, runner config, and uninitialized hook-shared `let` state. Move helpers, types, fixtures, factories, case tables, constants, and reusable setup/teardown into `support/` (or `screens/` / `shared/helpers/`). **NEVER** add entries to `config/spec-content-baseline.json`.
 3. Every test title MUST start with a unique ID `[DS-FEATURE-001]` / `[DSB-FEATURE-001]` and carry valid 3-axis tags (enforced by `npm run registry:check`):
    - **Product (required):** `@ds` or `@dsb`
    - **Suite level (required):** `@smoke` / `@regression`

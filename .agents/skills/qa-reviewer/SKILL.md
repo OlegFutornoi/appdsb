@@ -35,6 +35,7 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 ### Axis 5 — Reporting, Imports & Static Gates
 - [ ] Logical steps wrapped in `allure.step(...)`, tests tagged (`@smoke` / `@regression` / `@negative`).
 - [ ] Positive (`*.positive.spec.ts`) and negative (`*.negative.spec.ts`) specs are separated inside feature folders.
+- [ ] **Test-only spec files (`SPEC_TESTS_ONLY`, AP-018)**: Zero new inline helpers, types, fixtures, factories, case tables, constants, or reusable setup/teardown inside `*.spec.ts` (move to `support/` or shared modules). Zero new entries added to `config/spec-content-baseline.json` (`SPEC_BASELINE_FROZEN`).
 - [ ] Zero deep relative imports (`../../` or `../../../`) — all cross-folder imports use `@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@admin/*` (`npm run imports:check`).
 - [ ] `npm run lint`, `npm run typecheck`, `npm run imports:check`, and `npm run registry:check` pass with 0 errors.
 

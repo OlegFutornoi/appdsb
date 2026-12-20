@@ -12,10 +12,8 @@ import {
 } from '@shared/helpers/orderCancelGuardSetup.js';
 import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
 test.describe(
-    `CRM Order Cancel & Live Shift Visibility (Positive) — ${ISSUE_URL}`,
+    `CRM Order Cancel & Live Shift Visibility (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_crm', // product

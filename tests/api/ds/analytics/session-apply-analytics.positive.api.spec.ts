@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@shared/fixtures/apiTest.js';
-import { getEnv } from '@config/env.js';
 import { AnalyticsApi } from '@shared/api/ds/analyticsApi.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
@@ -9,23 +8,10 @@ import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { removeTrackedOrders } from '@shared/helpers/orderTracker.js';
-
-function requireApplyAnalyticsEnv(): { apiUrl: string; phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE || !env.DS_CONTRACTOR_2_OTP) {
-        throw new Error(`Missing ADMIN_API_URL, DS_CONTRACTOR_2_PHONE, or DS_CONTRACTOR_2_OTP for ${env.TEST_ENV}`);
-    }
-    return {
-        apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_2_PHONE,
-        otp: env.DS_CONTRACTOR_2_OTP,
-    };
-}
-
-function getFutureDateStr(daysAhead: number): string {
-    const dt = new Date(Date.now() + daysAhead * 86_400_000);
-    return dt.toISOString().slice(0, 10);
-}
+import {
+    requireApplyAnalyticsEnv,
+    getFutureDateStr,
+} from '@tests/api/ds/analytics/support/session-apply-analytics.positive.api.support.js';
 
 test.describe(
     'DS Product Analytics Shift Apply & Lifecycle Hooks (Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500',

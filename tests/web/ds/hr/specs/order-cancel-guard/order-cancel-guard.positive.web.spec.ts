@@ -12,10 +12,8 @@ import {
 } from '@shared/helpers/orderCancelGuardSetup.js';
 import { HrOrderCriteriaPage } from '@tests/web/ds/hr/pages/HrOrderCriteriaPage.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
 test.describe(
-    `HR Web Cancelled Order & Live Shift Visibility — ${ISSUE_URL}`,
+    `HR Web Cancelled Order & Live Shift Visibility — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_hr', // product

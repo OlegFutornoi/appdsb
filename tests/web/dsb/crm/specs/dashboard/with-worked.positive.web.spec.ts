@@ -1,26 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingWebEnv, requireDsbShiftApiEnv } from '@config/env.js';
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
-import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
-import { dashboardOverviewSchema, type DashboardOverview } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { buildTodayExplicitSchedule } from '@shared/helpers/dashboardWorkedCases.js';
 import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
 import { DashboardPage } from '@tests/web/dsb/crm/pages/DashboardPage.js';
-
-function waitForDashboardOverviewResponse(page: DashboardPage['page']): Promise<DashboardOverview> {
-    return page
-        .waitForResponse(
-            (res) =>
-                res.url().endsWith('/api/v1/tenants/dashboard/') &&
-                res.request().method() === 'POST' &&
-                res.status() === 200,
-            { timeout: 20_000 }
-        )
-        .then(async (res) =>
-            assertSchema(dashboardOverviewSchema, await res.json(), 'POST /api/v1/tenants/dashboard/')
-        );
-}
+import { waitForDashboardOverviewResponse } from '@tests/web/dsb/crm/specs/dashboard/support/with-worked.positive.web.support.js';
 
 test.describe(
     'DSB Dashboard Funnel with_worked Web UI (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23570',

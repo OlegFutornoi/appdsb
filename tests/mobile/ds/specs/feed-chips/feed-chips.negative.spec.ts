@@ -1,23 +1,17 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
-import { FeedChipsBar } from '@ds/screens/FeedChipsBar.js';
-import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { FeedFiltersApi } from '@shared/api/ds/feedFiltersApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
-import { CANONICAL_FEED_TAGS, UNAVAILABLE_FEED_TAGS } from '@shared/helpers/feedFiltersCases.js';
-
-const ALL_CHIP_TITLES = CANONICAL_FEED_TAGS.map((t) => t.title);
-const FIRST_CHIP_TITLE = ALL_CHIP_TITLES[0];
-const REMOTE_CHIP_TITLE = UNAVAILABLE_FEED_TAGS[0].title;
-const EMPTY_COMBO_CODES = ['no_experience', 'night_shift', 'own_car', 'reservation'] as const;
-const EMPTY_COMBO_CHIPS = EMPTY_COMBO_CODES.map((code) => {
-    const tag = CANONICAL_FEED_TAGS.find((t) => t.code === code);
-    if (!tag) {
-        throw new Error(`Missing canonical feed tag for code "${code}"`);
-    }
-    return tag.title;
-});
+import {
+    ALL_CHIP_TITLES,
+    FIRST_CHIP_TITLE,
+    REMOTE_CHIP_TITLE,
+    EMPTY_COMBO_CODES,
+    EMPTY_COMBO_CHIPS,
+    homeScreen,
+    feedChipsBar,
+} from '@tests/mobile/ds/specs/feed-chips/support/feed-chips.negative.support.js';
 
 describe(
     [
@@ -30,8 +24,6 @@ describe(
         '@orders', // feature
     ].join(' '),
     () => {
-        const homeScreen = new HomeScreen();
-        const feedChipsBar = new FeedChipsBar();
         let feedFiltersApi!: FeedFiltersApi;
 
         before(async () => {

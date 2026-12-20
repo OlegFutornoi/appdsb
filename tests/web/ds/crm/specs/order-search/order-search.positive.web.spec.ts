@@ -1,64 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { requireDsCrmWebEnv } from '@config/env.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
-import { requireDefined, type CrmOrderDetail } from '@shared/api/common/schemas/order.schema.js';
+import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
-
-function extractClientName(client: CrmOrderDetail['client']): string {
-    if (!client || typeof client === 'string') return '';
-    return (client.name ?? '').trim();
-}
-
-function extractAddressFragment(order: CrmOrderDetail): string {
-    for (const addr of order.addresses ?? []) {
-        const street = (addr.street ?? '').trim();
-        if (street.length >= 4) return street.slice(0, 10);
-        const city = (addr.city ?? '').trim();
-        if (city.length >= 3) return city.slice(0, 10);
-    }
-    return '';
-}
-
-function getCurrentMonthCustomRange(): {
-    startIso: string;
-    endIso: string;
-    expectedChip: string;
-} {
-    const now = new Date();
-    const yyyy = String(now.getFullYear());
-    const yy = yyyy.slice(-2);
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    return {
-        startIso: `${yyyy}-${mm}-10`,
-        endIso: `${yyyy}-${mm}-15`,
-        expectedChip: `10.${mm}.${yy} - 15.${mm}.${yy}`,
-    };
-}
-
-function getKyivTodayIso(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Kyiv',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-function pickDatePresetsForOrderEnd(orderEndDateIso: string): {
-    matchingPreset: 'Сьогодні' | 'Завтра';
-    excludingPreset: 'Сьогодні' | 'Завтра';
-} {
-    const todayKyiv = getKyivTodayIso();
-    return orderEndDateIso === todayKyiv
-        ? { matchingPreset: 'Сьогодні', excludingPreset: 'Завтра' }
-        : { matchingPreset: 'Завтра', excludingPreset: 'Сьогодні' };
-}
-
-function extractCategoryId(order: CrmOrderDetail): string {
-    if (typeof order.category === 'string') return order.category;
-    return requireDefined(order.category?.id, `Order ${order.id} missing category id`);
-}
+import {
+    extractClientName,
+    extractAddressFragment,
+    getCurrentMonthCustomRange,
+    pickDatePresetsForOrderEnd,
+    extractCategoryId,
+    seedOrderForStatusFilter,
+    seedOrderForDateFilter,
+} from '@tests/web/ds/crm/specs/order-search/support/order-search.positive.web.support.js';
 
 test.describe(
     'DS CRM Order Search & Filters Web UI (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23585 https://redmine.eco-n-tech.co.uk/issues/23536',
@@ -377,24 +331,10 @@ test.describe(
             const activeOrdersPage = new ActiveOrdersPage(page, env.crmWebUrl);
             activeOrdersPage.startRuntimeGuard();
             try {
-                const seedOrder = async (name: string) => {
-                    const { order } = await ordersApi.createVacancyAsHr({
-                        categoryId,
-                        categoryName: name,
-                        testId: `CRM-ORDERSEARCH-003-${uid}`,
-                        extraPayloadFields: { name, is_open: true },
-                    });
-                    cleanup.register(`cleanup seeded order ${order.id}`, async () => {
-                        await ordersApi.cleanupOrderAsCrm(order.id);
-                    });
-                    await ordersApi.changeOrderStatusAsCrm(order.id, 'active');
-                    return order;
-                };
-
                 const [activeOrder, pausedOrder, cancelledOrder] = await Promise.all([
-                    seedOrder(activeName),
-                    seedOrder(pausedName),
-                    seedOrder(cancelledName),
+                    seedOrderForStatusFilter(ordersApi, categoryId, uid, cleanup, activeName),
+                    seedOrderForStatusFilter(ordersApi, categoryId, uid, cleanup, pausedName),
+                    seedOrderForStatusFilter(ordersApi, categoryId, uid, cleanup, cancelledName),
                 ]);
                 await Promise.all([
                     ordersApi.changeOrderStatusAsCrm(pausedOrder.id, 'paused'),
@@ -481,25 +421,10 @@ test.describe(
             const activeOrdersPage = new ActiveOrdersPage(page, env.crmWebUrl);
             activeOrdersPage.startRuntimeGuard();
             try {
-                const seedOrder = async (name: string) => {
-                    const { order } = await ordersApi.createVacancyAsHr({
-                        categoryId,
-                        categoryName: name,
-                        testId: `CRM-ORDERSEARCH-006-${uid}`,
-                        timingOverrides: { startOffsetMinutes: 15, durationHours: 1 },
-                        extraPayloadFields: { name, is_open: true },
-                    });
-                    cleanup.register(`cleanup seeded order ${order.id}`, async () => {
-                        await ordersApi.cleanupOrderAsCrm(order.id);
-                    });
-                    await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-                    return order;
-                };
-
                 const [activeOrder, archivedOrder, cancelledOrder] = await Promise.all([
-                    seedOrder(activeTodayName),
-                    seedOrder(archivedName),
-                    seedOrder(cancelledName),
+                    seedOrderForDateFilter(ordersApi, categoryId, uid, cleanup, activeTodayName),
+                    seedOrderForDateFilter(ordersApi, categoryId, uid, cleanup, archivedName),
+                    seedOrderForDateFilter(ordersApi, categoryId, uid, cleanup, cancelledName),
                 ]);
                 await Promise.all([
                     ordersApi.changeOrderStatusAsCrm(archivedOrder.id, 'archived', true),

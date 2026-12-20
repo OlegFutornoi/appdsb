@@ -13,10 +13,8 @@ import {
 } from '@shared/helpers/orderCancelGuardSetup.js';
 import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
 test.describe(
-    `CRM Order Cancel & Worked-Shift Deletion Guard (Negative) — ${ISSUE_URL}`,
+    `CRM Order Cancel & Worked-Shift Deletion Guard (Negative) — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_crm', // product

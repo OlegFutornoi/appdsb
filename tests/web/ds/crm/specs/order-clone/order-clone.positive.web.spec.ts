@@ -1,14 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { requireDsCrmWebEnv } from '@config/env.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
-import { requireDefined, type CrmOrderDetail } from '@shared/api/common/schemas/order.schema.js';
+import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { ActiveOrdersPage } from '@tests/web/ds/crm/pages/ActiveOrdersPage.js';
-
-function extractCategoryId(order: CrmOrderDetail): string {
-    if (typeof order.category === 'string') return order.category;
-    return requireDefined(order.category?.id, `Order ${order.id} missing category id`);
-}
+import { extractCategoryId } from '@tests/web/ds/crm/specs/order-clone/support/order-clone.positive.web.support.js';
 
 test.describe(
     'DS CRM Order Clone Web UI (Positive — #23572) — https://redmine.eco-n-tech.co.uk/issues/23572',

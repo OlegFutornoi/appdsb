@@ -1,49 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
-import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
-import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
-import { dashboardPendingPageSchema } from '@shared/api/dsb/schemas/dashboard.schema.js';
+import { getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
 import {
     PENDING_INVALID_DATE_BVA_CASES,
     PENDING_PAGINATION_BVA_CASES,
     PENDING_SECURITY_FUZZ_CASES,
 } from '@shared/helpers/dashboardPendingCases.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function createDashboardApi(): DashboardApi {
-    const env = requireDsbBillingApiEnv();
-    return new DashboardApi({
-        baseUrl: env.apiUrl,
-        adminEmail: env.adminEmail,
-        adminPassword: env.adminPassword,
-    });
-}
-
-function assertPendingBvaOrFuzz200Body(
-    label: string,
-    body: Record<string, unknown>,
-    status: number,
-    data: unknown,
-    baselineCount: number
-): void {
-    if (status !== 200) return;
-    const parsed = assertSchema(dashboardPendingPageSchema, data, `POST /pending/ (${label})`);
-    if (label.includes('unknown client UUID')) {
-        expect(parsed.count).toBe(0);
-        expect(parsed.results).toHaveLength(0);
-    }
-    if (label.includes('oversized limit')) {
-        expect(parsed.results.length).toBeLessThanOrEqual(1000);
-    }
-    if ('search' in body) {
-        // BE /pending/ currently ignores `search` (returns tenant-scoped baseline); verify SQLi/XSS never dumps extra rows.
-        expect(
-            parsed.count,
-            `OWASP API8: search fuzz "${label}" must not bypass tenant scope or return more rows than baseline`
-        ).toBeLessThanOrEqual(baselineCount);
-    }
-}
+import {
+    createDashboardApi,
+    assertPendingBvaOrFuzz200Body,
+} from '@tests/api/dsb/dashboard/support/pending-rejected.negative.api.support.js';
 
 test.describe(
     'DSB Dashboard Pending & Refused API (Negative Auth Guard) — https://redmine.eco-n-tech.co.uk/issues/23591',

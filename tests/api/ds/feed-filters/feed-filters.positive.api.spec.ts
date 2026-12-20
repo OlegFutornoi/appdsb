@@ -1,15 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { OrdersApi } from '@shared/api/common/ordersApi.js';
-import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
-import { FeedFiltersApi } from '@shared/api/ds/feedFiltersApi.js';
-import type {
-    ExperienceRequirementItem,
-    FeedFilterBrand,
-    FeedOpenOrderItem,
-    FeedOpenOrdersPage,
-    KeyRequirementItem,
-    OrderAdvantageItem,
-} from '@shared/api/ds/schemas/feedFilters.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import {
     AVAILABLE_FEED_TAGS,
@@ -17,113 +6,16 @@ import {
     REQUIRED_HR_STEP2_ADVANTAGE_TITLES,
     REQUIRED_HR_STEP3_EXPERIENCE_TITLES,
     REQUIRED_HR_STEP3_KEY_REQUIREMENT_TITLES,
-    type CanonicalFeedTagSpec,
 } from '@shared/helpers/feedFiltersCases.js';
-
-function assertTagRecallAndPrecision(
-    results: FeedOpenOrderItem[],
-    expectedOrderId: string,
-    requiredTagCodes: readonly string[],
-    context: string
-): void {
-    const matched = results.find((o) => o.id === expectedOrderId);
-    expect(matched, `[Recall] ${context}: expected order ${expectedOrderId} in filtered results`).toBeDefined();
-    for (const code of requiredTagCodes) {
-        expect(
-            matched?.feed_tags.some((t) => t.code === code),
-            `[Recall] ${context}: order ${expectedOrderId} feed_tags must include "${code}"`
-        ).toBe(true);
-    }
-
-    const precisionViolations = results.filter(
-        (order) => !requiredTagCodes.every((code) => order.feed_tags.some((t) => t.code === code))
-    );
-    expect(
-        precisionViolations.map((o) => `${o.id} (feed_tags=${JSON.stringify(o.feed_tags.map((t) => t.code))})`),
-        `[Precision] ${context}: every returned order must carry all requested tags [${requiredTagCodes.join(', ')}]`
-    ).toEqual([]);
-}
-
-function assertBrandPrecision(
-    results: FeedOpenOrderItem[],
-    allowedBrandNames: readonly string[],
-    context: string
-): void {
-    const allowed = new Set(allowedBrandNames);
-    const mismatches = results.filter((o) => !allowed.has(o.client.name));
-    expect(
-        mismatches.map((o) => `${o.id} (client="${o.client.name}")`),
-        `[Precision] ${context}: every returned order must belong to one of [${allowedBrandNames.join(', ')}]`
-    ).toEqual([]);
-}
-
-function assertBrandsParityWithCatalog(brands: FeedFilterBrand[], openCatalog: FeedOpenOrdersPage): void {
-    const catalogBrands = new Set(openCatalog.results.map((o) => o.client.name));
-    for (const brand of brands) {
-        expect(brand.name.trim().length).toBeGreaterThan(0);
-        if (brand.logo !== null) {
-            expect(brand.logo).toMatch(/^https?:\/\//);
-        }
-        if (openCatalog.count <= 100) {
-            expect(
-                catalogBrands.has(brand.name),
-                `Brand "${brand.name}" from feed-filters should have at least one active open order`
-            ).toBe(true);
-        }
-    }
-}
-
-function buildPayloadForAllAvailableTags(
-    availableTags: readonly CanonicalFeedTagSpec[],
-    advantages: OrderAdvantageItem[],
-    keyReqs: KeyRequirementItem[],
-    expReqs: ExperienceRequirementItem[]
-): { order_advantages: string[]; key_requirements: string[]; experience_requirements2?: string } {
-    const advByTitle = new Map(advantages.map((a) => [a.title, a.id]));
-    const keyReqByTitle = new Map(keyReqs.map((k) => [k.title, k.id]));
-    const expByTitle = new Map(expReqs.map((e) => [e.title, e.id]));
-
-    const allAdvantageIds: string[] = [];
-    const allKeyReqIds: string[] = [];
-    let expId: string | undefined;
-
-    for (const tagSpec of availableTags) {
-        if (tagSpec.sourceDictionary === 'order_advantages' && tagSpec.dictionaryTitle) {
-            const id = advByTitle.get(tagSpec.dictionaryTitle);
-            expect(id, `Missing order_advantages UUID for "${tagSpec.dictionaryTitle}"`).toBeTruthy();
-            allAdvantageIds.push(id as string);
-        } else if (tagSpec.sourceDictionary === 'key_requirements' && tagSpec.dictionaryTitle) {
-            const id = keyReqByTitle.get(tagSpec.dictionaryTitle);
-            expect(id, `Missing key_requirements UUID for "${tagSpec.dictionaryTitle}"`).toBeTruthy();
-            allKeyReqIds.push(id as string);
-        } else if (tagSpec.sourceDictionary === 'experience_requirements2' && tagSpec.dictionaryTitle) {
-            const id = expByTitle.get(tagSpec.dictionaryTitle);
-            expect(id, `Missing expirience-requirements UUID for "${tagSpec.dictionaryTitle}"`).toBeTruthy();
-            expId = id;
-        }
-    }
-
-    return {
-        order_advantages: allAdvantageIds,
-        key_requirements: allKeyReqIds,
-        experience_requirements2: expId,
-    };
-}
-
-async function verifyMultiBrandUnionIfAvailable(feedApi: FeedFiltersApi, brands: FeedFilterBrand[]): Promise<void> {
-    if (brands.length < 2) return;
-    const brandA = brands[0].name;
-    const brandB = brands[1].name;
-    const [pageA, pageB, pageUnion] = await Promise.all([
-        feedApi.listOpenOrders({ brands: [brandA], limit: 100 }),
-        feedApi.listOpenOrders({ brands: [brandB], limit: 100 }),
-        feedApi.listOpenOrders({ brands: [brandA, brandB], limit: 100 }),
-    ]);
-    assertBrandPrecision(pageA.results, [brandA], `brand=${brandA}`);
-    assertBrandPrecision(pageB.results, [brandB], `brand=${brandB}`);
-    assertBrandPrecision(pageUnion.results, [brandA, brandB], `brand=${brandA}&brand=${brandB}`);
-    expect(pageUnion.count).toBe(pageA.count + pageB.count);
-}
+import {
+    assertTagRecallAndPrecision,
+    assertBrandPrecision,
+    assertBrandsParityWithCatalog,
+    buildPayloadForAllAvailableTags,
+    verifyMultiBrandUnionIfAvailable,
+    readOnlyFilters,
+    mutatingFilters,
+} from '@tests/api/ds/feed-filters/support/feed-filters.positive.api.support.js';
 
 test.describe(
     'DS Feed Quick Filters API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23553',
@@ -137,15 +29,13 @@ test.describe(
         ],
     },
     () => {
-        const feedApi = new FeedFiltersApi();
-
         test(
             '[API-FEEDFILTER-001] GET /v2/orders/order/feed-filters/ returns canonical 8 tags in exact order and live brands',
             { tag: ['@smoke'] },
             async () => {
                 const [filters, openCatalog] = await Promise.all([
-                    feedApi.getFeedFilters(),
-                    feedApi.listOpenOrders({ limit: 100 }),
+                    readOnlyFilters.feedApi.getFeedFilters(),
+                    readOnlyFilters.feedApi.listOpenOrders({ limit: 100 }),
                 ]);
 
                 expect(
@@ -165,9 +55,9 @@ test.describe(
 
         test('[API-FEEDFILTER-002] HR order dictionaries contain all required #23553 criteria chips', async () => {
             const [advantages, keyReqs, expReqs] = await Promise.all([
-                feedApi.listOrderAdvantages('crm'),
-                feedApi.listKeyRequirements('crm'),
-                feedApi.listExperienceRequirements('crm'),
+                readOnlyFilters.feedApi.listOrderAdvantages('crm'),
+                readOnlyFilters.feedApi.listKeyRequirements('crm'),
+                readOnlyFilters.feedApi.listExperienceRequirements('crm'),
             ]);
 
             const advTitles = new Set(advantages.map((a) => a.title));
@@ -209,9 +99,6 @@ test.describe(
         ],
     },
     () => {
-        const feedApi = new FeedFiltersApi();
-        const ordersApi = new OrdersApi();
-        const contractorsApi = new ContractorsApi();
         let cleanup: CleanupRegistry;
 
         test.beforeEach(() => {
@@ -226,28 +113,28 @@ test.describe(
             test.setTimeout(120_000);
 
             const [advantages, keyReqs, expReqs, leafCategories] = await Promise.all([
-                feedApi.listOrderAdvantages('crm'),
-                feedApi.listKeyRequirements('crm'),
-                feedApi.listExperienceRequirements('crm'),
-                contractorsApi.getLeafCategories(),
+                mutatingFilters.feedApi.listOrderAdvantages('crm'),
+                mutatingFilters.feedApi.listKeyRequirements('crm'),
+                mutatingFilters.feedApi.listExperienceRequirements('crm'),
+                mutatingFilters.contractorsApi.getLeafCategories(),
             ]);
             expect(leafCategories.length).toBeGreaterThan(0);
             const category = leafCategories[0];
 
             const allTagsPayload = buildPayloadForAllAvailableTags(AVAILABLE_FEED_TAGS, advantages, keyReqs, expReqs);
 
-            const taggedOrder = await ordersApi.createVacancyAsHr({
+            const taggedOrder = await mutatingFilters.ordersApi.createVacancyAsHr({
                 categoryId: category.id,
                 categoryName: category.name,
                 testId: `FEEDFILTER-003-ALL-${Date.now()}`,
                 extraPayloadFields: allTagsPayload,
             });
             cleanup.register(`cleanup tagged order ${taggedOrder.order.id}`, async () => {
-                await ordersApi.cleanupOrderAsCrm(taggedOrder.order.id);
+                await mutatingFilters.ordersApi.cleanupOrderAsCrm(taggedOrder.order.id);
             });
-            await ordersApi.changeOrderStatusAsCrm(taggedOrder.order.id, 'active');
+            await mutatingFilters.ordersApi.changeOrderStatusAsCrm(taggedOrder.order.id, 'active');
 
-            const plainOrder = await ordersApi.createVacancyAsHr({
+            const plainOrder = await mutatingFilters.ordersApi.createVacancyAsHr({
                 categoryId: category.id,
                 categoryName: category.name,
                 testId: `FEEDFILTER-003-PLAIN-${Date.now()}`,
@@ -258,12 +145,12 @@ test.describe(
                 },
             });
             cleanup.register(`cleanup plain order ${plainOrder.order.id}`, async () => {
-                await ordersApi.cleanupOrderAsCrm(plainOrder.order.id);
+                await mutatingFilters.ordersApi.cleanupOrderAsCrm(plainOrder.order.id);
             });
-            await ordersApi.changeOrderStatusAsCrm(plainOrder.order.id, 'active');
+            await mutatingFilters.ordersApi.changeOrderStatusAsCrm(plainOrder.order.id, 'active');
 
             for (const tagSpec of AVAILABLE_FEED_TAGS) {
-                const page = await feedApi.listOpenOrders({ tags: [tagSpec.code], limit: 100 });
+                const page = await mutatingFilters.feedApi.listOpenOrders({ tags: [tagSpec.code], limit: 100 });
                 assertTagRecallAndPrecision(page.results, taggedOrder.order.id, [tagSpec.code], `tag=${tagSpec.code}`);
                 expect(
                     page.results.some((o) => o.id === plainOrder.order.id),
@@ -276,9 +163,9 @@ test.describe(
             test.setTimeout(120_000);
 
             const [advantages, leafCategories, hrProfile] = await Promise.all([
-                feedApi.listOrderAdvantages('crm'),
-                contractorsApi.getLeafCategories(),
-                ordersApi.getHrProfile(),
+                mutatingFilters.feedApi.listOrderAdvantages('crm'),
+                mutatingFilters.contractorsApi.getLeafCategories(),
+                mutatingFilters.ordersApi.getHrProfile(),
             ]);
             const category = leafCategories[0];
             const housingId = advantages.find((a) => a.title === 'З проживанням')?.id;
@@ -287,7 +174,7 @@ test.describe(
             expect(nightShiftId, 'Missing "Нічні зміни" UUID').toBeTruthy();
 
             const uniqueCity = 'Київ';
-            const bothOrder = await ordersApi.createVacancyAsHr({
+            const bothOrder = await mutatingFilters.ordersApi.createVacancyAsHr({
                 categoryId: category.id,
                 categoryName: category.name,
                 city: uniqueCity,
@@ -295,11 +182,11 @@ test.describe(
                 extraPayloadFields: { order_advantages: [housingId, nightShiftId] },
             });
             cleanup.register(`cleanup bothOrder ${bothOrder.order.id}`, async () => {
-                await ordersApi.cleanupOrderAsCrm(bothOrder.order.id);
+                await mutatingFilters.ordersApi.cleanupOrderAsCrm(bothOrder.order.id);
             });
-            await ordersApi.changeOrderStatusAsCrm(bothOrder.order.id, 'active');
+            await mutatingFilters.ordersApi.changeOrderStatusAsCrm(bothOrder.order.id, 'active');
 
-            const housingOnlyOrder = await ordersApi.createVacancyAsHr({
+            const housingOnlyOrder = await mutatingFilters.ordersApi.createVacancyAsHr({
                 categoryId: category.id,
                 categoryName: category.name,
                 city: uniqueCity,
@@ -307,11 +194,14 @@ test.describe(
                 extraPayloadFields: { order_advantages: [housingId] },
             });
             cleanup.register(`cleanup housingOnlyOrder ${housingOnlyOrder.order.id}`, async () => {
-                await ordersApi.cleanupOrderAsCrm(housingOnlyOrder.order.id);
+                await mutatingFilters.ordersApi.cleanupOrderAsCrm(housingOnlyOrder.order.id);
             });
-            await ordersApi.changeOrderStatusAsCrm(housingOnlyOrder.order.id, 'active');
+            await mutatingFilters.ordersApi.changeOrderStatusAsCrm(housingOnlyOrder.order.id, 'active');
 
-            const andPage = await feedApi.listOpenOrders({ tags: ['housing', 'night_shift'], limit: 100 });
+            const andPage = await mutatingFilters.feedApi.listOpenOrders({
+                tags: ['housing', 'night_shift'],
+                limit: 100,
+            });
             assertTagRecallAndPrecision(
                 andPage.results,
                 bothOrder.order.id,
@@ -325,7 +215,7 @@ test.describe(
 
             const hrCompanyName = hrProfile.company.name;
             expect(hrCompanyName, 'HR company name must be present').toBeTruthy();
-            const combinedPage = await feedApi.listOpenOrders({
+            const combinedPage = await mutatingFilters.feedApi.listOpenOrders({
                 tags: ['housing', 'night_shift'],
                 brands: [hrCompanyName as string],
                 city: uniqueCity,
@@ -340,45 +230,45 @@ test.describe(
             );
             assertBrandPrecision(combinedPage.results, [hrCompanyName as string], 'combined brand filter');
 
-            const liveFilters = await feedApi.getFeedFilters();
+            const liveFilters = await mutatingFilters.feedApi.getFeedFilters();
             expect(
                 liveFilters.brands.some((b) => b.name === hrCompanyName),
                 `Active HR company "${hrCompanyName}" must appear in GET /v2/orders/order/feed-filters/ brands`
             ).toBe(true);
-            await verifyMultiBrandUnionIfAvailable(feedApi, liveFilters.brands);
+            await verifyMultiBrandUnionIfAvailable(mutatingFilters.feedApi, liveFilters.brands);
         });
 
         test('[API-FEEDFILTER-005] Combined tag + q text search narrows feed results accurately', async () => {
             test.setTimeout(90_000);
 
             const [keyReqs, leafCategories] = await Promise.all([
-                feedApi.listKeyRequirements('crm'),
-                contractorsApi.getLeafCategories(),
+                mutatingFilters.feedApi.listKeyRequirements('crm'),
+                mutatingFilters.contractorsApi.getLeafCategories(),
             ]);
             const category = leafCategories[0];
             const ownCarId = keyReqs.find((k) => k.title === 'Своє авто')?.id;
             expect(ownCarId, 'Missing "Своє авто" UUID').toBeTruthy();
 
-            const created = await ordersApi.createVacancyAsHr({
+            const created = await mutatingFilters.ordersApi.createVacancyAsHr({
                 categoryId: category.id,
                 categoryName: category.name,
                 testId: `FEEDFILTER-005-CAR-${Date.now()}`,
                 extraPayloadFields: { key_requirements: [ownCarId] },
             });
             cleanup.register(`cleanup ownCar order ${created.order.id}`, async () => {
-                await ordersApi.cleanupOrderAsCrm(created.order.id);
+                await mutatingFilters.ordersApi.cleanupOrderAsCrm(created.order.id);
             });
-            await ordersApi.changeOrderStatusAsCrm(created.order.id, 'active');
+            await mutatingFilters.ordersApi.changeOrderStatusAsCrm(created.order.id, 'active');
 
             const queryWord = category.name.trim().split(/\s+/)[0];
-            const page = await feedApi.listOpenOrders({
+            const page = await mutatingFilters.feedApi.listOpenOrders({
                 tags: ['own_car'],
                 q: queryWord,
                 limit: 100,
             });
             assertTagRecallAndPrecision(page.results, created.order.id, ['own_car'], `tags=own_car&q=${queryWord}`);
 
-            const emptyPage = await feedApi.listOpenOrders({
+            const emptyPage = await mutatingFilters.feedApi.listOpenOrders({
                 tags: ['own_car'],
                 q: '__NO_SUCH_SPECIALIZATION_23553__',
                 limit: 100,

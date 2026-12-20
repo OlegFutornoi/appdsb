@@ -25,10 +25,8 @@ import {
 } from '@shared/helpers/orderCancelGuardSetup.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
 test.describe(
-    `Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}`,
+    `Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_api', // product
@@ -416,7 +414,7 @@ test.describe(
 );
 
 test.describe(
-    `Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — ${ISSUE_URL}`,
+    `Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_crm_api', // product

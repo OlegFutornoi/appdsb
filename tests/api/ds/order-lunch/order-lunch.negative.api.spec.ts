@@ -9,7 +9,6 @@ import { getKyivDateOffset } from '@shared/helpers/feedCalendarCases.js';
 import {
     assertDecimalEquals,
     buildBaseExternalOrderPayload,
-    extractCreatedOrderId,
     LUNCH_DURATION_INVALID_BVA_CASES,
     LUNCH_MASS_ASSIGNMENT_CASES,
     LUNCH_PAID_INVALID_BVA_CASES,
@@ -19,50 +18,11 @@ import {
     NON_EXISTENT_LUNCH_ORDER_ID,
 } from '@shared/helpers/orderLunchCases.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function registerSafetyNetOrderCleanup(
-    ordersApi: OrdersApi,
-    status: number,
-    data: unknown,
-    cleanup: CleanupRegistry,
-    label: string
-): void {
-    if (status !== 200 && status !== 201) return;
-    const orderId = extractCreatedOrderId(data);
-    if (orderId) {
-        cleanup.register(`safety-net cleanup ${label} order ${orderId}`, async () => {
-            await ordersApi.cleanupOrderAsCrm(orderId);
-        });
-    }
-}
-
-async function verifyLunchMassAssignmentIgnoredOrRejected(
-    ordersApi: OrdersApi,
-    resStatus: number,
-    resData: unknown,
-    cleanup: CleanupRegistry,
-    label: string
-): Promise<void> {
-    registerSafetyNetOrderCleanup(ordersApi, resStatus, resData, cleanup, label);
-    assertNoServerInfoLeak(resData);
-    expect([200, 201, 400, 422], `Mass assignment "${label}" returned unexpected ${resStatus}`).toContain(resStatus);
-
-    if (resStatus !== 200 && resStatus !== 201) {
-        return;
-    }
-    const createdId = requireDefined(
-        extractCreatedOrderId(resData),
-        `2xx response for "${label}" must include order id`
-    );
-    const detail = await ordersApi.getOrderAsHr(createdId);
-    expect(detail.status, `Mass assignment "${label}" must NOT bypass moderation`).not.toBe('active');
-}
-
-async function resolveTestCategory(contractorsApi: ContractorsApi): Promise<{ id: string; name: string }> {
-    const categories = await contractorsApi.getLeafCategories();
-    const first = requireDefined(categories[0], 'Expected at least 1 leaf category for order-lunch negative tests');
-    return { id: first.id, name: first.name };
-}
+import {
+    registerSafetyNetOrderCleanup,
+    verifyLunchMassAssignmentIgnoredOrRejected,
+    resolveTestCategory,
+} from '@tests/api/ds/order-lunch/support/order-lunch.negative.api.support.js';
 
 test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23601', () => {
     test.describe(

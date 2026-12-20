@@ -20,9 +20,7 @@ import {
     seedContractorShiftStatus,
 } from '@shared/helpers/orderCancelGuardSetup.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
-describe(`E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}`, () => {
+describe(`E2E Order Cancel Push & Live Shift UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615`, () => {
     // Tags: @ds @e2e @mutating @regression @positive @orders
     let cleanup: CleanupRegistry;
 

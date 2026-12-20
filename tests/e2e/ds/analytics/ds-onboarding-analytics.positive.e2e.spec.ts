@@ -1,6 +1,5 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
-import { getEnv } from '@config/env.js';
 import { DevToolsScreen } from '@ds/screens/DevToolsScreen.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { OnboardingScreen } from '@ds/screens/OnboardingScreen.js';
@@ -12,17 +11,7 @@ import {
     ensureProxymanRunning,
     type CapturedAnalyticsRequest,
 } from '@shared/helpers/proxymanCapture.js';
-
-function requireOnboardingE2eEnv(): { bundleId: string; apiDomain: string } {
-    const env = getEnv();
-    if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL) {
-        throw new Error(`Missing DS_BUNDLE_ID or ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return {
-        bundleId: env.DS_BUNDLE_ID,
-        apiDomain: new URL(env.ADMIN_API_URL).hostname,
-    };
-}
+import { requireOnboardingE2eEnv } from '@tests/e2e/ds/analytics/support/ds-onboarding-analytics.positive.e2e.support.js';
 
 describe('E2E DS Onboarding Flow & Analytics Events (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @smoke @regression @positive @mutating @launch', () => {
     afterEach(async () => {

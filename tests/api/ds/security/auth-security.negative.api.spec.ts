@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import {
@@ -7,22 +6,10 @@ import {
     SECURITY_FUZZ_PAYLOADS,
     assertNoServerInfoLeak,
 } from '@shared/helpers/testDataGenerators.js';
-
-function getRequiredApiUrl(): string {
-    const apiUrl = getEnv().ADMIN_API_URL;
-    if (!apiUrl) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
-    }
-    return apiUrl;
-}
-
-function getRequiredContractorCreds(): { phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.DS_CONTRACTOR_PHONE || !env.DS_CONTRACTOR_OTP) {
-        throw new Error(`Missing DS_CONTRACTOR_PHONE or DS_CONTRACTOR_OTP in .env.${env.TEST_ENV}`);
-    }
-    return { phone: env.DS_CONTRACTOR_PHONE, otp: env.DS_CONTRACTOR_OTP };
-}
+import {
+    getRequiredApiUrl,
+    getRequiredContractorCreds,
+} from '@tests/api/ds/security/support/auth-security.negative.api.support.js';
 
 test.describe('Towork API Security & Boundary Audit @ds_api @ds_crm_api @security @regression @negative @mutating @auth', () => {
     test('[API-SEC-001] Protected CRM and Contractor endpoints reject unauthenticated requests with 401', async () => {

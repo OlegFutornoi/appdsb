@@ -1,5 +1,4 @@
 import { expect, test } from '@shared/fixtures/apiTest.js';
-import { getEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
@@ -10,19 +9,7 @@ import { generateContractorData } from '@shared/helpers/contractorDataFactory.js
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
-
-function requireShiftApiEnv(): { apiUrl: string; phone: string; otp: string; envName: string } {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE || !env.DS_CONTRACTOR_2_OTP) {
-        throw new Error(`Missing ADMIN_API_URL, DS_CONTRACTOR_2_PHONE, or DS_CONTRACTOR_2_OTP for ${env.TEST_ENV}`);
-    }
-    return {
-        apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_2_PHONE,
-        otp: env.DS_CONTRACTOR_2_OTP,
-        envName: env.TEST_ENV,
-    };
-}
+import { requireShiftApiEnv } from '@tests/api/ds/shift-lifecycle/support/full-shift-flow.positive.api.support.js';
 
 test.describe(
     'Shift Lifecycle — Full Cross-System API Flow',

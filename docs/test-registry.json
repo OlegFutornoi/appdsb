@@ -61,7 +61,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 45
+            "line": 28
         },
         {
             "id": "API-ANALYTICS-002",
@@ -80,7 +80,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 149
+            "line": 132
         },
         {
             "id": "API-ANALYTICS-003",
@@ -100,7 +100,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
-            "line": 30
+            "line": 22
         },
         {
             "id": "API-ANALYTICS-004",
@@ -118,7 +118,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 269
+            "line": 252
         },
         {
             "id": "API-ANALYTICS-005",
@@ -136,7 +136,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 355
+            "line": 338
         },
         {
             "id": "API-ANALYTICS-006",
@@ -154,7 +154,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 407
+            "line": 390
         },
         {
             "id": "API-ANALYTICS-007",
@@ -172,7 +172,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 519
+            "line": 502
         },
         {
             "id": "API-ANALYTICS-008",
@@ -190,7 +190,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.positive.api.spec.ts",
-            "line": 542
+            "line": 525
         },
         {
             "id": "API-ANALYTICS-009",
@@ -208,7 +208,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts",
-            "line": 38
+            "line": 24
         },
         {
             "id": "API-ANALYTICS-010",
@@ -226,7 +226,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-apply-analytics.positive.api.spec.ts",
-            "line": 163
+            "line": 149
         },
         {
             "id": "API-ANALYTICS-012",
@@ -246,7 +246,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
-            "line": 95
+            "line": 87
         },
         {
             "id": "API-ANALYTICS-013",
@@ -266,7 +266,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
-            "line": 186
+            "line": 178
         },
         {
             "id": "API-ANALYTICS-014",
@@ -286,7 +286,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/session-analytics.negative.api.spec.ts",
-            "line": 342
+            "line": 334
         },
         {
             "id": "API-ANALYTICS-015",
@@ -305,7 +305,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
-            "line": 60
+            "line": 19
         },
         {
             "id": "API-ANALYTICS-016",
@@ -323,7 +323,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
-            "line": 98
+            "line": 57
         },
         {
             "id": "API-ANALYTICS-017",
@@ -341,7 +341,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.positive.api.spec.ts",
-            "line": 164
+            "line": 123
         },
         {
             "id": "API-ANALYTICS-018",
@@ -361,7 +361,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.negative.api.spec.ts",
-            "line": 28
+            "line": 20
         },
         {
             "id": "API-ANALYTICS-019",
@@ -380,7 +380,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.negative.api.spec.ts",
-            "line": 103
+            "line": 95
         },
         {
             "id": "API-AUTH-001",
@@ -400,7 +400,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.positive.api.spec.ts",
-            "line": 30
+            "line": 22
         },
         {
             "id": "API-AUTH-002",
@@ -420,7 +420,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
-            "line": 27
+            "line": 19
         },
         {
             "id": "API-AUTH-003",
@@ -440,7 +440,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/auth/crm-auth.negative.api.spec.ts",
-            "line": 39
+            "line": 31
         },
         {
             "id": "API-CLONE-001",
@@ -459,7 +459,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
-            "line": 56
+            "line": 31
         },
         {
             "id": "API-CLONE-002",
@@ -478,7 +478,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
-            "line": 156
+            "line": 131
         },
         {
             "id": "API-CLONE-003",
@@ -498,7 +498,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 86
+            "line": 29
         },
         {
             "id": "API-CLONE-004",
@@ -518,7 +518,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 100
+            "line": 43
         },
         {
             "id": "API-CLONE-005",
@@ -538,7 +538,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 136
+            "line": 79
         },
         {
             "id": "API-CLONE-006",
@@ -556,7 +556,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.positive.api.spec.ts",
-            "line": 235
+            "line": 210
         },
         {
             "id": "API-CLONE-007",
@@ -575,7 +575,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-clone/order-clone.negative.api.spec.ts",
-            "line": 163
+            "line": 106
         },
         {
             "id": "API-CRMLOGIC-001",
@@ -672,7 +672,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.negative.api.spec.ts",
-            "line": 29
+            "line": 26
         },
         {
             "id": "API-DEEPLINK-001",
@@ -847,7 +847,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts",
-            "line": 77
+            "line": 25
         },
         {
             "id": "API-FEED-002",
@@ -866,7 +866,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts",
-            "line": 101
+            "line": 49
         },
         {
             "id": "API-FEED-003",
@@ -886,7 +886,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-ranking/feed-ranking.negative.api.spec.ts",
-            "line": 32
+            "line": 24
         },
         {
             "id": "API-FEEDCAL-001",
@@ -905,7 +905,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 108
+            "line": 34
         },
         {
             "id": "API-FEEDCAL-002",
@@ -924,7 +924,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 190
+            "line": 114
         },
         {
             "id": "API-FEEDCAL-003",
@@ -942,7 +942,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 279
+            "line": 201
         },
         {
             "id": "API-FEEDCAL-004",
@@ -960,7 +960,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 142
+            "line": 68
         },
         {
             "id": "API-FEEDCAL-005",
@@ -981,7 +981,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 155
+            "line": 46
         },
         {
             "id": "API-FEEDCAL-006",
@@ -1001,7 +1001,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 315
+            "line": 236
         },
         {
             "id": "API-FEEDCAL-007",
@@ -1022,7 +1022,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 164
+            "line": 58
         },
         {
             "id": "API-FEEDCAL-008",
@@ -1043,7 +1043,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 179
+            "line": 73
         },
         {
             "id": "API-FEEDCAL-009",
@@ -1061,7 +1061,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 397
+            "line": 319
         },
         {
             "id": "API-FEEDCAL-010",
@@ -1079,7 +1079,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 465
+            "line": 387
         },
         {
             "id": "API-FEEDCAL-011",
@@ -1097,7 +1097,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.positive.api.spec.ts",
-            "line": 533
+            "line": 455
         },
         {
             "id": "API-FEEDCAL-012",
@@ -1117,7 +1117,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 323
+            "line": 247
         },
         {
             "id": "API-FEEDCAL-013",
@@ -1138,7 +1138,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 205
+            "line": 106
         },
         {
             "id": "API-FEEDCAL-014",
@@ -1159,7 +1159,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
-            "line": 220
+            "line": 128
         },
         {
             "id": "API-FEEDFILTER-001",
@@ -1178,7 +1178,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
-            "line": 142
+            "line": 32
         },
         {
             "id": "API-FEEDFILTER-002",
@@ -1196,7 +1196,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
-            "line": 166
+            "line": 56
         },
         {
             "id": "API-FEEDFILTER-003",
@@ -1214,7 +1214,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
-            "line": 225
+            "line": 112
         },
         {
             "id": "API-FEEDFILTER-004",
@@ -1232,7 +1232,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
-            "line": 275
+            "line": 162
         },
         {
             "id": "API-FEEDFILTER-005",
@@ -1250,7 +1250,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
-            "line": 351
+            "line": 241
         },
         {
             "id": "API-FEEDFILTER-006",
@@ -1269,7 +1269,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
-            "line": 54
+            "line": 28
         },
         {
             "id": "API-FEEDFILTER-007",
@@ -1288,7 +1288,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
-            "line": 67
+            "line": 41
         },
         {
             "id": "API-FEEDFILTER-008",
@@ -1306,7 +1306,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/feed-filters/feed-filters.negative.api.spec.ts",
-            "line": 96
+            "line": 68
         },
         {
             "id": "API-INFRA-001",
@@ -1374,7 +1374,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 43
+            "line": 37
         },
         {
             "id": "API-INFRA-005",
@@ -1391,7 +1391,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 75
+            "line": 69
         },
         {
             "id": "API-INFRA-006",
@@ -1408,7 +1408,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 91
+            "line": 85
         },
         {
             "id": "API-INFRA-007",
@@ -1425,7 +1425,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 131
+            "line": 125
         },
         {
             "id": "API-INFRA-008",
@@ -1442,7 +1442,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 34
+            "line": 14
         },
         {
             "id": "API-INFRA-009",
@@ -1459,7 +1459,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 104
+            "line": 84
         },
         {
             "id": "API-INFRA-010",
@@ -1476,7 +1476,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 146
+            "line": 126
         },
         {
             "id": "API-INFRA-011",
@@ -1493,7 +1493,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 229
+            "line": 209
         },
         {
             "id": "API-INFRA-012",
@@ -1510,7 +1510,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 259
+            "line": 239
         },
         {
             "id": "API-INFRA-013",
@@ -1527,7 +1527,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 272
+            "line": 252
         },
         {
             "id": "API-INFRA-014",
@@ -1544,7 +1544,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 282
+            "line": 276
         },
         {
             "id": "API-INFRA-015",
@@ -1561,7 +1561,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 314
+            "line": 308
         },
         {
             "id": "API-INFRA-016",
@@ -1578,7 +1578,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
-            "line": 346
+            "line": 326
         },
         {
             "id": "API-LUNCH-001",
@@ -1596,7 +1596,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 38
+            "line": 27
         },
         {
             "id": "API-LUNCH-002",
@@ -1614,7 +1614,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 125
+            "line": 114
         },
         {
             "id": "API-LUNCH-003",
@@ -1632,7 +1632,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 494
+            "line": 483
         },
         {
             "id": "API-LUNCH-004",
@@ -1650,7 +1650,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 205
+            "line": 194
         },
         {
             "id": "API-LUNCH-005",
@@ -1668,7 +1668,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 356
+            "line": 345
         },
         {
             "id": "API-LUNCH-006",
@@ -1686,7 +1686,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 595
+            "line": 584
         },
         {
             "id": "API-LUNCH-007",
@@ -1704,7 +1704,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.positive.api.spec.ts",
-            "line": 700
+            "line": 689
         },
         {
             "id": "API-LUNCH-008",
@@ -1722,7 +1722,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 129
+            "line": 89
         },
         {
             "id": "API-LUNCH-009",
@@ -1740,7 +1740,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 163
+            "line": 123
         },
         {
             "id": "API-LUNCH-010",
@@ -1758,7 +1758,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 276
+            "line": 236
         },
         {
             "id": "API-LUNCH-011",
@@ -1776,7 +1776,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 80
+            "line": 40
         },
         {
             "id": "API-LUNCH-012",
@@ -1794,7 +1794,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 330
+            "line": 290
         },
         {
             "id": "API-LUNCH-013",
@@ -1812,7 +1812,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 417
+            "line": 377
         },
         {
             "id": "API-LUNCH-014",
@@ -1830,7 +1830,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-lunch/order-lunch.negative.api.spec.ts",
-            "line": 457
+            "line": 417
         },
         {
             "id": "API-MANUALSEC-001",
@@ -1902,7 +1902,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
-            "line": 91
+            "line": 88
         },
         {
             "id": "API-MANUALSEC-005",
@@ -1920,7 +1920,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
-            "line": 142
+            "line": 139
         },
         {
             "id": "API-MANUALSEC-006",
@@ -1938,7 +1938,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
-            "line": 41
+            "line": 38
         },
         {
             "id": "API-MANUALSEC-007",
@@ -1956,7 +1956,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/manual-security-check/manual-security-check.negative.api.spec.ts",
-            "line": 196
+            "line": 193
         },
         {
             "id": "API-ONBOARD-001",
@@ -1975,7 +1975,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 41
+            "line": 34
         },
         {
             "id": "API-ONBOARD-002",
@@ -1993,7 +1993,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 90
+            "line": 83
         },
         {
             "id": "API-ONBOARD-003",
@@ -2013,7 +2013,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.negative.api.spec.ts",
-            "line": 37
+            "line": 34
         },
         {
             "id": "API-ONBOARD-004",
@@ -2031,7 +2031,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 115
+            "line": 108
         },
         {
             "id": "API-ONBOARD-005",
@@ -2051,7 +2051,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.negative.api.spec.ts",
-            "line": 105
+            "line": 102
         },
         {
             "id": "API-ONBOARD-006",
@@ -2069,14 +2069,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/onboarding/onboarding.positive.api.spec.ts",
-            "line": 348
+            "line": 341
         },
         {
             "id": "API-ORDERCANCEL-001",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "CRM cancel (cancelled) transitions only unstarted shifts to refused_auto and preserves worked/started/miss_work shifts with audit integrity",
             "tags": [
                 "@ds_api",
@@ -2088,14 +2088,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 45
+            "line": 43
         },
         {
             "id": "API-ORDERCANCEL-002",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "CRM deactivate (deactivated) parity with cancelled + past-start assigned shift still becomes refused_auto",
             "tags": [
                 "@ds_api",
@@ -2107,14 +2107,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 107
+            "line": 105
         },
         {
             "id": "API-ORDERCANCEL-003",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Edge order compositions: empty order, worked-only, applied-only, already-cancelled shifts, and paused order",
             "tags": [
                 "@ds_api",
@@ -2126,14 +2126,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 162
+            "line": 160
         },
         {
             "id": "API-ORDERCANCEL-004",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Pushless contractor with assigned shift cancels cleanly without error and zero WS leak on preserved shifts",
             "tags": [
                 "@ds_api",
@@ -2145,14 +2145,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 297
+            "line": 295
         },
         {
             "id": "API-ORDERCANCEL-005",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Same contractor with agreed + assigned shifts and 2 assigned shifts on same order updates selectively",
             "tags": [
                 "@ds_api",
@@ -2164,14 +2164,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 357
+            "line": 355
         },
         {
             "id": "API-ORDERCANCEL-006",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Live working shift on cancelled order completes pause -> resume -> stop -> report -> agreed with parity against active control shift",
             "tags": [
                 "@ds_api",
@@ -2183,14 +2183,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 410
+            "line": 408
         },
         {
             "id": "API-ORDERCANCEL-007",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Live paused shift on cancelled order resumes -> stops -> reports -> compliance cleanly",
             "tags": [
                 "@ds_api",
@@ -2202,14 +2202,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 485
+            "line": 483
         },
         {
             "id": "API-ORDERCANCEL-008",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Unprotected shift deletion succeeds (empty, applied, assigned, refused) and PUT time update on worked shift succeeds",
             "tags": [
                 "@ds_api",
@@ -2221,14 +2221,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 523
+            "line": 521
         },
         {
             "id": "API-ORDERCANCEL-009",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Cancel confirm contract (missing or string \"true\" -> 400) and double-cancel idempotency",
             "tags": [
                 "@ds_api",
@@ -2240,14 +2240,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 45
+            "line": 43
         },
         {
             "id": "API-ORDERCANCEL-010",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "HR cannot cancel or deactivate an order with unfinished shifts (403)",
             "tags": [
                 "@ds_api",
@@ -2259,14 +2259,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 106
+            "line": 104
         },
         {
             "id": "API-ORDERCANCEL-011",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Direct DELETE shift is blocked (409) for all 7 protected statuses and on cancelled orders",
             "tags": [
                 "@ds_api",
@@ -2278,14 +2278,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 146
+            "line": 144
         },
         {
             "id": "API-ORDERCANCEL-012",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Mixed shift (agreed + assigned) blocks DELETE (409) and leaves assigned contractor untouched",
             "tags": [
                 "@ds_api",
@@ -2297,14 +2297,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 206
+            "line": 204
         },
         {
             "id": "API-ORDERCANCEL-013",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Atomic PATCH rollback: omitting protected shift rejects 400 and preserves short_description and co-removed free shift",
             "tags": [
                 "@ds_api",
@@ -2316,14 +2316,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 252
+            "line": 250
         },
         {
             "id": "API-ORDERCANCEL-014",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "OWASP API2 Auth: unauthenticated and invalid JWT on nil UUID return 401",
             "tags": [
                 "@ds_crm_api",
@@ -2336,14 +2336,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 432
+            "line": 430
         },
         {
             "id": "API-ORDERCANCEL-015",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Read-Only Auth & Identifier BVA) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Identifier BVA on nil/malformed UUID returns exact pinned 404 without 5xx",
             "tags": [
                 "@ds_crm_api",
@@ -2356,14 +2356,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 458
+            "line": 456
         },
         {
             "id": "API-ORDERCANCEL-016",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "OWASP API8 injection & fuzzing on change-status and PATCH rollback returns clean 400 without 5xx",
             "tags": [
                 "@ds_api",
@@ -2375,14 +2375,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 316
+            "line": 314
         },
         {
             "id": "API-ORDERCANCEL-017",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Negative & Atomicity) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "OWASP API5 BFLA: Contractor JWT on real order change-status and DELETE shift returns 403 and leaves order unchanged",
             "tags": [
                 "@ds_api",
@@ -2394,14 +2394,14 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.negative.api.spec.ts",
-            "line": 365
+            "line": 363
         },
         {
             "id": "API-ORDERCANCEL-018",
             "domain": "DS API",
             "runner": "playwright-api",
             "feature": "order-cancel-guard",
-            "suite": "Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}",
+            "suite": "Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Concurrent start vs order cancel produces consistent state without 5xx (working preserved or refused_auto rejects start)",
             "tags": [
                 "@ds_api",
@@ -2413,7 +2413,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
-            "line": 603
+            "line": 601
         },
         {
             "id": "API-ORDERSEARCH-001",
@@ -2433,7 +2433,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 121
+            "line": 31
         },
         {
             "id": "API-ORDERSEARCH-002",
@@ -2452,7 +2452,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 159
+            "line": 69
         },
         {
             "id": "API-ORDERSEARCH-003",
@@ -2473,7 +2473,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 147
+            "line": 33
         },
         {
             "id": "API-ORDERSEARCH-004",
@@ -2492,7 +2492,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 172
+            "line": 82
         },
         {
             "id": "API-ORDERSEARCH-005",
@@ -2510,7 +2510,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 295
+            "line": 205
         },
         {
             "id": "API-ORDERSEARCH-006",
@@ -2529,7 +2529,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 276
+            "line": 162
         },
         {
             "id": "API-ORDERSEARCH-007",
@@ -2548,7 +2548,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 220
+            "line": 130
         },
         {
             "id": "API-ORDERSEARCH-008",
@@ -2566,7 +2566,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
-            "line": 349
+            "line": 259
         },
         {
             "id": "API-ORDERSEARCH-009",
@@ -2587,7 +2587,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-search/order-search.negative.api.spec.ts",
-            "line": 194
+            "line": 80
         },
         {
             "id": "API-QUEUE-001",
@@ -2756,7 +2756,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 29
+            "line": 10
         },
         {
             "id": "API-REG-002",
@@ -2776,7 +2776,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 36
+            "line": 11
         },
         {
             "id": "API-REG-003",
@@ -2796,7 +2796,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 66
+            "line": 41
         },
         {
             "id": "API-REG-004",
@@ -2816,7 +2816,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 155
+            "line": 130
         },
         {
             "id": "API-REG-005",
@@ -2836,7 +2836,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 172
+            "line": 147
         },
         {
             "id": "API-REG-006",
@@ -2856,7 +2856,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 283
+            "line": 258
         },
         {
             "id": "API-REG-007",
@@ -2875,7 +2875,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.positive.api.spec.ts",
-            "line": 94
+            "line": 75
         },
         {
             "id": "API-REG-008",
@@ -2895,7 +2895,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractors/contractor-registration.negative.api.spec.ts",
-            "line": 350
+            "line": 325
         },
         {
             "id": "API-SEC-001",
@@ -2915,7 +2915,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
-            "line": 28
+            "line": 15
         },
         {
             "id": "API-SEC-002",
@@ -2935,7 +2935,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
-            "line": 44
+            "line": 31
         },
         {
             "id": "API-SEC-003",
@@ -2956,7 +2956,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/auth-security.negative.api.spec.ts",
-            "line": 62
+            "line": 49
         },
         {
             "id": "API-SEC-004",
@@ -2976,7 +2976,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
-            "line": 36
+            "line": 14
         },
         {
             "id": "API-SEC-005",
@@ -2996,7 +2996,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
-            "line": 63
+            "line": 41
         },
         {
             "id": "API-SEC-006",
@@ -3016,7 +3016,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/security/registration-security.negative.api.spec.ts",
-            "line": 115
+            "line": 93
         },
         {
             "id": "API-SECCHECK-001",
@@ -3197,7 +3197,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/full-shift-flow.positive.api.spec.ts",
-            "line": 40
+            "line": 27
         },
         {
             "id": "API-SHIFT-002",
@@ -3217,7 +3217,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-lifecycle.negative.api.spec.ts",
-            "line": 39
+            "line": 25
         },
         {
             "id": "API-SHIFT-003",
@@ -3238,7 +3238,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 104
+            "line": 31
         },
         {
             "id": "API-SHIFT-004",
@@ -3259,7 +3259,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/order-creation.negative.api.spec.ts",
-            "line": 223
+            "line": 150
         },
         {
             "id": "API-SHIFT-005",
@@ -3378,7 +3378,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 26
+            "line": 27
         },
         {
             "id": "API-SHIFT-011",
@@ -3398,7 +3398,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-lifecycle/shift-transit.negative.api.spec.ts",
-            "line": 121
+            "line": 115
         },
         {
             "id": "API-SHIFT-012",
@@ -4233,7 +4233,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts",
-            "line": 54
+            "line": 27
         },
         {
             "id": "API-WITHDRAW-002",
@@ -4252,7 +4252,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/shift-withdraw.positive.api.spec.ts",
-            "line": 113
+            "line": 86
         },
         {
             "id": "API-WITHDRAW-003",
@@ -4272,7 +4272,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/shift-withdraw.negative.api.spec.ts",
-            "line": 45
+            "line": 28
         },
         {
             "id": "API-WITHDRAW-004",
@@ -4290,7 +4290,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
-            "line": 47
+            "line": 31
         },
         {
             "id": "API-WITHDRAW-005",
@@ -4308,7 +4308,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
-            "line": 178
+            "line": 162
         },
         {
             "id": "API-WITHDRAW-006",
@@ -4326,7 +4326,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.positive.api.spec.ts",
-            "line": 260
+            "line": 244
         },
         {
             "id": "API-WITHDRAW-007",
@@ -4346,7 +4346,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.negative.api.spec.ts",
-            "line": 37
+            "line": 33
         },
         {
             "id": "API-WITHDRAW-008",
@@ -4366,7 +4366,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/shift-withdraw/crm-withdrawn-apply-requests.negative.api.spec.ts",
-            "line": 129
+            "line": 125
         },
         {
             "id": "CRM-CLONE-001",
@@ -4385,7 +4385,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-clone/order-clone.positive.web.spec.ts",
-            "line": 26
+            "line": 22
         },
         {
             "id": "CRM-CLONE-002",
@@ -4647,7 +4647,7 @@
             "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-cancel-guard",
-            "suite": "CRM Order Cancel & Worked-Shift Deletion Guard (Negative) — ${ISSUE_URL}",
+            "suite": "CRM Order Cancel & Worked-Shift Deletion Guard (Negative) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Deleting protected agreed shift in CRM Web UI edit mode shows error (400) and preserves shift (V1)",
             "tags": [
                 "@ds_crm",
@@ -4658,14 +4658,14 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-cancel-guard/order-cancel-guard.negative.web.spec.ts",
-            "line": 32
+            "line": 30
         },
         {
             "id": "CRM-ORDERCANCEL-002",
             "domain": "DS CRM Web",
             "runner": "playwright-crm",
             "feature": "order-cancel-guard",
-            "suite": "CRM Order Cancel & Live Shift Visibility (Positive) — ${ISSUE_URL}",
+            "suite": "CRM Order Cancel & Live Shift Visibility (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Cancelled order with live working shift remains visible and inspectable in CRM Web UI with zero runtime errors (B7)",
             "tags": [
                 "@ds_crm",
@@ -4676,7 +4676,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-cancel-guard/order-cancel-guard.positive.web.spec.ts",
-            "line": 31
+            "line": 29
         },
         {
             "id": "CRM-ORDERSEARCH-001",
@@ -4696,7 +4696,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
-            "line": 76
+            "line": 30
         },
         {
             "id": "CRM-ORDERSEARCH-002",
@@ -4715,7 +4715,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
-            "line": 154
+            "line": 108
         },
         {
             "id": "CRM-ORDERSEARCH-003",
@@ -4733,7 +4733,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
-            "line": 356
+            "line": 310
         },
         {
             "id": "CRM-ORDERSEARCH-004",
@@ -4773,7 +4773,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
-            "line": 258
+            "line": 212
         },
         {
             "id": "CRM-ORDERSEARCH-006",
@@ -4791,7 +4791,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
-            "line": 460
+            "line": 400
         },
         {
             "id": "CRM-SECCHECK-001",
@@ -4866,7 +4866,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/withdrawn-apply-requests/withdrawn-apply-requests.positive.web.spec.ts",
-            "line": 29
+            "line": 26
         },
         {
             "id": "CRM-WITHDRAW-002",
@@ -4884,7 +4884,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/withdrawn-apply-requests/withdrawn-apply-requests.positive.web.spec.ts",
-            "line": 111
+            "line": 108
         },
         {
             "id": "DS-AUTH-001",
@@ -4904,7 +4904,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.positive.spec.ts",
-            "line": 55
+            "line": 53
         },
         {
             "id": "DS-AUTH-002",
@@ -4924,7 +4924,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/auth/phone-otp-login.negative.spec.ts",
-            "line": 40
+            "line": 36
         },
         {
             "id": "DS-FEEDCAL-001",
@@ -4942,7 +4942,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
-            "line": 72
+            "line": 58
         },
         {
             "id": "DS-FEEDCAL-002",
@@ -4961,7 +4961,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
-            "line": 181
+            "line": 162
         },
         {
             "id": "DS-FEEDCAL-003",
@@ -4980,7 +4980,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
-            "line": 230
+            "line": 215
         },
         {
             "id": "DS-FEEDCAL-004",
@@ -4999,7 +4999,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.negative.spec.ts",
-            "line": 75
+            "line": 68
         },
         {
             "id": "DS-FEEDCAL-005",
@@ -5018,7 +5018,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.negative.spec.ts",
-            "line": 107
+            "line": 100
         },
         {
             "id": "DS-FEEDCAL-006",
@@ -5036,7 +5036,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
-            "line": 349
+            "line": 341
         },
         {
             "id": "DS-FEEDCAL-007",
@@ -5055,7 +5055,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-calendar/feed-calendar.positive.spec.ts",
-            "line": 537
+            "line": 569
         },
         {
             "id": "DS-FEEDCHIPS-001",
@@ -5073,7 +5073,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts",
-            "line": 65
+            "line": 53
         },
         {
             "id": "DS-FEEDCHIPS-002",
@@ -5091,7 +5091,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/feed-chips/feed-chips.positive.spec.ts",
-            "line": 169
+            "line": 153
         },
         {
             "id": "DS-FEEDCHIPS-003",
@@ -5110,7 +5110,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts",
-            "line": 69
+            "line": 61
         },
         {
             "id": "DS-FEEDCHIPS-004",
@@ -5129,7 +5129,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/feed-chips/feed-chips.negative.spec.ts",
-            "line": 94
+            "line": 86
         },
         {
             "id": "DS-INVUI-001",
@@ -5147,7 +5147,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 139
+            "line": 73
         },
         {
             "id": "DS-INVUI-002",
@@ -5165,7 +5165,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 175
+            "line": 109
         },
         {
             "id": "DS-INVUI-003",
@@ -5183,7 +5183,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 219
+            "line": 153
         },
         {
             "id": "DS-INVUI-004",
@@ -5201,7 +5201,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 256
+            "line": 190
         },
         {
             "id": "DS-INVUI-005",
@@ -5219,7 +5219,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 305
+            "line": 239
         },
         {
             "id": "DS-INVUI-006",
@@ -5237,7 +5237,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 350
+            "line": 284
         },
         {
             "id": "DS-QUEUE-001",
@@ -5255,7 +5255,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
-            "line": 135
+            "line": 61
         },
         {
             "id": "DS-QUEUE-002",
@@ -5273,7 +5273,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
-            "line": 178
+            "line": 104
         },
         {
             "id": "DS-QUEUE-003",
@@ -5291,7 +5291,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/shift-queue/shift-queue.positive.spec.ts",
-            "line": 222
+            "line": 148
         },
         {
             "id": "DS-QUEUE-004",
@@ -5309,7 +5309,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts",
-            "line": 134
+            "line": 60
         },
         {
             "id": "DS-QUEUE-005",
@@ -5327,7 +5327,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/shift-queue/shift-queue.negative.spec.ts",
-            "line": 167
+            "line": 93
         },
         {
             "id": "DS-REG-001",
@@ -5346,7 +5346,7 @@
             ],
             "severity": "blocker",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.positive.spec.ts",
-            "line": 54
+            "line": 50
         },
         {
             "id": "DS-REG-002",
@@ -5365,7 +5365,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/registration/contractor-registration.negative.spec.ts",
-            "line": 52
+            "line": 48
         },
         {
             "id": "DS-SHIFTCAL-001",
@@ -5383,7 +5383,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 89
+            "line": 57
         },
         {
             "id": "DS-SHIFTCAL-002",
@@ -5401,7 +5401,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 119
+            "line": 87
         },
         {
             "id": "DS-SHIFTCAL-003",
@@ -5419,7 +5419,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 167
+            "line": 135
         },
         {
             "id": "DS-SHIFTCAL-004",
@@ -5437,7 +5437,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 222
+            "line": 190
         },
         {
             "id": "DS-SHIFTCAL-005",
@@ -5455,7 +5455,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 284
+            "line": 252
         },
         {
             "id": "DS-SHIFTCAL-006",
@@ -5473,7 +5473,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.positive.spec.ts",
-            "line": 319
+            "line": 287
         },
         {
             "id": "DS-SHIFTCAL-007",
@@ -5491,7 +5491,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
-            "line": 76
+            "line": 51
         },
         {
             "id": "DS-SHIFTCAL-008",
@@ -5509,7 +5509,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
-            "line": 100
+            "line": 75
         },
         {
             "id": "DS-SHIFTCAL-009",
@@ -5527,7 +5527,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
-            "line": 126
+            "line": 101
         },
         {
             "id": "DS-SHIFTCAL-010",
@@ -5545,7 +5545,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts",
-            "line": 145
+            "line": 120
         },
         {
             "id": "DS-SMOKE-001",
@@ -5583,7 +5583,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/app-version/app-version.positive.api.spec.ts",
-            "line": 47
+            "line": 35
         },
         {
             "id": "DSB-BILLING-001",
@@ -5679,7 +5679,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
-            "line": 37
+            "line": 25
         },
         {
             "id": "DSB-BILLING-006",
@@ -5699,7 +5699,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
-            "line": 62
+            "line": 50
         },
         {
             "id": "DSB-BILLING-007",
@@ -5719,7 +5719,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/billing/billing.negative.api.spec.ts",
-            "line": 102
+            "line": 90
         },
         {
             "id": "DSB-DASH-001",
@@ -5738,7 +5738,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 156
+            "line": 26
         },
         {
             "id": "DSB-DASH-002",
@@ -5757,7 +5757,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 179
+            "line": 49
         },
         {
             "id": "DSB-DASH-003",
@@ -5775,7 +5775,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 198
+            "line": 68
         },
         {
             "id": "DSB-DASH-004",
@@ -5793,7 +5793,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 241
+            "line": 111
         },
         {
             "id": "DSB-DASH-005",
@@ -5811,7 +5811,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 283
+            "line": 153
         },
         {
             "id": "DSB-DASH-006",
@@ -5829,7 +5829,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 326
+            "line": 196
         },
         {
             "id": "DSB-DASH-007",
@@ -5847,7 +5847,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 413
+            "line": 283
         },
         {
             "id": "DSB-DASH-008",
@@ -5866,7 +5866,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
-            "line": 29
+            "line": 21
         },
         {
             "id": "DSB-DASH-009",
@@ -5885,7 +5885,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
-            "line": 45
+            "line": 37
         },
         {
             "id": "DSB-DASH-010",
@@ -5904,7 +5904,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.negative.api.spec.ts",
-            "line": 80
+            "line": 72
         },
         {
             "id": "DSB-DASH-011",
@@ -5922,7 +5922,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/dashboard.positive.api.spec.ts",
-            "line": 385
+            "line": 255
         },
         {
             "id": "DSB-DASH-012",
@@ -5941,7 +5941,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 51
+            "line": 26
         },
         {
             "id": "DSB-DASH-013",
@@ -5959,7 +5959,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 111
+            "line": 86
         },
         {
             "id": "DSB-DASH-014",
@@ -5977,7 +5977,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 164
+            "line": 139
         },
         {
             "id": "DSB-DASH-015",
@@ -5995,7 +5995,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 233
+            "line": 208
         },
         {
             "id": "DSB-DASH-016",
@@ -6014,7 +6014,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 61
+            "line": 29
         },
         {
             "id": "DSB-DASH-017",
@@ -6034,7 +6034,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 94
+            "line": 62
         },
         {
             "id": "DSB-DASH-018",
@@ -6054,7 +6054,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 122
+            "line": 90
         },
         {
             "id": "DSB-DASH-019",
@@ -6072,7 +6072,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 72
+            "line": 36
         },
         {
             "id": "DSB-DASH-020",
@@ -6090,7 +6090,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 145
+            "line": 109
         },
         {
             "id": "DSB-DASH-021",
@@ -6108,7 +6108,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 224
+            "line": 188
         },
         {
             "id": "DSB-DASH-022",
@@ -6126,7 +6126,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 264
+            "line": 228
         },
         {
             "id": "DSB-DASH-023",
@@ -6144,7 +6144,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 338
+            "line": 302
         },
         {
             "id": "DSB-DASH-024",
@@ -6162,7 +6162,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.positive.api.spec.ts",
-            "line": 446
+            "line": 388
         },
         {
             "id": "DSB-DASH-025",
@@ -6181,7 +6181,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
-            "line": 75
+            "line": 67
         },
         {
             "id": "DSB-DASH-026",
@@ -6201,7 +6201,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
-            "line": 136
+            "line": 128
         },
         {
             "id": "DSB-DASH-027",
@@ -6220,7 +6220,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/with-worked.negative.api.spec.ts",
-            "line": 35
+            "line": 27
         },
         {
             "id": "DSB-DASH-028",
@@ -6238,7 +6238,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.positive.api.spec.ts",
-            "line": 267
+            "line": 242
         },
         {
             "id": "DSB-DASH-029",
@@ -6258,7 +6258,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/dashboard/pending-rejected.negative.api.spec.ts",
-            "line": 151
+            "line": 119
         },
         {
             "id": "DSB-DEMO-001",
@@ -6276,7 +6276,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 59
+            "line": 44
         },
         {
             "id": "DSB-DEMO-002",
@@ -6294,7 +6294,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 73
+            "line": 58
         },
         {
             "id": "DSB-DEMO-003",
@@ -6312,7 +6312,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 80
+            "line": 65
         },
         {
             "id": "DSB-DEMO-004",
@@ -6330,7 +6330,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 103
+            "line": 88
         },
         {
             "id": "DSB-DEMO-005",
@@ -6348,7 +6348,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 110
+            "line": 95
         },
         {
             "id": "DSB-DEMO-006",
@@ -6366,7 +6366,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 205
+            "line": 176
         },
         {
             "id": "DSB-DEMO-007",
@@ -6384,7 +6384,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 222
+            "line": 193
         },
         {
             "id": "DSB-DEMO-008",
@@ -6402,7 +6402,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 68
+            "line": 25
         },
         {
             "id": "DSB-DEMO-010",
@@ -6420,7 +6420,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 120
+            "line": 77
         },
         {
             "id": "DSB-DEMO-011",
@@ -6438,7 +6438,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 239
+            "line": 210
         },
         {
             "id": "DSB-DEMO-012",
@@ -6456,7 +6456,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.positive.api.spec.ts",
-            "line": 250
+            "line": 221
         },
         {
             "id": "DSB-DEMO-013",
@@ -6474,7 +6474,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant.negative.api.spec.ts",
-            "line": 159
+            "line": 116
         },
         {
             "id": "DSB-INVITE-001",
@@ -6493,7 +6493,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
-            "line": 61
+            "line": 11
         },
         {
             "id": "DSB-INVITE-002",
@@ -6511,7 +6511,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
-            "line": 133
+            "line": 83
         },
         {
             "id": "DSB-INVITE-003",
@@ -6529,7 +6529,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
-            "line": 180
+            "line": 130
         },
         {
             "id": "DSB-INVITE-004",
@@ -6547,7 +6547,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.positive.api.spec.ts",
-            "line": 226
+            "line": 176
         },
         {
             "id": "DSB-INVITE-005",
@@ -6566,7 +6566,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
-            "line": 62
+            "line": 9
         },
         {
             "id": "DSB-INVITE-006",
@@ -6585,7 +6585,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
-            "line": 165
+            "line": 112
         },
         {
             "id": "DSB-INVITE-007",
@@ -6604,7 +6604,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
-            "line": 252
+            "line": 199
         },
         {
             "id": "DSB-INVITE-008",
@@ -6623,7 +6623,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/crm-invites/crm-invites.negative.api.spec.ts",
-            "line": 316
+            "line": 263
         },
         {
             "id": "DSB-INVUI-001",
@@ -6641,7 +6641,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 206
+            "line": 113
         },
         {
             "id": "DSB-INVUI-002",
@@ -6659,7 +6659,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 277
+            "line": 184
         },
         {
             "id": "DSB-INVUI-003",
@@ -6677,7 +6677,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 347
+            "line": 254
         },
         {
             "id": "DSB-INVUI-004",
@@ -6695,7 +6695,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 421
+            "line": 328
         },
         {
             "id": "DSB-INVUI-005",
@@ -6713,7 +6713,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 494
+            "line": 401
         },
         {
             "id": "DSB-ISO-001",
@@ -6731,7 +6731,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 56
+            "line": 46
         },
         {
             "id": "DSB-ISO-002",
@@ -6749,7 +6749,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 81
+            "line": 71
         },
         {
             "id": "DSB-ISO-003",
@@ -6767,7 +6767,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 118
+            "line": 108
         },
         {
             "id": "DSB-ISO-004",
@@ -6785,7 +6785,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 146
+            "line": 136
         },
         {
             "id": "DSB-ISO-005",
@@ -6803,7 +6803,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 194
+            "line": 184
         },
         {
             "id": "DSB-ISO-006",
@@ -6821,7 +6821,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 233
+            "line": 223
         },
         {
             "id": "DSB-ISO-007",
@@ -6839,7 +6839,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 262
+            "line": 252
         },
         {
             "id": "DSB-ISO-008",
@@ -6857,7 +6857,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 296
+            "line": 286
         },
         {
             "id": "DSB-ISO-009",
@@ -6875,7 +6875,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 331
+            "line": 321
         },
         {
             "id": "DSB-ISO-010",
@@ -6893,7 +6893,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 367
+            "line": 357
         },
         {
             "id": "DSB-ISO-011",
@@ -6911,7 +6911,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 390
+            "line": 380
         },
         {
             "id": "DSB-ISO-012",
@@ -6929,7 +6929,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 454
+            "line": 444
         },
         {
             "id": "DSB-ISO-013",
@@ -6947,7 +6947,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 529
+            "line": 519
         },
         {
             "id": "DSB-ISO-014",
@@ -6965,7 +6965,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 571
+            "line": 561
         },
         {
             "id": "DSB-ISO-015",
@@ -6983,7 +6983,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 637
+            "line": 627
         },
         {
             "id": "DSB-ISO-016",
@@ -7001,7 +7001,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 655
+            "line": 645
         },
         {
             "id": "DSB-ISO-017",
@@ -7019,7 +7019,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
-            "line": 682
+            "line": 672
         },
         {
             "id": "DSB-PROMO-001",
@@ -7038,7 +7038,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 31
+            "line": 23
         },
         {
             "id": "DSB-PROMO-002",
@@ -7057,7 +7057,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 82
+            "line": 72
         },
         {
             "id": "DSB-PROMO-003",
@@ -7077,7 +7077,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 46
+            "line": 25
         },
         {
             "id": "DSB-PROMO-004",
@@ -7097,7 +7097,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 79
+            "line": 58
         },
         {
             "id": "DSB-SHIFT-001",
@@ -7133,7 +7133,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/external-store-barcode.positive.api.spec.ts",
-            "line": 22
+            "line": 19
         },
         {
             "id": "DSB-SHIFT-003",
@@ -7208,7 +7208,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
-            "line": 34
+            "line": 31
         },
         {
             "id": "DSB-SHIFT-007",
@@ -7228,7 +7228,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
-            "line": 89
+            "line": 86
         },
         {
             "id": "DSB-SHIFT-008",
@@ -7248,7 +7248,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
-            "line": 150
+            "line": 147
         },
         {
             "id": "DSB-SHIFT-009",
@@ -7268,7 +7268,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/shift-lifecycle/rate-agreed-shift.negative.api.spec.ts",
-            "line": 202
+            "line": 199
         },
         {
             "id": "DSB-SHIFTCTRL-001",
@@ -7869,7 +7869,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 38
+            "line": 24
         },
         {
             "id": "DSBCRM-DASH-008",
@@ -7887,7 +7887,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 155
+            "line": 141
         },
         {
             "id": "DSBCRM-DASH-009",
@@ -7905,7 +7905,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/pending-rejected.positive.web.spec.ts",
-            "line": 81
+            "line": 67
         },
         {
             "id": "DSBCRM-DASH-010",
@@ -7963,7 +7963,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts",
-            "line": 37
+            "line": 22
         },
         {
             "id": "DSBCRM-DASH-013",
@@ -7981,7 +7981,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/dashboard/with-worked.positive.web.spec.ts",
-            "line": 106
+            "line": 91
         },
         {
             "id": "DSBCRM-DASH-014",
@@ -8039,7 +8039,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
-            "line": 19
+            "line": 20
         },
         {
             "id": "DSBCRM-SHIFTCTRL-001",
@@ -8194,7 +8194,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-analytics-events.positive.e2e.spec.ts",
-            "line": 39
+            "line": 28
         },
         {
             "id": "E2E-ANALYTICS-002",
@@ -8214,7 +8214,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-onboarding-analytics.positive.e2e.spec.ts",
-            "line": 39
+            "line": 28
         },
         {
             "id": "E2E-ANALYTICS-003",
@@ -8233,7 +8233,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-jdp-tour-analytics.positive.e2e.spec.ts",
-            "line": 40
+            "line": 29
         },
         {
             "id": "E2E-ANALYTICS-004",
@@ -8252,7 +8252,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-session-lifecycle-analytics.positive.e2e.spec.ts",
-            "line": 38
+            "line": 27
         },
         {
             "id": "E2E-ANALYTICS-005",
@@ -8272,7 +8272,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-deeplink-feed-viewed.positive.e2e.spec.ts",
-            "line": 119
+            "line": 37
         },
         {
             "id": "E2E-ANALYTICS-006",
@@ -8291,7 +8291,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-organic-feed-viewed.positive.e2e.spec.ts",
-            "line": 87
+            "line": 34
         },
         {
             "id": "E2E-ANALYTICS-007",
@@ -8310,14 +8310,14 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/analytics/ds-deeplink-feed-viewed.negative.e2e.spec.ts",
-            "line": 96
+            "line": 34
         },
         {
             "id": "E2E-ORDERCANCEL-001",
             "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "order-cancel-guard",
-            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "delivers exactly 1 deduplicated cancel push when cancelling order with 1 agreed + 2 assigned shifts",
             "tags": [
                 "@ds",
@@ -8329,14 +8329,14 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
-            "line": 39
+            "line": 37
         },
         {
             "id": "E2E-ORDERCANCEL-002",
             "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "order-cancel-guard",
-            "suite": "E2E Order Cancel Push Suppression (Negative) — ${ISSUE_URL}",
+            "suite": "E2E Order Cancel Push Suppression (Negative) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "sends 0 pushes when cancelling agreed-only/applied-only orders or rejecting mixed-shift DELETE",
             "tags": [
                 "@ds",
@@ -8348,14 +8348,14 @@
             ],
             "severity": "normal",
             "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.negative.e2e.spec.ts",
-            "line": 38
+            "line": 36
         },
         {
             "id": "E2E-ORDERCANCEL-003",
             "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "order-cancel-guard",
-            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "delivers push on DELETE assigned shift (V7) and sends 0 pushes on cancelling miss_work order",
             "tags": [
                 "@ds",
@@ -8367,14 +8367,14 @@
             ],
             "severity": "normal",
             "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
-            "line": 128
+            "line": 126
         },
         {
             "id": "E2E-ORDERCANCEL-004",
             "domain": "DS E2E",
             "runner": "wdio-e2e",
             "feature": "order-cancel-guard",
-            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — ${ISSUE_URL}",
+            "suite": "E2E Order Cancel Push & Live Shift UI (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "keeps live working shift visible and controllable in DS iOS app after order is cancelled (B7)",
             "tags": [
                 "@ds",
@@ -8386,7 +8386,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/order-cancel-guard/order-cancel-push.positive.e2e.spec.ts",
-            "line": 214
+            "line": 212
         },
         {
             "id": "E2E-PUSH-001",
@@ -8405,7 +8405,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/milestone-push/fifth-finished-shift-push.positive.e2e.spec.ts",
-            "line": 39
+            "line": 32
         },
         {
             "id": "E2E-PUSH-002",
@@ -8444,7 +8444,7 @@
             ],
             "severity": "critical",
             "file": "tests/e2e/ds/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts",
-            "line": 33
+            "line": 32
         },
         {
             "id": "E2E-RATE-001",
@@ -8502,7 +8502,7 @@
             ],
             "severity": "blocker",
             "file": "tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
-            "line": 72
+            "line": 68
         },
         {
             "id": "HR-CRITERIA-001",
@@ -8557,7 +8557,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
-            "line": 65
+            "line": 27
         },
         {
             "id": "HR-ONBOARD-002",
@@ -8575,7 +8575,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
-            "line": 140
+            "line": 102
         },
         {
             "id": "HR-ONBOARD-003",
@@ -8613,14 +8613,14 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/hr/specs/onboarding-checklist/onboarding-checklist.positive.web.spec.ts",
-            "line": 296
+            "line": 233
         },
         {
             "id": "HR-ORDERCANCEL-001",
             "domain": "DS HR Web",
             "runner": "playwright-hr",
             "feature": "order-cancel-guard",
-            "suite": "HR Web Cancelled Order & Live Shift Visibility — ${ISSUE_URL}",
+            "suite": "HR Web Cancelled Order & Live Shift Visibility — https://redmine.eco-n-tech.co.uk/issues/23615",
             "title": "Cancelled order with live working shift remains accessible in HR Web UI with zero runtime errors (B7)",
             "tags": [
                 "@ds_hr",
@@ -8631,7 +8631,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-cancel-guard/order-cancel-guard.positive.web.spec.ts",
-            "line": 31
+            "line": 29
         },
         {
             "id": "HR-SECCHECK-001",

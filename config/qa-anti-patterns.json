@@ -187,7 +187,7 @@
             "caughtInIssue": null,
             "astRuleId": "SPEC_TESTS_ONLY",
             "wrongPattern": "Declaring helpers, types, fixtures, factories, case tables, or other support code inside a spec.",
-            "correctPattern": "Import feature support code from a dedicated support/ subfolder and keep the feature root focused on specs and README; specs contain test registrations, scenario steps, assertions, hooks, and runner configuration."
+            "correctPattern": "Import feature support code from a dedicated support/ subfolder and keep the feature root focused on specs and README; specs contain test registrations, scenario steps, assertions, hooks, and runner configuration. Never add entries to config/spec-content-baseline.json (SPEC_BASELINE_FROZEN); remove stale entries when cleaning legacy specs (SPEC_BASELINE_STALE)."
         },
         {
             "id": "AP-019",

@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { DjangoAdminApi, type DjangoProductEventRow } from '@shared/api/common/djangoAdminApi.js';
 import { AnalyticsApi } from '@shared/api/ds/analyticsApi.js';
 import {
@@ -10,14 +9,7 @@ import {
 } from '@shared/api/ds/schemas/analyticsCatalog.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function requireApiUrl(): string {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return env.ADMIN_API_URL;
-}
+import { requireApiUrl } from '@tests/api/ds/analytics/support/product-events.negative.api.support.js';
 
 test.describe(
     'DS Product Events API (Negative, Boundary & Security) — https://redmine.eco-n-tech.co.uk/issues/23541',

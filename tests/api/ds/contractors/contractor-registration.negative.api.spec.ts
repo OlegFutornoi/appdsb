@@ -1,36 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { generateContractorData, generateSyntheticPhone } from '@shared/helpers/contractorDataFactory.js';
 import { PHONE_BOUNDARY_CASES, assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function getContractor1Phone(): string {
-    const env = getEnv();
-    if (!env.DS_CONTRACTOR_PHONE) {
-        throw new Error(`Missing DS_CONTRACTOR_PHONE in .env.${env.TEST_ENV}`);
-    }
-    return env.DS_CONTRACTOR_PHONE;
-}
-
-async function cleanupIfAccidentallyCreated(
-    contractorsApi: ContractorsApi,
-    resOk: boolean,
-    body: Record<string, unknown>
-): Promise<void> {
-    if (!resOk || typeof body.phone !== 'string') {
-        return;
-    }
-    const digits = body.phone.replace(/\D/g, '');
-    const reservedDigits = getEnv().DS_CONTRACTOR_PHONE?.replace(/\D/g, '');
-    if (reservedDigits && digits === reservedDigits) {
-        return;
-    }
-    try {
-        await contractorsApi.deleteByPhoneIfExists(body.phone);
-    } catch (error) {
-        console.warn(`[API-REG] Failed cleanup for accidental contractor ***${digits.slice(-4)}:`, error);
-    }
-}
+import {
+    getContractor1Phone,
+    cleanupIfAccidentallyCreated,
+} from '@tests/api/ds/contractors/support/contractor-registration.negative.api.support.js';
 
 test.describe('Contractor Registration API (Negative & Boundary) @ds_api @ds_crm_api @regression @negative @boundary @mutating @registration', () => {
     test('[API-REG-002] Rejects self-registration with 400 when required fields are missing or empty', async () => {

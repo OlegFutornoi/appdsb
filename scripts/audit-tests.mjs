@@ -101,7 +101,7 @@ function containsCallTo(node, predicate) {
     return found;
 }
 
-function auditSpecContent(sf, legacyFingerprints, report) {
+function auditSpecContent(sf, legacyFingerprints, report, onRemaining) {
     const remaining = [...legacyFingerprints];
     const reject = (node, message) => {
         const fingerprint = createHash('sha256')
@@ -187,9 +187,34 @@ function auditSpecContent(sf, legacyFingerprints, report) {
     };
 
     inspectSuite(sf.statements);
+    onRemaining?.(remaining);
 }
 
-function auditFile(filePath, sourceText, violations, specContentBaseline) {
+function checkFrozenSpecBaseline(headBaseline, stagedBaseline, violations) {
+    for (const [rel, stagedFps] of Object.entries(stagedBaseline)) {
+        const headFps = headBaseline[rel] ?? [];
+        const available = [...headFps];
+        let addedCount = 0;
+        for (const fp of stagedFps) {
+            const idx = available.indexOf(fp);
+            if (idx >= 0) {
+                available.splice(idx, 1);
+            } else {
+                addedCount++;
+            }
+        }
+        if (addedCount > 0) {
+            violations.push({
+                rule: 'SPEC_BASELINE_FROZEN',
+                file: SPEC_CONTENT_BASELINE,
+                line: 1,
+                message: `Refusing ${addedCount} new grandfathered entry/entries for "${rel}". Extract support code to support/ instead of growing the baseline.`,
+            });
+        }
+    }
+}
+
+function auditFile(filePath, sourceText, violations, specContentBaseline, remainingByFile) {
     const rel = path.relative(root, filePath).split(path.sep).join('/');
     const sf = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
 
@@ -209,7 +234,11 @@ function auditFile(filePath, sourceText, violations, specContentBaseline) {
         });
     };
 
-    if (isSpec) auditSpecContent(sf, specContentBaseline[rel] ?? [], report);
+    if (isSpec) {
+        auditSpecContent(sf, specContentBaseline[rel] ?? [], report, (remaining) => {
+            if (remainingByFile) remainingByFile.set(rel, remaining);
+        });
+    }
 
     // Rule 1: @prod_safe must never coexist with fuzzing/SQLi/XSS probes (checked per describe block + whole file)
     const fuzzTokens = [
@@ -881,10 +910,56 @@ if (stagedOnly) {
     files = scanRoots.flatMap((r) => walkTsFiles(r));
 }
 const violations = [];
+const isFullScan = !stagedOnly && !changedOnly && cliTargets.length === 0;
+const remainingByFile = isFullScan ? new Map() : null;
+
+if (stagedOnly) {
+    const headRef = `HEAD:${SPEC_CONTENT_BASELINE}`;
+    const headEntry = execFileSync('git', ['cat-file', '--batch-check'], {
+        cwd: root,
+        encoding: 'utf8',
+        input: `${headRef}\n`,
+    }).trim();
+    const headBaseline =
+        headEntry === `${headRef} missing`
+            ? {}
+            : JSON.parse(
+                  execFileSync('git', ['show', headRef], {
+                      cwd: root,
+                      encoding: 'utf8',
+                      maxBuffer: 16 * 1024 * 1024,
+                  })
+              );
+    checkFrozenSpecBaseline(headBaseline, specContentBaseline, violations);
+}
 
 for (const file of files) {
     const sourceText = stagedOnly ? readStaged(path.relative(root, file)) : fs.readFileSync(file, 'utf8');
-    auditFile(file, sourceText, violations, specContentBaseline);
+    auditFile(file, sourceText, violations, specContentBaseline, remainingByFile);
+}
+
+if (remainingByFile) {
+    for (const [rel, fps] of Object.entries(specContentBaseline)) {
+        if (!Array.isArray(fps) || fps.length === 0) continue;
+        if (!remainingByFile.has(rel)) {
+            violations.push({
+                rule: 'SPEC_BASELINE_STALE',
+                file: SPEC_CONTENT_BASELINE,
+                line: 1,
+                message: `Baseline entry for missing file "${rel}" (${fps.length} fingerprint(s)) must be removed.`,
+            });
+            continue;
+        }
+        const remaining = remainingByFile.get(rel);
+        if (remaining.length > 0) {
+            violations.push({
+                rule: 'SPEC_BASELINE_STALE',
+                file: SPEC_CONTENT_BASELINE,
+                line: 1,
+                message: `Baseline for "${rel}" has ${remaining.length} stale fingerprint(s) after cleanup; remove them.`,
+            });
+        }
+    }
 }
 
 if (violations.length > 0) {

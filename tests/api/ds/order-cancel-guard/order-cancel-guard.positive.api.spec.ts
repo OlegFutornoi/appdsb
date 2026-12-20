@@ -25,10 +25,8 @@ import {
     verifyTransitionAuditIfAdmin,
 } from '@shared/helpers/orderCancelGuardSetup.js';
 
-const ISSUE_URL = 'https://redmine.eco-n-tech.co.uk/issues/23615';
-
 test.describe(
-    `Order Cancel & Shift Guard (Positive) — ${ISSUE_URL}`,
+    `Order Cancel & Shift Guard (Positive) — https://redmine.eco-n-tech.co.uk/issues/23615`,
     {
         tag: [
             '@ds_api', // product

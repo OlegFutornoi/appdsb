@@ -19,10 +19,7 @@ import {
 import { seedManualSecurityCheckScenario } from '@shared/helpers/manualSecurityCheckSetup.js';
 import { acquireSlotLease, defaultLeaseOwner } from '@shared/helpers/slotLease.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function expectedWinnerStatus(confirmStatus: number): 'applied' | 'refused' {
-    return confirmStatus === 200 ? 'applied' : 'refused';
-}
+import { expectedWinnerStatus } from '@tests/api/ds/manual-security-check/support/manual-security-check.negative.api.support.js';
 
 test.describe
     .serial('DS Manual Security Check API (Negative, State Guards & OWASP) — https://redmine.eco-n-tech.co.uk/issues/23593', () => {

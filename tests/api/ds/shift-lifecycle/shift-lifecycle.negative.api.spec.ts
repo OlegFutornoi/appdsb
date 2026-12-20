@@ -1,5 +1,4 @@
 import { expect, test } from '@shared/fixtures/apiTest.js';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
@@ -7,20 +6,7 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
-
-function requireEnvVars(): { apiUrl: string; phone: string; otp: string; envName: string } {
-    const env = getEnv();
-    // Dedicated Contractor 3 phone avoids parallel worker collision with [API-SHIFT-001] (Contractor 2)
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_1_PHONE || !env.DS_CONTRACTOR_1_OTP) {
-        throw new Error(`Missing ADMIN_API_URL, DS_CONTRACTOR_1_PHONE, or DS_CONTRACTOR_1_OTP for ${env.TEST_ENV}`);
-    }
-    return {
-        apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_1_PHONE,
-        otp: env.DS_CONTRACTOR_1_OTP,
-        envName: env.TEST_ENV,
-    };
-}
+import { requireEnvVars } from '@tests/api/ds/shift-lifecycle/support/shift-lifecycle.negative.api.support.js';
 
 test.describe(
     'Shift Lifecycle — Negative & FSM Guardrails',

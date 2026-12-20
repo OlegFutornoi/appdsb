@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
-import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
+import { getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
 import { OnboardingApi } from '@shared/api/dsb/onboardingApi.js';
 import {
     UNKNOWN_CLIENT_UUID,
@@ -9,15 +9,7 @@ import {
     WORKED_OVERVIEW_SECURITY_FUZZ_CASES,
 } from '@shared/helpers/dashboardWorkedCases.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function createDashboardApi(): DashboardApi {
-    const env = requireDsbBillingApiEnv();
-    return new DashboardApi({
-        baseUrl: env.apiUrl,
-        adminEmail: env.adminEmail,
-        adminPassword: env.adminPassword,
-    });
-}
+import { createDashboardApi } from '@tests/api/dsb/dashboard/support/with-worked.negative.api.support.js';
 
 test.describe(
     'DSB Dashboard Funnel with_worked API (Negative Foreign Tenant Isolation) — https://redmine.eco-n-tech.co.uk/issues/23570',

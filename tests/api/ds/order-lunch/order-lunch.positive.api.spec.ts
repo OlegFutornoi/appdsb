@@ -1,26 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { OrdersApi, type ExplicitShiftSchedule } from '@shared/api/common/ordersApi.js';
+import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import { orderLunchFieldsSchema, requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import { getKyivDateOffset } from '@shared/helpers/feedCalendarCases.js';
 import { assertDecimalEquals, LUNCH_DURATION_VALID_BOUNDARIES } from '@shared/helpers/orderLunchCases.js';
 import { pollUntil } from '@shared/helpers/polling.js';
-
-async function resolveTestCategory(contractorsApi: ContractorsApi): Promise<{ id: string; name: string }> {
-    const categories = await contractorsApi.getLeafCategories();
-    const first = requireDefined(categories[0], 'Expected at least 1 leaf category for order-lunch tests');
-    return { id: first.id, name: first.name };
-}
-
-function buildPinnedSchedule(dayOffset: number): ExplicitShiftSchedule {
-    return {
-        dateStr: getKyivDateOffset(dayOffset),
-        startTime: '10:00',
-        endTime: '14:00',
-    };
-}
+import {
+    resolveTestCategory,
+    buildPinnedSchedule,
+} from '@tests/api/ds/order-lunch/support/order-lunch.positive.api.support.js';
 
 test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23601', () => {
     test.describe(

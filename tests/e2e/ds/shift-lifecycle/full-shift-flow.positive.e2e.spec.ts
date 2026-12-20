@@ -2,12 +2,6 @@ import allure from '@wdio/allure-reporter';
 import { driver, expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
 import { getShiftTestConfig } from '@config/shiftTestConfig.js';
-import { ActiveShiftScreen } from '@ds/screens/ActiveShiftScreen.js';
-import { HomeScreen } from '@ds/screens/HomeScreen.js';
-import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
-import { MyShiftsScreen } from '@ds/screens/MyShiftsScreen.js';
-import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
-import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { NotificationsApi } from '@shared/api/common/notificationsApi.js';
@@ -21,6 +15,14 @@ import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { IosPushCollector } from '@shared/helpers/iosPushHelper.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
+import {
+    homeScreen,
+    profileScreen,
+    loginModal,
+    vacancyDetailsScreen,
+    myShiftsScreen,
+    activeShiftScreen,
+} from '@tests/e2e/ds/shift-lifecycle/support/full-shift-flow.positive.e2e.support.js';
 
 describe(
     [
@@ -34,12 +36,6 @@ describe(
         '@orders', // feature
     ].join(' '),
     () => {
-        const homeScreen = new HomeScreen();
-        const loginModal = new LoginModalScreen();
-        const profileScreen = new ProfileScreen();
-        const vacancyDetailsScreen = new VacancyDetailsScreen();
-        const myShiftsScreen = new MyShiftsScreen();
-        const activeShiftScreen = new ActiveShiftScreen();
         let cleanup: CleanupRegistry;
 
         beforeEach(async () => {

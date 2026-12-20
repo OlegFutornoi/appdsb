@@ -16,14 +16,7 @@ import {
     verifyControlPushAfterModeration,
     verifyDevicePushTokenRegistered,
 } from '@shared/helpers/milestonePushDiagnostics.js';
-
-const SHIFT_HR_RATINGS: ReadonlyArray<{ rating: number; comment: string }> = [
-    { rating: 5, comment: 'Відмінна робота на зміні #1, все чітко і вчасно.' },
-    { rating: 4, comment: 'Гарна робота на зміні #2, відповідальний виконавець.' },
-    { rating: 5, comment: 'Чудова робота на зміні #3, рекомендуємо!' },
-    { rating: 5, comment: 'Бездоганне виконання зміни #4, дякуємо!' },
-    { rating: 5, comment: '5-та зміна виконана бездоганно! Надійний виконавець.' },
-];
+import { SHIFT_HR_RATINGS } from '@tests/e2e/ds/milestone-push/support/fifth-finished-shift-push.positive.e2e.support.js';
 
 describe('E2E Milestone Push — 5th Finished Shift (FIFTH_FINISHED_SHIFT) @e2e @ds @regression @positive @mutating @orders', () => {
     let cleanup: CleanupRegistry;

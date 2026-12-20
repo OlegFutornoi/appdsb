@@ -17,22 +17,12 @@ import {
     triggerDemoEventAndCheckForaWsLeak,
     type TwoTenantIsolationContext,
 } from '@shared/helpers/dsbTenantIsolationHelpers.js';
+import {
+    requireValue,
+    extractListItems,
+} from '@tests/api/dsb/demo-tenant/support/demo-tenant-isolation.negative.api.support.js';
 
 let ctx: TwoTenantIsolationContext;
-
-function requireValue(value: string | null | undefined, label: string): string {
-    if (!value) {
-        throw new Error(`Missing prerequisite ${label} in two-tenant isolation context`);
-    }
-    return value;
-}
-
-function extractListItems(data: unknown): unknown[] {
-    if (Array.isArray(data)) {
-        return data;
-    }
-    return (data as { results?: unknown[] } | null)?.results ?? [];
-}
 
 test.describe(
     'DSB Multi-Tenant Security & Isolation Matrix (Fail-By-Design: DEMO <-> Fora) — https://redmine.eco-n-tech.co.uk/issues/23635',

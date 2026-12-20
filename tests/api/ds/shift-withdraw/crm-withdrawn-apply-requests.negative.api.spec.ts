@@ -9,14 +9,10 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function futureDateStr(daysAhead: number): string {
-    return new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
-}
-
-function serializeBody(data: unknown): string {
-    return typeof data === 'string' ? data : JSON.stringify(data);
-}
+import {
+    futureDateStr,
+    serializeBody,
+} from '@tests/api/ds/shift-withdraw/support/crm-withdrawn-apply-requests.negative.api.support.js';
 
 test.describe(
     'DS CRM Withdrawn Apply Requests API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23571',

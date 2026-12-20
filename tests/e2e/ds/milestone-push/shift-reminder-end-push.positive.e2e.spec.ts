@@ -16,8 +16,7 @@ import {
     waitForAppPush,
 } from '@shared/helpers/milestonePushDiagnostics.js';
 import { pollUntil } from '@shared/helpers/polling.js';
-
-const REMINDER_END_KEYWORDS = ['завершення зміни', 'завершити зміну', 'зарахувалося', '🙌'] as const;
+import { REMINDER_END_KEYWORDS } from '@tests/e2e/ds/milestone-push/support/shift-reminder-end-push.positive.e2e.support.js';
 
 describe('E2E Push Notifications — Shift End Reminder 5m Before End (REMINDER_END) @e2e @ds @regression @positive @mutating @orders', () => {
     let cleanup: CleanupRegistry;

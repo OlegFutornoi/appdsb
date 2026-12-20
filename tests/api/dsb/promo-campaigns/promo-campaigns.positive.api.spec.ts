@@ -1,19 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
 import { PromoCampaignsApi } from '@shared/api/dsb/promoCampaignsApi.js';
-
-function getDsbBaseAndAdmin(): { baseUrl: string; email: string; password: string } {
-    const env = getEnv();
-    const baseUrl = (env.DSB_ADMIN_API_URL ?? '').replace(/\/$/, '');
-    const email = env.DSB_FORA_ADMIN_EMAIL ?? '';
-    const password = env.DSB_FORA_ADMIN_PASSWORD ?? '';
-    if (!baseUrl || !email || !password) {
-        throw new Error(`Missing DSB_ADMIN_API_URL or DSB_FORA_ADMIN_EMAIL/PASSWORD for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return { baseUrl, email, password };
-}
+import {
+    getDsbBaseAndAdmin,
+    suiteState,
+} from '@tests/api/dsb/promo-campaigns/support/promo-campaigns.positive.api.support.js';
 
 test.describe(
     'DSB Promo Campaigns API (Positive Read-Only Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656',
@@ -67,15 +59,13 @@ test.describe(
         ],
     },
     () => {
-        let createdId: string | null = null;
-        let adminToken = '';
         let promoApi: PromoCampaignsApi;
 
         test.afterEach(async () => {
-            if (createdId && adminToken) {
-                const cleanup = await promoApi.deleteCampaignRaw(adminToken, createdId);
+            if (suiteState.createdId && suiteState.adminToken) {
+                const cleanup = await promoApi.deleteCampaignRaw(suiteState.adminToken, suiteState.createdId);
                 expect(cleanup.status).toBe(204);
-                createdId = null;
+                suiteState.createdId = null;
             }
         });
 
@@ -83,7 +73,7 @@ test.describe(
             const { baseUrl, email, password } = getDsbBaseAndAdmin();
             const auth = new ToworkAuthApi(baseUrl);
             const { token } = await auth.loginWithEmail(email, password);
-            adminToken = token;
+            suiteState.adminToken = token;
             promoApi = new PromoCampaignsApi(baseUrl);
 
             const demoApi = new DemoTenantApi(baseUrl);
@@ -101,7 +91,7 @@ test.describe(
                 badge_text: '+10% бонус',
                 client_ids: [targetCompanyId],
             });
-            createdId = created.id;
+            suiteState.createdId = created.id;
 
             expect(created.status).toBe('scheduled');
             expect(created.locations_count).toBe(1);
@@ -129,7 +119,7 @@ test.describe(
 
             const delRes = await promoApi.deleteCampaignRaw(token, created.id);
             expect(delRes.status).toBe(204);
-            createdId = null;
+            suiteState.createdId = null;
         });
     }
 );

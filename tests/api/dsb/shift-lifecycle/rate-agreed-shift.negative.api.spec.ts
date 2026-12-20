@@ -12,10 +12,7 @@ import {
     SHIFT_RATING_MASS_ASSIGNMENT_OVERRIDES,
 } from '@shared/helpers/shiftRatingCases.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function stringifyErrorBody(data: unknown): string {
-    return typeof data === 'string' ? data : JSON.stringify(data);
-}
+import { stringifyErrorBody } from '@tests/api/dsb/shift-lifecycle/support/rate-agreed-shift.negative.api.support.js';
 
 test.describe(
     'DSB Shift Rating — Rate Agreed Shift Negative, BVA & OWASP Security — https://redmine.eco-n-tech.co.uk/issues/23575',

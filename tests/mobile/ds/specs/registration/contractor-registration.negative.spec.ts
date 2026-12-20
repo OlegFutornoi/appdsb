@@ -1,22 +1,18 @@
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
-import { HomeScreen } from '@ds/screens/HomeScreen.js';
-import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
-import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
-import { RegistrationScreen } from '@ds/screens/RegistrationScreen.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { relaunchApp } from '@shared/helpers/appLifecycle.js';
 import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
-import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
+import {
+    homeScreen,
+    profileScreen,
+    cleanup,
+    loginModal,
+    registrationScreen,
+} from '@tests/mobile/ds/specs/registration/support/contractor-registration.negative.support.js';
 
 describe('До Справи (DS) — Contractor Registration (Negative & Security) @ds @regression @negative @security @mutating @registration', () => {
-    const homeScreen = new HomeScreen();
-    const loginModal = new LoginModalScreen();
-    const profileScreen = new ProfileScreen();
-    const registrationScreen = new RegistrationScreen();
-    const cleanup = new CleanupRegistry();
-
     beforeEach(async () => {
         const env = requireMobileEnv();
         if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE) {

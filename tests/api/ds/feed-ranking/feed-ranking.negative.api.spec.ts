@@ -5,15 +5,7 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-const FEED_QUERY_BVA_CASES: Array<{ label: string; query: Record<string, string | number> }> = [
-    { label: 'limit=0', query: { limit: 0 } },
-    { label: 'limit=-1', query: { limit: -1 } },
-    { label: 'offset=-1', query: { offset: -1 } },
-    { label: 'invalid ordering field', query: { ordering: 'nonexistent_field_xyz' } },
-    { label: 'empty search string', query: { search: '' } },
-    { label: 'oversized search string (256 chars)', query: { search: 'a'.repeat(256) } },
-];
+import { FEED_QUERY_BVA_CASES } from '@tests/api/ds/feed-ranking/support/feed-ranking.negative.api.support.js';
 
 test.describe(
     'DS Open Feed Ranking & Jooble Display (Negative & BVA) — https://redmine.eco-n-tech.co.uk/issues/23514 https://redmine.eco-n-tech.co.uk/issues/23538',

@@ -2,7 +2,6 @@ import { expect } from '@wdio/globals';
 import { getEnv, requireMobileEnv } from '@config/env.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
-import { ProfileScreen } from '@ds/screens/ProfileScreen.js';
 import { ShiftQueueSheet } from '@ds/screens/ShiftQueueSheet.js';
 import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
@@ -17,34 +16,10 @@ import {
     seedOrderShiftCalendarQueueRecovery,
     seedOrderShiftCalendarStatusScenario,
 } from '@shared/helpers/orderShiftCalendarCases.js';
-
-async function ensureLoggedIn(phone: string, otp: string, bundleId: string): Promise<void> {
-    const home = new HomeScreen();
-    const loginModal = new LoginModalScreen();
-    await home.dismissOnboardingIfPresent();
-    await home.waitForLoaded();
-    if (await home.isGuest()) {
-        await home.openLoginModal();
-        await loginModal.enterPhoneAndContinue(phone);
-        await loginModal.enterOtpAndComplete(otp, bundleId);
-        await home.dismissOnboardingIfPresent();
-    }
-    await home.openSearchTab();
-    await home.switchToListIfMap();
-}
-
-async function ensureLoggedOut(): Promise<void> {
-    const home = new HomeScreen();
-    const profile = new ProfileScreen();
-    await home.dismissOnboardingIfPresent();
-    await home.waitForLoaded();
-    if (!(await home.isGuest())) {
-        await home.openProfileTab();
-        await profile.logout();
-    }
-    await home.openSearchTab();
-    await home.switchToListIfMap();
-}
+import {
+    ensureLoggedIn,
+    ensureLoggedOut,
+} from '@tests/mobile/ds/specs/order-shift-calendar/support/order-shift-calendar.negative.support.js';
 
 describe('DS Order Shift Calendar (Negative) — https://redmine.eco-n-tech.co.uk/issues/23609', function () {
     this.timeout(180_000);

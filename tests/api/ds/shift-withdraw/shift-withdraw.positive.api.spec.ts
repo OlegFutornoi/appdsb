@@ -6,37 +6,10 @@ import { requireDefined } from '@shared/api/common/schemas/order.schema.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-
-function applyRequestContainsShift(requests: unknown[], contractorShiftId: string): boolean {
-    const serialized = JSON.stringify(requests);
-    return serialized.includes(contractorShiftId);
-}
-
-async function executeBatchOrSingleWithdraw(
-    shiftsApi: ShiftsApi,
-    contractorToken: string,
-    firstShiftId: string,
-    secondShiftId: string
-): Promise<{ firstStatus: string; secondStatus: string }> {
-    const secondDetail = await shiftsApi.getContractorShiftDetail(contractorToken, secondShiftId);
-    const applyRequestId = typeof secondDetail.apply_request === 'string' ? secondDetail.apply_request : undefined;
-
-    if (applyRequestId) {
-        const batchRes = await shiftsApi.withdrawApplyRequestRaw(contractorToken, {
-            apply_request: applyRequestId,
-            reason_id: 'Пакетна відмова AQA #23335',
-        });
-        if (!batchRes.ok) {
-            throw new Error(`Batch withdraw failed (${batchRes.status})`);
-        }
-    } else {
-        await shiftsApi.withdrawShiftAsContractor(contractorToken, secondShiftId, 'Відмова AQA #23335');
-    }
-
-    const firstAfter = await shiftsApi.getContractorShiftDetail(contractorToken, firstShiftId);
-    const secondAfter = await shiftsApi.getContractorShiftDetail(contractorToken, secondShiftId);
-    return { firstStatus: firstAfter.status, secondStatus: secondAfter.status };
-}
+import {
+    applyRequestContainsShift,
+    executeBatchOrSingleWithdraw,
+} from '@tests/api/ds/shift-withdraw/support/shift-withdraw.positive.api.support.js';
 
 test.describe(
     'DS Shift Withdraw Before Confirmation API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23335 https://redmine.eco-n-tech.co.uk/issues/23538',

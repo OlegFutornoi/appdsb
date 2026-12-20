@@ -1,55 +1,14 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
-import { DjangoAdminApi, type DjangoProductEventRow } from '@shared/api/common/djangoAdminApi.js';
+import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
 import { AnalyticsApi } from '@shared/api/ds/analyticsApi.js';
+import { PRODUCT_EVENT_CLIENT_NAMES, PRODUCT_EVENTS_MAX_BATCH_SIZE } from '@shared/api/ds/schemas/analyticsCatalog.js';
 import {
-    PRODUCT_EVENT_CLIENT_NAMES,
-    PRODUCT_EVENTS_MAX_BATCH_SIZE,
-    type ProductEventClientName,
-} from '@shared/api/ds/schemas/analyticsCatalog.js';
-import { pollUntil } from '@shared/helpers/polling.js';
-
-function requireApiUrl(): string {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return env.ADMIN_API_URL;
-}
-
-function requireContractorAuthEnv(): { apiUrl: string; phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_PHONE || !env.DS_CONTRACTOR_OTP) {
-        throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_PHONE/OTP for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return {
-        apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_PHONE,
-        otp: env.DS_CONTRACTOR_OTP,
-    };
-}
-
-async function pollProductEvents(
-    djangoAdmin: DjangoAdminApi,
-    installId: string,
-    expectedEvents: readonly ProductEventClientName[]
-): Promise<DjangoProductEventRow[]> {
-    return pollUntil<DjangoProductEventRow[]>(
-        async () => {
-            const rows = await djangoAdmin.listProductEventsByInstallId(installId);
-            const names = new Set(rows.map((r) => r.eventName));
-            const allPresent = expectedEvents.every((name) => names.has(name));
-            return allPresent ? rows : null;
-        },
-        {
-            timeoutMs: 25_000,
-            intervalMs: 1500,
-            description: `analytics_productevent rows [${expectedEvents.join(', ')}] for install_id=${installId}`,
-        }
-    );
-}
+    requireApiUrl,
+    requireContractorAuthEnv,
+    pollProductEvents,
+} from '@tests/api/ds/analytics/support/product-events.positive.api.support.js';
 
 test.describe(
     'DS Product Events API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23541',

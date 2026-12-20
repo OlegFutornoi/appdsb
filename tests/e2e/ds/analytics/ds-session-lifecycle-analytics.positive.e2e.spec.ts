@@ -1,6 +1,5 @@
 import allure from '@wdio/allure-reporter';
 import { driver, expect } from '@wdio/globals';
-import { getEnv } from '@config/env.js';
 import { DevToolsScreen } from '@ds/screens/DevToolsScreen.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { activateApp, terminateApp } from '@shared/helpers/appLifecycle.js';
@@ -11,17 +10,7 @@ import {
     ensureProxymanRunning,
     type CapturedAnalyticsRequest,
 } from '@shared/helpers/proxymanCapture.js';
-
-function requireSessionLifecycleEnv(): { bundleId: string; apiDomain: string } {
-    const env = getEnv();
-    if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL) {
-        throw new Error(`Missing DS_BUNDLE_ID or ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return {
-        bundleId: env.DS_BUNDLE_ID,
-        apiDomain: new URL(env.ADMIN_API_URL).hostname,
-    };
-}
+import { requireSessionLifecycleEnv } from '@tests/e2e/ds/analytics/support/ds-session-lifecycle-analytics.positive.e2e.support.js';
 
 describe('E2E DS Install Session Lifecycle Analytics (Proxyman + Real iPhone) — https://redmine.eco-n-tech.co.uk/issues/23500 @e2e @ds @regression @positive @mutating @launch', () => {
     afterEach(async () => {

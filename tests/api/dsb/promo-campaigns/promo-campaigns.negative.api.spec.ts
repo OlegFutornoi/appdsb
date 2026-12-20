@@ -1,33 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
 import { PromoCampaignsApi } from '@shared/api/dsb/promoCampaignsApi.js';
-
-function getBaseUrl(): string {
-    const env = getEnv();
-    const baseUrl = (env.DSB_ADMIN_API_URL ?? '').replace(/\/$/, '');
-    if (!baseUrl) {
-        throw new Error(`Missing DSB_ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return baseUrl;
-}
-
-function getAdminCreds(): { email: string; password: string } {
-    const env = getEnv();
-    if (!env.DSB_FORA_ADMIN_EMAIL || !env.DSB_FORA_ADMIN_PASSWORD) {
-        throw new Error(`Missing DSB_FORA_ADMIN_EMAIL/PASSWORD for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return { email: env.DSB_FORA_ADMIN_EMAIL, password: env.DSB_FORA_ADMIN_PASSWORD };
-}
-
-function getContractorCreds(): { phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.DSB_CONTRACTOR_1_PHONE || !env.DSB_CONTRACTOR_1_OTP) {
-        throw new Error(`Missing DSB_CONTRACTOR_1_PHONE/OTP for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return { phone: env.DSB_CONTRACTOR_1_PHONE, otp: env.DSB_CONTRACTOR_1_OTP };
-}
+import {
+    getBaseUrl,
+    getAdminCreds,
+    getContractorCreds,
+} from '@tests/api/dsb/promo-campaigns/support/promo-campaigns.negative.api.support.js';
 
 test.describe(
     'DSB Promo Campaigns API (Negative Security Smoke) — https://redmine.eco-n-tech.co.uk/issues/23656',

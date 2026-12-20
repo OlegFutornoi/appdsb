@@ -16,14 +16,7 @@ import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
-
-function formatPlannedDuration(startUtc: Date, endUtc: Date): string {
-    const totalSeconds = Math.max(60, Math.round((endUtc.getTime() - startUtc.getTime()) / 1000));
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+import { formatPlannedDuration } from '@tests/api/dsb/onboarding/support/onboarding.positive.api.support.js';
 
 test.describe(
     'DSB onboarding reads — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',

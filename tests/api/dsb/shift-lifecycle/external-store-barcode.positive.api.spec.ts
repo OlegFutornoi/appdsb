@@ -10,13 +10,10 @@ import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { holdActiveShift } from '@shared/helpers/shiftHold.js';
-
-const ALLOWED_EXTERNAL_VACANCIES = ['Приймальник товарів', 'Вантажник (денна / нічна зміна)', 'Двірник'];
-
-/** Use the permit clock anchor when it is >30 min away from now, otherwise the current time. */
-function pickEccStartedAt(deltaMin: number, anchorIso: string, now: Date): string {
-    return deltaMin > 30 ? anchorIso : now.toISOString();
-}
+import {
+    ALLOWED_EXTERNAL_VACANCIES,
+    pickEccStartedAt,
+} from '@tests/api/dsb/shift-lifecycle/support/external-store-barcode.positive.api.support.js';
 
 test.describe('DSB External Store Shift Lifecycle — Location Work Permit & Partner ECC Barcode Scan @dsb_api @regression @positive @mutating @orders', () => {
     test('[DSB-SHIFT-002] should complete non-home store shift via Location Work Permit barcode confirm and Partner ECC start/complete events', async ({

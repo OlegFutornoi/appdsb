@@ -31,13 +31,7 @@ import { orderEntitySchema, hrProfileSchema } from '@shared/api/common/schemas/o
 import { partnerPermitSchema, partnerPermitShiftSchema } from '@shared/api/dsb/schemas/partnerPermit.schema.js';
 import { contractorShiftDetailSchema } from '@shared/api/common/schemas/shift.schema.js';
 import { formatUahRegex } from '@shared/helpers/pdfReader.js';
-
-const REPO_ROOT = process.cwd();
-
-function restoreEnvVar(key: string, previous: string | undefined): void {
-    if (previous === undefined) delete process.env[key];
-    else process.env[key] = previous;
-}
+import { REPO_ROOT, restoreEnvVar } from '@tests/api/infra/support/guardrails.positive.api.support.js';
 
 test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smoke @positive @prod_safe', () => {
     test('[API-INFRA-004] All critical Zod response schemas reject empty object {} and malformed numeric/currency values', () => {

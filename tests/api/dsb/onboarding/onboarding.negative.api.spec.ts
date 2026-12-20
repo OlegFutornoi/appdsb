@@ -13,10 +13,7 @@ import { TenantsApi } from '@shared/api/dsb/tenantsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function serializeBody(data: unknown): string {
-    return typeof data === 'string' ? data : JSON.stringify(data);
-}
+import { serializeBody } from '@tests/api/dsb/onboarding/support/onboarding.negative.api.support.js';
 
 test.describe(
     'DSB Manager Onboarding Checklist API (Negative, Security & BVA) — https://redmine.eco-n-tech.co.uk/issues/23348 https://redmine.eco-n-tech.co.uk/issues/23580',

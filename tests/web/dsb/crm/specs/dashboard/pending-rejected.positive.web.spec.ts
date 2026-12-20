@@ -3,24 +3,10 @@ import { requireDsbBillingWebEnv, requireDsbShiftApiEnv } from '@config/env.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import { dashboardPendingPageSchema, type DashboardPendingPage } from '@shared/api/dsb/schemas/dashboard.schema.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import {
-    formatKyivDateTime,
-    PENDING_UI_RENDER_VARIANTS,
-    type PendingUiVariantCase,
-} from '@shared/helpers/dashboardPendingCases.js';
+import { formatKyivDateTime, PENDING_UI_RENDER_VARIANTS } from '@shared/helpers/dashboardPendingCases.js';
 import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
-import { DashboardPage, type PendingTableRow } from '@tests/web/dsb/crm/pages/DashboardPage.js';
-
-function assertPendingRowMatchesVariant(row: PendingTableRow, variant: PendingUiVariantCase): void {
-    for (const fragment of variant.expectedStatusFragments) {
-        expect(
-            row.status,
-            `Expected "${fragment}" in «Статус» cell for ${variant.label} (got "${row.status}")`
-        ).toContain(fragment);
-    }
-    expect(row.user, `Unexpected «Користувач» cell for ${variant.label}`).toBe(variant.expectedUserText);
-    expect(row.reason, `Unexpected «Причина відміни» cell for ${variant.label}`).toBe(variant.expectedReasonText);
-}
+import { DashboardPage } from '@tests/web/dsb/crm/pages/DashboardPage.js';
+import { assertPendingRowMatchesVariant } from '@tests/web/dsb/crm/specs/dashboard/support/pending-rejected.positive.web.support.js';
 
 test.describe(
     'DSB dashboard live table — https://redmine.eco-n-tech.co.uk/issues/23591',

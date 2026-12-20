@@ -2,23 +2,11 @@ import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { BillingApi } from '@shared/api/dsb/billingApi.js';
-import { billingSnapshotListResponseSchema } from '@shared/api/dsb/schemas/billing.schema.js';
-import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-const NON_EXISTENT_UUID = '00000000-0000-4000-8000-000000000000';
-
-function assertSafeNegativePaginationResponse(status: number, data: unknown): void {
-    expect([200, 400, 422], `Unexpected status ${status} on negative pagination`).toContain(status);
-    if (status === 200) {
-        assertSchema(
-            billingSnapshotListResponseSchema,
-            data,
-            'GET /v1/tenants/billing/snapshots/ (negative pagination)'
-        );
-    }
-    assertNoServerInfoLeak(data);
-}
+import {
+    NON_EXISTENT_UUID,
+    assertSafeNegativePaginationResponse,
+} from '@tests/api/dsb/billing/support/billing.negative.api.support.js';
 
 test.describe(
     'DSB Billing & Invoices API (Negative, RBAC & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23169',

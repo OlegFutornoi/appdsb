@@ -1,29 +1,10 @@
-import { getEnv } from '@config/env.js';
 import { expect, test } from '@shared/fixtures/apiTest.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
-
-function getContractor3Phone(): string {
-    const env = getEnv();
-    if (!env.DS_CONTRACTOR_1_PHONE) {
-        throw new Error(`Missing DS_CONTRACTOR_1_PHONE in .env.${env.TEST_ENV}`);
-    }
-    return env.DS_CONTRACTOR_1_PHONE;
-}
-
-function assertPersistedCategories(
-    categories: Array<string | { id: string }> | undefined,
-    expectedIds: string[]
-): void {
-    expect(categories, 'Expected persisted categories to be returned (not undefined)').toBeDefined();
-    expect(Array.isArray(categories), 'Expected categories to be an array').toBe(true);
-    const list = categories!;
-    expect(list.length, 'Expected persisted categories not to be empty').toBeGreaterThanOrEqual(expectedIds.length);
-    const persistedIds = list.map((c) => (typeof c === 'string' ? c : c.id));
-    for (const id of expectedIds) {
-        expect(persistedIds).toContain(id);
-    }
-}
+import {
+    getContractor3Phone,
+    assertPersistedCategories,
+} from '@tests/api/ds/contractors/support/contractor-registration.positive.api.support.js';
 
 test.describe('Contractor Registration API (Positive) @ds_crm_api @regression @positive @mutating @registration', () => {
     test('[API-REG-001] Creates a new contractor via CRM API with dynamic specializations, verifies persistence, and cleans up', async ({

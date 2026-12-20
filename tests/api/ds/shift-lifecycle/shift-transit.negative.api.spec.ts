@@ -6,6 +6,7 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { E2eTelemetry } from '@shared/helpers/e2eTelemetry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
+import { transit } from '@tests/api/ds/shift-lifecycle/support/shift-transit.negative.api.support.js';
 
 test.describe(
     'Shift Lifecycle — Transit Illegal Jumps & Extra Time Abuse',
@@ -72,22 +73,15 @@ test.describe(
             await shiftsApi.resolveSecurityCheckIfNeeded(cToken, csId);
             await shiftsApi.assignContractorShiftAsHr(createdC.contractor.id, csId);
 
-            const transit = (trigger: string) =>
-                client.post<unknown>(
-                    `/v1/orders/contractor/shifts/${csId}/transit/`,
-                    { trigger },
-                    { headers: cHeaders }
-                );
-
             // From assigned: pause / resume / stop must fail
-            const pauseFromAssigned = await transit('pause');
+            const pauseFromAssigned = await transit(client, csId, cHeaders, 'pause');
             telemetry.logStep(1, `pause from assigned -> HTTP ${pauseFromAssigned.status}`);
             expect([400, 409, 422]).toContain(pauseFromAssigned.status);
 
             // Start -> double start & resume from working must fail
             await shiftsApi.transitShiftAsContractor(cToken, csId, 'start');
-            const doubleStart = await transit('start');
-            const resumeFromWorking = await transit('resume');
+            const doubleStart = await transit(client, csId, cHeaders, 'start');
+            const resumeFromWorking = await transit(client, csId, cHeaders, 'resume');
             telemetry.logStep(
                 2,
                 `double start -> HTTP ${doubleStart.status} | resume from working -> HTTP ${resumeFromWorking.status}`
@@ -97,13 +91,13 @@ test.describe(
 
             // Stop -> double stop must fail
             await shiftsApi.transitShiftAsContractor(cToken, csId, 'stop');
-            const doubleStop = await transit('stop');
+            const doubleStop = await transit(client, csId, cHeaders, 'stop');
             telemetry.logStep(3, `double stop -> HTTP ${doubleStop.status}`);
             expect([400, 409, 422]).toContain(doubleStop.status);
 
             // Report -> double report must fail
             await shiftsApi.transitShiftAsContractor(cToken, csId, 'report');
-            const doubleReport = await transit('report');
+            const doubleReport = await transit(client, csId, cHeaders, 'report');
             telemetry.logStep(4, `double report -> HTTP ${doubleReport.status}`);
             expect([400, 409, 422]).toContain(doubleReport.status);
 

@@ -7,10 +7,7 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function serializeBody(data: unknown): string {
-    return typeof data === 'string' ? data : JSON.stringify(data);
-}
+import { serializeBody } from '@tests/api/ds/crm-logic-v22/support/crm-logic-v22.negative.api.support.js';
 
 test.describe(
     'DS CRM Logic V22 — 50% Tolerance Violation & Occupied Shift Removal (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23352 https://redmine.eco-n-tech.co.uk/issues/23538',

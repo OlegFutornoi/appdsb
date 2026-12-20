@@ -8,37 +8,12 @@ import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { pollUntil } from '@shared/helpers/polling.js';
-
-function getShiftsCount(shifts: unknown): number {
-    return Array.isArray(shifts) ? shifts.length : 0;
-}
-
-function getCompanyId(client: unknown): string | undefined {
-    if (typeof client === 'string') return client;
-    if (client && typeof client === 'object' && 'id' in client && typeof client.id === 'string') {
-        return client.id;
-    }
-    return undefined;
-}
-
-function getCategoryId(category: unknown): string | undefined {
-    if (typeof category === 'string') return category;
-    if (category && typeof category === 'object' && 'id' in category && typeof category.id === 'string') {
-        return category.id;
-    }
-    return undefined;
-}
-
-function getAddressesSignature(addresses: unknown): string[] {
-    if (!Array.isArray(addresses)) return [];
-    return addresses
-        .map((addr) => {
-            if (!addr || typeof addr !== 'object') return '';
-            const a = addr as { city?: string; street?: string; house_number?: string };
-            return `${a.city ?? ''}|${a.street ?? ''}|${a.house_number ?? ''}`;
-        })
-        .sort();
-}
+import {
+    getShiftsCount,
+    getCompanyId,
+    getCategoryId,
+    getAddressesSignature,
+} from '@tests/api/ds/order-clone/support/order-clone.positive.api.support.js';
 
 test.describe(
     'DS Order Clone API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23572',

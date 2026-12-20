@@ -1,39 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv, requireDsbShiftApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
-import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
-import type { DashboardPendingRejectedBy } from '@shared/api/dsb/schemas/dashboard.schema.js';
+import { getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
-import { FORBIDDEN_REJECTED_BY_KEYS } from '@shared/helpers/dashboardPendingCases.js';
 import { createDsbShiftForRating } from '@shared/helpers/dsbShiftRatingFlow.js';
-
-function createDashboardApi(): DashboardApi {
-    const env = requireDsbBillingApiEnv();
-    return new DashboardApi({
-        baseUrl: env.apiUrl,
-        adminEmail: env.adminEmail,
-        adminPassword: env.adminPassword,
-    });
-}
-
-function getWideDashboardPeriod(): { date_from: string; date_to: string } {
-    const now = new Date();
-    const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const to = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
-    const fmt = (d: Date): string => d.toISOString().slice(0, 10);
-    return { date_from: fmt(from), date_to: fmt(to) };
-}
-
-function assertNoPiiLeakInRejectedBy(rejectedBy: DashboardPendingRejectedBy | null): void {
-    if (!rejectedBy) return;
-    for (const forbiddenKey of FORBIDDEN_REJECTED_BY_KEYS) {
-        expect(
-            Object.prototype.hasOwnProperty.call(rejectedBy, forbiddenKey),
-            `rejected_by must NOT expose forbidden key "${forbiddenKey}"`
-        ).toBe(false);
-    }
-    expect(Object.keys(rejectedBy).sort()).toEqual(['full_name', 'position', 'reason', 'rejected_at']);
-}
+import {
+    createDashboardApi,
+    getWideDashboardPeriod,
+    assertNoPiiLeakInRejectedBy,
+} from '@tests/api/dsb/dashboard/support/pending-rejected.positive.api.support.js';
 
 test.describe(
     'DSB Dashboard Pending & Refused API (Positive Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23591',

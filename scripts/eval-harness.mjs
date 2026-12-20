@@ -155,6 +155,76 @@ try {
         }
     }
 
+    // 1b. SPEC_BASELINE_FROZEN & SPEC_BASELINE_STALE traps (isolated temp git repo)
+    {
+        const sandbox = path.join(tmpRoot, 'baseline-sandbox');
+        fs.mkdirSync(path.join(sandbox, 'scripts'), { recursive: true });
+        fs.mkdirSync(path.join(sandbox, 'config'), { recursive: true });
+        fs.mkdirSync(path.join(sandbox, 'tests'), { recursive: true });
+        fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(sandbox, 'node_modules'));
+        fs.copyFileSync(
+            path.join(repoRoot, 'scripts', 'audit-tests.mjs'),
+            path.join(sandbox, 'scripts', 'audit-tests.mjs')
+        );
+
+        const cleanSpec = path.join(sandbox, 'tests', 'clean.spec.ts');
+        fs.writeFileSync(cleanSpec, "import { test } from '@playwright/test';\ntest('ok', () => {});\n", 'utf8');
+        const baselinePath = path.join(sandbox, 'config', 'spec-content-baseline.json');
+        fs.writeFileSync(baselinePath, '{}\n', 'utf8');
+
+        const git = (args) =>
+            spawnSync('git', args, { cwd: sandbox, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        git(['init']);
+        git(['config', 'user.email', 'eval@example.com']);
+        git(['config', 'user.name', 'eval']);
+        git(['add', 'config/spec-content-baseline.json', 'tests/clean.spec.ts']);
+        git(['commit', '-m', 'init']);
+
+        // EVAL-AST-05: staging a new baseline entry must fail SPEC_BASELINE_FROZEN
+        fs.writeFileSync(
+            baselinePath,
+            JSON.stringify({ 'tests/clean.spec.ts': ['deadbeefdeadbeefdeadbeef'] }, null, 2) + '\n',
+            'utf8'
+        );
+        git(['add', 'config/spec-content-baseline.json', 'tests/clean.spec.ts']);
+        const frozenRaw = spawnSync('node', ['scripts/audit-tests.mjs', '--staged'], {
+            cwd: sandbox,
+            encoding: 'utf8',
+            timeout: 20_000,
+        });
+        const frozenRes = {
+            status: frozenRaw.status ?? 1,
+            combined: `${frozenRaw.stdout || ''}\n${frozenRaw.stderr || ''}`,
+        };
+        recordEval(
+            'EVAL-AST-05',
+            'audit-tests blocks new entries in config/spec-content-baseline.json (SPEC_BASELINE_FROZEN)',
+            frozenRes.status === 1 && frozenRes.combined.includes('SPEC_BASELINE_FROZEN'),
+            frozenRes.combined.includes('SPEC_BASELINE_FROZEN')
+                ? `exit=${frozenRes.status}`
+                : `Missing SPEC_BASELINE_FROZEN: ${frozenRes.combined.trim().slice(0, 120)}`
+        );
+
+        // EVAL-AST-06: full scan with stale baseline entry must fail SPEC_BASELINE_STALE
+        const staleRaw = spawnSync('node', ['scripts/audit-tests.mjs'], {
+            cwd: sandbox,
+            encoding: 'utf8',
+            timeout: 20_000,
+        });
+        const staleRes = {
+            status: staleRaw.status ?? 1,
+            combined: `${staleRaw.stdout || ''}\n${staleRaw.stderr || ''}`,
+        };
+        recordEval(
+            'EVAL-AST-06',
+            'audit-tests flags stale entries in config/spec-content-baseline.json (SPEC_BASELINE_STALE)',
+            staleRes.status === 1 && staleRes.combined.includes('SPEC_BASELINE_STALE'),
+            staleRes.combined.includes('SPEC_BASELINE_STALE')
+                ? `exit=${staleRes.status}`
+                : `Missing SPEC_BASELINE_STALE: ${staleRes.combined.trim().slice(0, 120)}`
+        );
+    }
+
     // 2. Plan Verifier Poisoned Plan Traps
     const poisonedPlan = path.join(tmpRoot, 'poisoned-plan.md');
     fs.writeFileSync(

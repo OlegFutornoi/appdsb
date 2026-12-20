@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { AnalyticsApi } from '@shared/api/ds/analyticsApi.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DjangoAdminApi } from '@shared/api/common/djangoAdminApi.js';
@@ -15,26 +14,10 @@ import {
     SESSION_ACTION_TYPES,
 } from '@shared/api/ds/schemas/analyticsCatalog.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function requireAnalyticsApiEnv(): { apiUrl: string; phone: string; otp: string } {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL || !env.DS_CONTRACTOR_PHONE || !env.DS_CONTRACTOR_OTP) {
-        throw new Error(`Missing ADMIN_API_URL or DS_CONTRACTOR_PHONE/OTP for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return {
-        apiUrl: env.ADMIN_API_URL,
-        phone: env.DS_CONTRACTOR_PHONE,
-        otp: env.DS_CONTRACTOR_OTP,
-    };
-}
-
-function requireApiUrl(): string {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return env.ADMIN_API_URL;
-}
+import {
+    requireAnalyticsApiEnv,
+    requireApiUrl,
+} from '@tests/api/ds/analytics/support/session-analytics.positive.api.support.js';
 
 test.describe(
     'DS Product Analytics Sessions API (Smoke Positive) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500',

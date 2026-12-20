@@ -1,17 +1,9 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { AnalyticsApi } from '@shared/api/ds/analyticsApi.js';
 import { ANALYTICS_LIMITS, ANALYTICS_SERVER_ONLY_TABLES } from '@shared/api/ds/schemas/analyticsCatalog.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function requireApiUrl(): string {
-    const env = getEnv();
-    if (!env.ADMIN_API_URL) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
-    }
-    return env.ADMIN_API_URL;
-}
+import { requireApiUrl, sendOne } from '@tests/api/ds/analytics/support/session-analytics.negative.api.support.js';
 
 test.describe(
     'DS Product Analytics Sessions API (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23465 & https://redmine.eco-n-tech.co.uk/issues/23500',
@@ -347,33 +339,12 @@ test.describe(
             const sessionId = crypto.randomUUID();
             const now = new Date().toISOString();
 
-            const sendOne = async (): Promise<{ status: number; data: unknown }> => {
-                const res = await analyticsApi.probeRaw(
-                    {
-                        'X-Install-ID': throttledInstallId,
-                        'X-Session-ID': sessionId,
-                        'X-OS-Type': 'ios',
-                        'X-App-Version': '1.7.8',
-                    },
-                    {
-                        events: [
-                            {
-                                table: 'session_action',
-                                session_id: sessionId,
-                                action_id: crypto.randomUUID(),
-                                date: now,
-                                type: 'click_search_tab',
-                                flags: 2,
-                            },
-                        ],
-                    }
-                );
-                return { status: res.status, data: res.data };
-            };
-
             const responses: Array<{ status: number; data: unknown }> = [];
             for (let batch = 0; batch < 18; batch += 1) {
-                const chunkResponses = await Promise.all([sendOne(), sendOne()]);
+                const chunkResponses = await Promise.all([
+                    sendOne(analyticsApi, throttledInstallId, sessionId, now),
+                    sendOne(analyticsApi, throttledInstallId, sessionId, now),
+                ]);
                 responses.push(...chunkResponses);
             }
 

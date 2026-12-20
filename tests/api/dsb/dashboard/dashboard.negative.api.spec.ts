@@ -1,17 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { requireDsbBillingApiEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
-import { DashboardApi, getDynamicDashboardPeriod, type DashboardExportPath } from '@shared/api/dsb/dashboardApi.js';
+import { DashboardApi, getDynamicDashboardPeriod } from '@shared/api/dsb/dashboardApi.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-const EXPORT_PATHS: DashboardExportPath[] = [
-    'people/locations/export/',
-    'people/categories/export/',
-    'people/staff/export/',
-    'outcomes/export/',
-];
-
-const JSON_PATHS = ['', 'locations/', 'people/', 'people/locations/', 'people/categories/', 'outcomes/'];
+import { EXPORT_PATHS, JSON_PATHS } from '@tests/api/dsb/dashboard/support/dashboard.negative.api.support.js';
 
 test.describe(
     'DSB Dashboard Part 3 API (Negative & RBAC) — https://redmine.eco-n-tech.co.uk/issues/23505 (#23504)',

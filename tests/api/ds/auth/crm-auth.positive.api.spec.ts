@@ -1,17 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { getEnv } from '@config/env.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { HttpClient } from '@shared/api/httpClient.js';
 import { assertSchema, paginatedOrdersSchema } from '@shared/api/common/schemas/core.schema.js';
 import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
-
-function getRequiredApiUrl(): string {
-    const apiUrl = getEnv().ADMIN_API_URL;
-    if (!apiUrl) {
-        throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
-    }
-    return apiUrl;
-}
+import { getRequiredApiUrl } from '@tests/api/ds/auth/support/crm-auth.positive.api.support.js';
 
 test.describe(
     'Towork CRM Auth API (Positive)',
