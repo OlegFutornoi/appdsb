@@ -24,6 +24,12 @@ export class DsbHomeScreen extends BaseScreen {
         );
     }
 
+    private get profileTabSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name CONTAINS "Профіль" OR label CONTAINS "Профіль")'
+        );
+    }
+
     private async dismissMessageCard(): Promise<void> {
         const card = this.byAccessibilityId('message-card-view');
         if (!(await this.isDisplayed(card, 1200))) return;
@@ -65,6 +71,15 @@ export class DsbHomeScreen extends BaseScreen {
                 throw new Error('DSB bottom tab "Пошук" was not displayed');
             }
             await this.tap(this.searchTabSelector);
+        });
+    }
+
+    async openProfileTab(): Promise<void> {
+        await allure.step('DSB Home: Open "Профіль" bottom tab', async () => {
+            await this.waitForDisplayed(this.profileTabSelector, 15000);
+            await this.dismissMessageCard();
+            await this.tap(this.profileTabSelector);
+            await this.dismissMessageCard();
         });
     }
 
