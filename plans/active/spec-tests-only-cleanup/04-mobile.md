@@ -1,6 +1,7 @@
 # SPEC_TESTS_ONLY Cleanup Plan — Layer 4: Mobile iOS (`tests/mobile/`)
 
-> **Plan Status:** `READY`
+> **Plan Status:** `VERIFIED`
+> **Implementation Commit:** `1a90d4f`
 > **Scope:** `14` files / `150` legacy baseline declarations in `config/spec-content-baseline.json`
 > **Rule:** `SPEC_TESTS_ONLY` (`AP-018`) — [coding-guardrails.md](../../../.agents/rules/coding-guardrails.md)
 > **Order:** 4 of 4 (`web` → `e2e` → `api` → `mobile`)

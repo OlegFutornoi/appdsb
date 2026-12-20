@@ -1,6 +1,7 @@
 # SPEC_TESTS_ONLY Cleanup Plan — Layer 3: API (`tests/api/`)
 
-> **Plan Status:** `READY`
+> **Plan Status:** `VERIFIED`
+> **Implementation Commit:** `1a90d4f`
 > **Scope:** `56` files / `169` legacy baseline declarations in `config/spec-content-baseline.json`
 > **Rule:** `SPEC_TESTS_ONLY` (`AP-018`) — [coding-guardrails.md](../../../.agents/rules/coding-guardrails.md)
 > **Order:** 3 of 4 (`web` → `e2e` → `api` → `mobile`)
