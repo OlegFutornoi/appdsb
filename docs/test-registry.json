@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 446,
+        "totalTests": 458,
         "byDomain": {
-            "DS API": 197,
+            "DS API": 208,
             "Infra": 15,
             "DSB API": 111,
-            "DS CRM Web": 26,
+            "DS CRM Web": 27,
             "DS": 37,
             "DSB": 7,
             "DSB CRM Web": 27,
@@ -15,22 +15,22 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 181,
-            "@smoke": 136,
-            "@regression": 388,
-            "@positive": 262,
-            "@mutating": 327,
-            "@orders": 313,
-            "@negative": 176,
-            "@boundary": 89,
-            "@security": 121,
+            "@ds_api": 193,
+            "@smoke": 140,
+            "@regression": 400,
+            "@positive": 273,
+            "@mutating": 335,
+            "@orders": 351,
+            "@negative": 177,
+            "@boundary": 97,
+            "@security": 123,
             "@auth": 33,
-            "@ds_crm_api": 43,
-            "@prod": 68,
-            "@prod_safe": 119,
+            "@ds_crm_api": 42,
+            "@prod": 71,
+            "@prod_safe": 123,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 26,
+            "@ds_crm": 27,
             "@ds": 54,
             "@launch": 9,
             "@dsb_api": 47,
@@ -830,6 +830,26 @@
             "line": 29
         },
         {
+            "id": "API-FEED-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-ranking",
+            "suite": "DS Open Feed Ranking & Jooble Display (Positive) — https://redmine.eco-n-tech.co.uk/issues/23514 https://redmine.eco-n-tech.co.uk/issues/23440 https://redmine.eco-n-tech.co.uk/issues/23538",
+            "title": "Open feed returns valid orders and deprioritizes ДоСправи client orders strictly after all other companies on PROD",
+            "tags": [
+                "@ds_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-ranking/feed-ranking.positive.api.spec.ts",
+            "line": 77
+        },
+        {
             "id": "API-FEED-002",
             "domain": "DS API",
             "runner": "playwright-api",
@@ -1140,6 +1160,25 @@
             "severity": "normal",
             "file": "tests/api/ds/feed-calendar/feed-calendar.negative.api.spec.ts",
             "line": 220
+        },
+        {
+            "id": "API-FEEDFILTER-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "feed-filters",
+            "suite": "DS Feed Quick Filters API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23553",
+            "title": "GET /v2/orders/order/feed-filters/ returns canonical 8 tags in exact order and live brands",
+            "tags": [
+                "@ds_api",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/feed-filters/feed-filters.positive.api.spec.ts",
+            "line": 142
         },
         {
             "id": "API-FEEDFILTER-002",
@@ -1495,34 +1534,34 @@
             "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
-            "suite": "Bad Search",
+            "suite": "Multiline",
             "title": "DjangoAdminApi fails closed on prod without ALLOW_PROD_HARD_DELETE or client ownership match",
             "tags": [
-                "@ds_crm_api",
+                "@ds_api",
+                "@mutating",
                 "@regression",
-                "@negative",
-                "@mutating"
+                "@positive"
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 254
+            "line": 282
         },
         {
             "id": "API-INFRA-015",
             "domain": "Infra",
             "runner": "playwright-api",
             "feature": "infra",
-            "suite": "Bad Search",
+            "suite": "Multiline",
             "title": "DjangoAdminApi.parseHtmlFormFields preserves trailing boolean attributes (selected, disabled, checked, multiple)",
             "tags": [
-                "@ds_crm_api",
+                "@ds_api",
+                "@mutating",
                 "@regression",
-                "@negative",
-                "@mutating"
+                "@positive"
             ],
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
-            "line": 286
+            "line": 314
         },
         {
             "id": "API-LUNCH-001",
@@ -2358,6 +2397,26 @@
             "severity": "normal",
             "file": "tests/api/ds/order-cancel-guard/order-cancel-guard.positive.api.spec.ts",
             "line": 603
+        },
+        {
+            "id": "API-ORDERSEARCH-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search API (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23536 https://redmine.eco-n-tech.co.uk/issues/23538 https://redmine.eco-n-tech.co.uk/issues/23585",
+            "title": "CRM Agent searches orders by title, address, and client company name with precision & recall",
+            "tags": [
+                "@ds_crm_api",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-search/order-search.positive.api.spec.ts",
+            "line": 121
         },
         {
             "id": "API-ORDERSEARCH-002",
@@ -3527,13 +3586,14 @@
             "title": "HR create persists distinct day and night rates",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 30
+            "line": 39
         },
         {
             "id": "API-SHIFTRATE-002",
@@ -3544,13 +3604,14 @@
             "title": "Repeated schedule dates retain rates without decoy contamination",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 37
+            "line": 46
         },
         {
             "id": "API-SHIFTRATE-003",
@@ -3561,13 +3622,14 @@
             "title": "Legacy omitted override inherits order rate",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 54
+            "line": 63
         },
         {
             "id": "API-SHIFTRATE-004",
@@ -3578,13 +3640,14 @@
             "title": "CRM PATCH rate override fallback override round trip",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 61
+            "line": 70
         },
         {
             "id": "API-SHIFTRATE-005",
@@ -3595,13 +3658,14 @@
             "title": "CRM PUT rate override fallback override round trip",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 74
+            "line": 83
         },
         {
             "id": "API-SHIFTRATE-006",
@@ -3612,13 +3676,14 @@
             "title": "Omission preserves override and identical PATCH is idempotent",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 84
+            "line": 93
         },
         {
             "id": "API-SHIFTRATE-007",
@@ -3629,13 +3694,14 @@
             "title": "Reversed PATCH payload retains rates by shift identity",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 93
+            "line": 102
         },
         {
             "id": "API-SHIFTRATE-008",
@@ -3646,13 +3712,14 @@
             "title": "Global rate changes affect inherited shifts only",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 114
+            "line": 123
         },
         {
             "id": "API-SHIFTRATE-009",
@@ -3663,13 +3730,14 @@
             "title": "Time edits recalculate night flag both ways without changing rate",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 126
+            "line": 135
         },
         {
             "id": "API-SHIFTRATE-010",
@@ -3680,13 +3748,14 @@
             "title": "Single explicit rate equal to default preserves legacy behavior",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 144
+            "line": 153
         },
         {
             "id": "API-SHIFTRATE-011",
@@ -3697,13 +3766,14 @@
             "title": "HR and CRM detail agree on per shift rate and flag",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 153
+            "line": 162
         },
         {
             "id": "API-SHIFTRATE-012",
@@ -3714,13 +3784,14 @@
             "title": "Mobile shift list retains exact rates flags and empty capacity counters",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 161
+            "line": 170
         },
         {
             "id": "API-SHIFTRATE-013",
@@ -3731,13 +3802,14 @@
             "title": "Contractor and anonymous shift lists agree on rates flags and counters",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 207
+            "line": 217
         },
         {
             "id": "API-SHIFTRATE-014",
@@ -3748,13 +3820,14 @@
             "title": "Feed min max price use per shift rates for whole duration",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 223
+            "line": 233
         },
         {
             "id": "API-SHIFTRATE-015",
@@ -3765,13 +3838,14 @@
             "title": "Feed reflects edited override and fallback prices",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 270
+            "line": 280
         },
         {
             "id": "API-SHIFTRATE-016",
@@ -3782,13 +3856,14 @@
             "title": "Night classification never adds an automatic price premium",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 279
+            "line": 290
         },
         {
             "id": "API-SHIFTRATE-017",
@@ -3799,13 +3874,14 @@
             "title": "Fractional duration and decimal rate determine advertised and settled pay",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 291
+            "line": 303
         },
         {
             "id": "API-SHIFTRATE-018",
@@ -3816,13 +3892,91 @@
             "title": "Night inclusion cases cover local 03:00",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 330
+            "line": 342
+        },
+        {
+            "id": "API-SHIFTRATE-019",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Midnight crossing alone does not classify a shift as night",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
+            "line": 348
+        },
+        {
+            "id": "API-SHIFTRATE-020",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "End second boundaries exclude exactly 03:00",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
+            "line": 358
+        },
+        {
+            "id": "API-SHIFTRATE-021",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Start second boundaries include exactly 03:00",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
+            "line": 368
+        },
+        {
+            "id": "API-SHIFTRATE-022",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Local time rather than UTC midnight drives classification",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
+            "line": 378
         },
         {
             "id": "API-SHIFTRATE-023",
@@ -3833,13 +3987,34 @@
             "title": "Spring nonexistent 03:00 start is night",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 376
+            "line": 388
+        },
+        {
+            "id": "API-SHIFTRATE-024",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Autumn repeated 03:00 instants and exclusive end boundaries",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
+            "line": 244
         },
         {
             "id": "API-SHIFTRATE-025",
@@ -3850,13 +4025,14 @@
             "title": "POST negative per range rate is rejected",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@negative"
+                "@regression",
+                "@negative",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
-            "line": 18
+            "line": 26
         },
         {
             "id": "API-SHIFTRATE-026",
@@ -3867,13 +4043,14 @@
             "title": "CRM PATCH and PUT reject negative rate without mutations",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@negative"
+                "@regression",
+                "@negative",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
-            "line": 26
+            "line": 34
         },
         {
             "id": "API-SHIFTRATE-027",
@@ -3884,13 +4061,14 @@
             "title": "POST rejects invalid decimal types independently",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@negative"
+                "@regression",
+                "@negative",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
-            "line": 36
+            "line": 44
         },
         {
             "id": "API-SHIFTRATE-028",
@@ -3901,13 +4079,14 @@
             "title": "PATCH and PUT reject invalid decimal types without mutations",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@negative"
+                "@regression",
+                "@negative",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
-            "line": 46
+            "line": 54
         },
         {
             "id": "API-SHIFTRATE-029",
@@ -3918,13 +4097,71 @@
             "title": "Mixed valid invalid rates reject the entire request atomically",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@negative"
+                "@regression",
+                "@negative",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
-            "line": 58
+            "line": 66
+        },
+        {
+            "id": "API-SHIFTRATE-030",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates validation — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Decimal bounds zero fallback precision and null follow the contract",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
+            "line": 107
+        },
+        {
+            "id": "API-SHIFTRATE-031",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates validation — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Unauthenticated mutations reject valid rate payloads",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
+            "line": 148
+        },
+        {
+            "id": "API-SHIFTRATE-033",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-shift-rates",
+            "suite": "Shift rates validation — https://redmine.eco-n-tech.co.uk/issues/23604",
+            "title": "Client supplied night flag cannot override computed classification",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-shift-rates/shiftRates.negative.api.spec.ts",
+            "line": 178
         },
         {
             "id": "API-SHIFTRATE-035",
@@ -3935,13 +4172,14 @@
             "title": "Approved payout inherits the order rate after CRM clears a shift override",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 314
+            "line": 326
         },
         {
             "id": "API-SHIFTRATE-036",
@@ -3952,13 +4190,14 @@
             "title": "Partially assigned and full night shifts retain the rate and flag",
             "tags": [
                 "@ds_api",
-                "@regression",
                 "@mutating",
-                "@positive"
+                "@regression",
+                "@positive",
+                "@orders"
             ],
             "severity": "normal",
             "file": "tests/api/ds/order-shift-rates/shiftRates.positive.api.spec.ts",
-            "line": 184
+            "line": 193
         },
         {
             "id": "API-WITHDRAW-001",
@@ -4421,6 +4660,26 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-cancel-guard/order-cancel-guard.positive.web.spec.ts",
             "line": 31
+        },
+        {
+            "id": "CRM-ORDERSEARCH-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-search",
+            "suite": "DS CRM Order Search & Filters Web UI (Positive — Read-Only) — https://redmine.eco-n-tech.co.uk/issues/23585 https://redmine.eco-n-tech.co.uk/issues/23536",
+            "title": "Default Активні filter + search by title/company/address sends status=active with search and renders only active orders",
+            "tags": [
+                "@ds_crm",
+                "@prod",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
+            "line": 76
         },
         {
             "id": "CRM-ORDERSEARCH-002",

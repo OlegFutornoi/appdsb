@@ -13,6 +13,7 @@ import {
 } from '@tests/api/ds/order-shift-rates/support/shiftRates.cases.js';
 import {
     mobileRateShiftSchema,
+    moneySchema,
     rateOrderSchema,
     cents,
     payable,
@@ -23,7 +24,15 @@ import {
 
 test.describe(
     'Shift rates — https://redmine.eco-n-tech.co.uk/issues/23604',
-    { tag: ['@ds_api', '@regression', '@mutating', '@positive'] },
+    {
+        tag: [
+            '@ds_api', // Product / Layer
+            '@mutating', // Env Safety
+            '@regression', // Suite Level
+            '@positive', // Type
+            '@orders', // Feature
+        ],
+    },
     () => {
         test.setTimeout(120_000);
 
@@ -195,6 +204,7 @@ test.describe(
                     expect.objectContaining({
                         id: order.shifts[0].id,
                         assigned_count: assignedCount,
+                        applications_count: 0,
                         count_employees: 2,
                         is_full: assignedCount === 2,
                         is_night: true,
@@ -271,18 +281,20 @@ test.describe(
             const order = await rates.seed();
             await rates.orders.changeOrderStatusAsCrm(order.id, 'active');
             expect((await rates.patch(order, '0')).status).toBe(200);
-            expect(await rates.feedEntries([order.id])).toEqual([
+            const date = toKyivCalendarDateFromIso(order.shifts[0].date_start);
+            expect(await rates.feedEntries([order.id], date)).toEqual([
                 expect.objectContaining({ shift_price_min: '800.00', shift_price_max: '1440.00' }),
             ]);
         });
 
         test('[API-SHIFTRATE-016] Night classification never adds an automatic price premium', async ({ rates }) => {
             const order = await rates.seed(mixedRanges.map((range) => ({ ...range, rate: '120' })));
+            expect(order.shifts.map((shift) => shift.is_night)).toEqual([false, true]);
             await rates.orders.changeOrderStatusAsCrm(order.id, 'active');
             const response = await rates.client.get(`/v2/orders/order/${order.id}/`);
             expect(response.status).toBe(200);
             const detail = z
-                .looseObject({ shift_price_min: z.string(), shift_price_max: z.string() })
+                .looseObject({ shift_price_min: moneySchema, shift_price_max: moneySchema })
                 .parse(response.data);
             expect(detail.shift_price_min).toBe('960.00');
             expect(detail.shift_price_max).toBe('960.00');
@@ -298,7 +310,7 @@ test.describe(
             const response = await rates.client.get(`/v2/orders/order/${order.id}/`);
             expect(response.status).toBe(200);
             const detail = z
-                .looseObject({ shift_price_min: z.string(), shift_price_max: z.string() })
+                .looseObject({ shift_price_min: moneySchema, shift_price_max: moneySchema })
                 .parse(response.data);
             expect(cents(detail.shift_price_min)).toBe(payable('123.45', 90));
             expect(detail.shift_price_max).toBe(detail.shift_price_min);

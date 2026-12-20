@@ -253,6 +253,7 @@ export async function seedOrderShiftCalendarMultiDay(
         timeZone: KYIV_TIMEZONE,
         hour: '2-digit',
         minute: '2-digit',
+        hour12: false,
     });
     const expectedNightByShiftId = new Map<string, boolean>();
     const planned = [d3a, d3b, d5, d6, d7, d8, d9, d11];

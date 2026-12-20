@@ -21,10 +21,6 @@ export const mobileRateShiftSchema = rateShiftSchema.omit({ shift_cost: true }).
     applications_count: z.number().int().nonnegative(),
     is_full: z.boolean(),
 });
-export const mobileRateOrderSchema = z.looseObject({
-    id: z.string().uuid(),
-    shifts: z.array(mobileRateShiftSchema).min(1),
-});
 export const rateFeedSchema = z.looseObject({
     count: z.number().int().nonnegative(),
     next: z.string().nullable(),

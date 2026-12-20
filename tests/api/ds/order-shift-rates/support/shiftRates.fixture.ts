@@ -176,10 +176,14 @@ export class ShiftRatesFixture {
         });
     }
 
-    async rejected(response: HttpResponse<unknown>, order?: RateOrder): Promise<void> {
+    async rejected(
+        response: HttpResponse<unknown>,
+        expectedField: 'hourly_rate' | 'shift_cost',
+        order?: RateOrder
+    ): Promise<void> {
         expect(response.status).toBe(400);
         assertNoServerInfoLeak(response.data);
-        expect(JSON.stringify(response.data)).toMatch(/hourly_rate|shift_cost/);
+        expect(JSON.stringify(response.data)).toContain(expectedField);
         if (order) expect(await this.read(order.id)).toEqual(order);
     }
 

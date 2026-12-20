@@ -11,7 +11,15 @@ import { rateOrderSchema } from '@tests/api/ds/order-shift-rates/support/shiftRa
 
 test.describe(
     'Shift rates validation — https://redmine.eco-n-tech.co.uk/issues/23604',
-    { tag: ['@ds_api', '@regression', '@mutating', '@negative'] },
+    {
+        tag: [
+            '@ds_api', // Product / Layer
+            '@mutating', // Env Safety
+            '@regression', // Suite Level
+            '@negative', // Type
+            '@orders', // Feature
+        ],
+    },
     () => {
         test.setTimeout(180_000);
 
@@ -20,17 +28,17 @@ test.describe(
                 await rates.payload([{ start: '08:00', end: '16:00', rate: '-0.01', night: false }])
             );
             expect(response.status).toBe(400);
-            await rates.rejected(response);
+            await rates.rejected(response, 'hourly_rate');
         });
 
         test('[API-SHIFTRATE-026] CRM PATCH and PUT reject negative rate without mutations', async ({ rates }) => {
             const order = await rates.seed();
             const patch = await rates.patch(order, '-0.01');
             expect(patch.status).toBe(400);
-            await rates.rejected(patch, order);
+            await rates.rejected(patch, 'shift_cost', order);
             const put = await rates.put(order, order.shifts[0], { shift_cost: '-0.01' });
             expect(put.status).toBe(400);
-            await rates.rejected(put, order);
+            await rates.rejected(put, 'shift_cost', order);
         });
 
         test('[API-SHIFTRATE-027] POST rejects invalid decimal types independently', async ({ rates }) => {
@@ -39,7 +47,7 @@ test.describe(
                     await rates.payload([{ start: '08:00', end: '16:00', rate, night: false }])
                 );
                 expect(response.status).toBe(400);
-                await rates.rejected(response);
+                await rates.rejected(response, 'hourly_rate');
             }
         });
 
@@ -48,10 +56,10 @@ test.describe(
             for (const rate of invalidRates) {
                 const patch = await rates.patch(order, rate);
                 expect(patch.status).toBe(400);
-                await rates.rejected(patch, order);
+                await rates.rejected(patch, 'shift_cost', order);
                 const put = await rates.put(order, order.shifts[0], { shift_cost: rate });
                 expect(put.status).toBe(400);
-                await rates.rejected(put, order);
+                await rates.rejected(put, 'shift_cost', order);
             }
         });
 
@@ -78,7 +86,7 @@ test.describe(
             });
             expect(await rates.findOrdersByStreet(rejectedStreet)).toEqual([]);
             expect(create.status).toBe(400);
-            await rates.rejected(create);
+            await rates.rejected(create, 'hourly_rate');
             const order = await rates.seed();
             const response = await rates.orders.patchExternalOrderRaw(
                 order.id,
@@ -87,12 +95,13 @@ test.describe(
                         id: shift.id,
                         date_start: shift.date_start,
                         date_end: shift.date_end,
+                        count_employees: shift.count_employees,
                         shift_cost: index === 0 ? '150' : '-0.01',
                     })),
                 },
                 'agent'
             );
-            await rates.rejected(response, order);
+            await rates.rejected(response, 'shift_cost', order);
         });
 
         test(
@@ -110,12 +119,16 @@ test.describe(
                         await rates.payload([{ start: '08:00', end: '16:00', rate, night: false }])
                     );
                     expect(response.status).toBe(400);
-                    await rates.rejected(response);
+                    await rates.rejected(response, 'hourly_rate');
                 }
                 const order = await rates.seed();
                 for (const rate of rejectedBoundaries) {
-                    await rates.rejected(await rates.patch(order, rate), order);
-                    await rates.rejected(await rates.put(order, order.shifts[0], { shift_cost: rate }), order);
+                    await rates.rejected(await rates.patch(order, rate), 'shift_cost', order);
+                    await rates.rejected(
+                        await rates.put(order, order.shifts[0], { shift_cost: rate }),
+                        'shift_cost',
+                        order
+                    );
                 }
                 let current = order;
                 for (const { rate, effective: expectedRate } of acceptedBoundaries) {
