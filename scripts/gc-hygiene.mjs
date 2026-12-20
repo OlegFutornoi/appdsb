@@ -86,19 +86,42 @@ function getPlanLastTouchedMs(relPath, fullPath, entryName) {
 }
 
 // 1. Active plans hygiene (completed plans not archived, or stale plans)
+// Supports both task-folder format (`plans/active/task-<id>/plan.md`) and legacy flat (`plans/active/task-<id>.md`).
 const activePlansDir = path.join(repoRoot, 'plans/active');
 if (fs.existsSync(activePlansDir)) {
-    for (const entry of fs.readdirSync(activePlansDir)) {
-        if (!entry.endsWith('.md')) continue;
-        const fullPath = path.join(activePlansDir, entry);
-        const rel = `plans/active/${entry}`;
-        const lastTouchedMs = getPlanLastTouchedMs(rel, fullPath, entry);
+    const planTargets = [];
+    for (const dirent of fs.readdirSync(activePlansDir, { withFileTypes: true })) {
+        if (dirent.isDirectory() && !dirent.name.startsWith('.')) {
+            const folderPlan = path.join(activePlansDir, dirent.name, 'plan.md');
+            if (fs.existsSync(folderPlan)) {
+                planTargets.push({
+                    entryName: dirent.name,
+                    rel: `plans/active/${dirent.name}/plan.md`,
+                    fullPath: folderPlan,
+                    deleteTarget: path.join(activePlansDir, dirent.name),
+                    isFolder: true,
+                });
+            }
+        } else if (dirent.isFile() && dirent.name.endsWith('.md')) {
+            planTargets.push({
+                entryName: dirent.name,
+                rel: `plans/active/${dirent.name}`,
+                fullPath: path.join(activePlansDir, dirent.name),
+                deleteTarget: path.join(activePlansDir, dirent.name),
+                isFolder: false,
+            });
+        }
+    }
+
+    for (const target of planTargets) {
+        const { entryName, rel, fullPath, deleteTarget, isFolder } = target;
+        const lastTouchedMs = getPlanLastTouchedMs(rel, fullPath, entryName);
         const ageDays = Math.max(0, (nowMs - lastTouchedMs) / (1000 * 60 * 60 * 24));
         const text = fs.readFileSync(fullPath, 'utf8');
         const done = (text.match(/^\s*-\s*\[[xX]\]\s+/gm) || []).length;
         const open = (text.match(/^\s*-\s*\[\s\]\s+/gm) || []).length;
 
-        const idMatch = entry.replace(/^\d{4}-\d{2}-\d{2}-/, '').match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
+        const idMatch = entryName.replace(/^\d{4}-\d{2}-\d{2}-/, '').match(/(\d{4,6})/) || text.match(/#(\d{4,6})/);
         let isMergedToMain = false;
         if (idMatch) {
             try {
@@ -113,16 +136,24 @@ if (fs.existsSync(activePlansDir)) {
             }
         }
 
+        const removePlan = () => {
+            if (isFolder) {
+                fs.rmSync(deleteTarget, { recursive: true, force: true });
+            } else {
+                fs.unlinkSync(deleteTarget);
+            }
+        };
+
         if (isMergedToMain) {
             if (process.argv.includes('--fix-plans') || fixMode) {
-                fs.unlinkSync(fullPath);
+                removePlan();
                 addFinding('warn', 'deleted-plan', rel, `Auto-deleted merged plan (Merged to main #${idMatch[1]}).`);
             } else {
                 addFinding('warn', 'completed-plan', rel, `Merged to main (#${idMatch[1]}) — ready to delete.`);
             }
         } else if (done > 0 && open === 0 && ageDays > archiveDays) {
             if (fixMode) {
-                fs.unlinkSync(fullPath);
+                removePlan();
                 addFinding(
                     'warn',
                     'deleted-plan',

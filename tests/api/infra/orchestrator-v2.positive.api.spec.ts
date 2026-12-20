@@ -342,4 +342,173 @@ print("OK")
             fs.rmSync(tmpDir, { recursive: true, force: true });
         }
     });
+
+    test('[API-INFRA-016] verify-plan, verify-plan-closure, and detect_active_plan enforce task-folder plans, vague-oracle ban, traceability, blockers, and LITE cap', () => {
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'appds-plan-folder-'));
+        try {
+            // 1. Valid task-folder LITE plan passes when invoked with directory path
+            const passDir = path.join(tmpDir, 'task-99901');
+            fs.mkdirSync(passDir, { recursive: true });
+            fs.writeFileSync(
+                path.join(passDir, 'plan.md'),
+                [
+                    '# #99901 — Sample LITE plan',
+                    '> **Source of Truth:** Redmine [#99901](https://redmine.eco-n-tech.co.uk/issues/99901)',
+                    '> **Plan Mode:** `LITE` | **Plan Status:** `READY`',
+                    '## 1. Requirements Checklist',
+                    '| Status | Requirement | Dataset | Test IDs |',
+                    '| :--- | :--- | :--- | :--- |',
+                    '| - [ ] | **R1 — Check rate:** returns 200 and rate=120 | `D1` | `API-DEMO-901` |',
+                    '## 2. Dataset & Setup Architecture',
+                    '- `D1`: seeded order via `OrdersApi`, cleaned via `CleanupRegistry`.',
+                    '## 3. Implementation Plan',
+                    '### Goals',
+                    '- Verify rate endpoint.',
+                    '### Non-Goals',
+                    '- No UI changes.',
+                    '### Verified Facts (Evidence Ledger)',
+                    '| Fact | Source | Status |',
+                    '| :--- | :--- | :--- |',
+                    '| `package.json` exists | `read_file` | `VERIFIED` |',
+                    '### Open Questions & Blockers',
+                    '| Q-ID | Unknown | Impacts | Where | Blocker |',
+                    '| :--- | :--- | :--- | :--- | :--- |',
+                    '| Q-1 | None | - | - | no |',
+                    '### Implementation Tasks',
+                    '- [ ] Step 1: Run `npm run typecheck`',
+                    '### Review Focus',
+                    '1. Rate persistence.',
+                    '## 4. Test List',
+                    '| ID | File | Tags | Dataset | Scenario & Assertions | Cleanup |',
+                    '| :--- | :--- | :--- | :--- | :--- | :--- |',
+                    '| `API-DEMO-901` | `demo.positive.api.spec.ts` | `@ds_api @smoke @prod_safe @positive` | `D1` | GET returns 200 and `rate === 120` | `CleanupRegistry` |',
+                ].join('\n'),
+                'utf8'
+            );
+
+            const passRes = spawnSync('node', ['.agents/skills/zero-trust-planning/scripts/verify-plan.mjs', passDir], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(passRes.status, passRes.stdout + '\n' + passRes.stderr).toBe(0);
+            expect(passRes.stdout).toContain('RESULT: PASS');
+
+            // 2. Poisoned LITE plan catches vague oracle, unmapped R2, orphan R3 ID, active blocker, and >4 TC LITE cap
+            const failDir = path.join(tmpDir, 'task-99902');
+            fs.mkdirSync(failDir, { recursive: true });
+            fs.writeFileSync(
+                path.join(failDir, 'plan.md'),
+                [
+                    '# #99902 — Poisoned LITE plan',
+                    '> **Source of Truth:** Redmine [#99902](https://redmine.eco-n-tech.co.uk/issues/99902)',
+                    '> **Plan Mode:** `LITE` | **Plan Status:** `READY`',
+                    '## 1. Requirements Checklist',
+                    '- [ ] **R1:** API returns 200 (`API-DEMO-911`)',
+                    '- [ ] **R2:** Unmapped requirement without test ID',
+                    '- [ ] **R3:** Orphan mapping (`API-DEMO-999`)',
+                    '## 2. Dataset & Setup Architecture',
+                    '- `D1`: single order.',
+                    '## 3. Implementation Plan',
+                    '### Goals',
+                    '- Test.',
+                    '### Non-Goals',
+                    '- None outside scope.',
+                    '### Verified Facts (Evidence Ledger)',
+                    '| Fact | Source | Status |',
+                    '| :--- | :--- | :--- |',
+                    '| `package.json` exists | `read_file` | `VERIFIED` |',
+                    '### Open Questions & Blockers',
+                    '| Q-ID | Unknown | Impacts | Where | Blocker |',
+                    '| :--- | :--- | :--- | :--- | :--- |',
+                    '| Q-1 | Unknown status code | R1 | dev probe | yes |',
+                    '### Implementation Tasks',
+                    '- [ ] Step 1: Run `npm run verify`',
+                    '### Review Focus',
+                    '1. Status codes.',
+                    '## 4. Test List',
+                    '| ID | Scenario |',
+                    '| :--- | :--- |',
+                    '| `API-DEMO-911` | Endpoint works correctly |',
+                    '| `API-DEMO-912` | Returns 400 |',
+                    '| `API-DEMO-913` | Returns 401 |',
+                    '| `API-DEMO-914` | Returns 403 |',
+                    '| `API-DEMO-915` | Returns 404 |',
+                ].join('\n'),
+                'utf8'
+            );
+
+            const failRes = spawnSync('node', ['.agents/skills/zero-trust-planning/scripts/verify-plan.mjs', failDir], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(failRes.status).toBe(1);
+            expect(failRes.stdout).toContain('[VAGUE_EXPECTED_RESULT]');
+            expect(failRes.stdout).toContain('[UNMAPPED_REQUIREMENT]');
+            expect(failRes.stdout).toContain('[ORPHAN_REQUIREMENT_TEST_ID]');
+            expect(failRes.stdout).toContain('[UNRESOLVED_OPEN_BLOCKER]');
+            expect(failRes.stdout).toContain('[LITE_SCOPE_EXCEEDED]');
+
+            // 3. orchestrator_core.detect_active_plan resolves task-folder plans from dir and file references
+            const pyCheck = `
+import importlib.util, sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("orchestrator_core", Path("scripts/orchestrator_core.py"))
+core = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(core)
+
+tmp_root = Path(sys.argv[1])
+folder = tmp_root / "plans" / "active" / "task-77777"
+folder.mkdir(parents=True, exist_ok=True)
+(folder / "plan.md").write_text("# #77777", encoding="utf-8")
+
+assert core.detect_active_plan("Implement plans/active/task-77777/plan.md", repo_root=tmp_root) == "plans/active/task-77777/plan.md"
+assert core.detect_active_plan("Implement plans/active/task-77777/", repo_root=tmp_root) == "plans/active/task-77777/plan.md"
+assert core.detect_active_plan("", explicit_plan="plans/active/task-77777", repo_root=tmp_root) == "plans/active/task-77777/plan.md"
+print("OK")
+`;
+            const pyRes = spawnSync('python3', ['-c', pyCheck, tmpDir], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(pyRes.status, pyRes.stderr).toBe(0);
+            expect(pyRes.stdout.trim()).toBe('OK');
+
+            // 4. verify-plan-closure rejects evidence.json from a different task folder despite identical plan.md basename
+            const evDir = path.join(tmpDir, 'logs', 'orchestrator', 'run-1');
+            fs.mkdirSync(evDir, { recursive: true });
+            fs.writeFileSync(
+                path.join(evDir, 'evidence.json'),
+                JSON.stringify({
+                    status: 'PASSED',
+                    gates: 'PASS',
+                    review: 'SKIPPED',
+                    plan_path: 'plans/active/task-88888/plan.md',
+                }),
+                'utf8'
+            );
+            const closedDir = path.join(tmpDir, 'plans', 'active', 'task-77777');
+            fs.mkdirSync(closedDir, { recursive: true });
+            fs.writeFileSync(
+                path.join(closedDir, 'plan.md'),
+                '# #77777\n- [x] Done\nEvidence: logs/orchestrator/run-1/evidence.json\n',
+                'utf8'
+            );
+            const closureCheck = spawnSync(
+                'node',
+                [
+                    '-e',
+                    `import { validateSinglePlanClosure } from './scripts/verify-plan-closure.mjs'; const r = validateSinglePlanClosure('plans/active/task-77777/plan.md', ${JSON.stringify(tmpDir)}); if (r.ok) process.exit(1); console.log(r.error);`,
+                ],
+                { cwd: REPO_ROOT, encoding: 'utf8', timeout: 15_000 }
+            );
+            expect(closureCheck.status, closureCheck.stderr).toBe(0);
+            expect(closureCheck.stdout).toContain('belongs to a different plan');
+        } finally {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
 });

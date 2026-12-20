@@ -21,7 +21,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 function isPlanMarkedDone(relPath, content) {
-    if (/(?:^|\/)plans\/done\/[^/]+\.md$/i.test(relPath)) {
+    if (/(?:^|\/)plans\/done\/(?:[^/]+\/plan\.md|[^/]+\.md)$/i.test(relPath)) {
         return true;
     }
     if (/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?status(?:\*\*)?\s*:\s*(?:\*\*)?done(?:\*\*)?\b/i.test(content)) {
@@ -42,7 +42,7 @@ function getStagedPlanFiles(repoRoot) {
         return out
             .split(/\r?\n/)
             .map((s) => s.trim())
-            .filter((f) => /^(?:plans\/(?:active|done)\/[^/]+\.md)$/.test(f));
+            .filter((f) => /^(?:plans\/(?:active|done)\/(?:[^/]+\/plan\.md|[^/]+\.md))$/.test(f));
     } catch {
         return [];
     }
@@ -53,8 +53,13 @@ function getAllPlanFiles(repoRoot) {
     for (const sub of ['plans/active']) {
         const dir = path.join(repoRoot, sub);
         if (!fs.existsSync(dir)) continue;
-        for (const entry of fs.readdirSync(dir)) {
-            if (entry.endsWith('.md')) out.push(`${sub}/${entry}`);
+        for (const dirent of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (dirent.isDirectory() && !dirent.name.startsWith('.')) {
+                const nestedPlan = path.join(dir, dirent.name, 'plan.md');
+                if (fs.existsSync(nestedPlan)) out.push(`${sub}/${dirent.name}/plan.md`);
+            } else if (dirent.isFile() && dirent.name.endsWith('.md')) {
+                out.push(`${sub}/${dirent.name}`);
+            }
         }
     }
     return out;
@@ -135,9 +140,14 @@ export function validateSinglePlanClosure(relPath, repoRoot = process.cwd()) {
     }
 
     if (ev.plan_path) {
-        const expectedBase = path.basename(relPath);
-        const actualBase = path.basename(String(ev.plan_path));
-        if (expectedBase !== actualBase) {
+        const normalizePlanKey = (p) => {
+            const norm = String(p).replace(/\\/g, '/').replace(/^\.\//, '');
+            const folderMatch = norm.match(/(?:^|\/)([^/]+\/plan\.md)$/i);
+            return folderMatch ? folderMatch[1] : path.basename(norm);
+        };
+        const expectedKey = normalizePlanKey(relPath);
+        const actualKey = normalizePlanKey(ev.plan_path);
+        if (expectedKey !== actualKey) {
             return {
                 ok: false,
                 closed: true,

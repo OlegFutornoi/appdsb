@@ -1,10 +1,10 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 458,
+        "totalTests": 459,
         "byDomain": {
             "DS API": 208,
-            "Infra": 15,
+            "Infra": 16,
             "DSB API": 111,
             "DS CRM Web": 27,
             "DS": 37,
@@ -15,10 +15,10 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 193,
-            "@smoke": 140,
+            "@ds_api": 194,
+            "@smoke": 141,
             "@regression": 400,
-            "@positive": 273,
+            "@positive": 274,
             "@mutating": 335,
             "@orders": 351,
             "@negative": 177,
@@ -27,7 +27,7 @@
             "@auth": 33,
             "@ds_crm_api": 42,
             "@prod": 71,
-            "@prod_safe": 123,
+            "@prod_safe": 124,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 27,
@@ -1562,6 +1562,23 @@
             "severity": "normal",
             "file": "tests/api/infra/guardrails.positive.api.spec.ts",
             "line": 314
+        },
+        {
+            "id": "API-INFRA-016",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "verify-plan, verify-plan-closure, and detect_active_plan enforce task-folder plans, vague-oracle ban, traceability, blockers, and LITE cap",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 346
         },
         {
             "id": "API-LUNCH-001",

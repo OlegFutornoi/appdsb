@@ -782,11 +782,13 @@ def detect_active_plan(
     repo_root: Path | None = None,
     plans_dir: str = "plans/active",
 ) -> str:
-    """Resolve an active plan path from explicit arg or task text if it exists on disk."""
+    """Resolve an active plan path (supports `plans/active/task-<id>/plan.md`, task dir, or legacy `task-<id>.md`)."""
     root = repo_root or Path.cwd()
     if explicit_plan.strip():
         cand = explicit_plan.strip()
         full = Path(cand) if Path(cand).is_absolute() else (root / cand)
+        if full.exists() and full.is_dir() and (full / "plan.md").is_file():
+            full = full / "plan.md"
         if full.exists() and full.is_file():
             try:
                 return str(full.resolve().relative_to(root.resolve()))
@@ -795,9 +797,21 @@ def detect_active_plan(
         return cand
 
     escaped_dir = re.escape(plans_dir.strip("/"))
-    match = re.search(rf"({escaped_dir}/[A-Za-z0-9._-]+\.md)", task or "")
-    if match:
-        rel = match.group(1)
+    folder_match = re.search(rf"({escaped_dir}/[A-Za-z0-9._-]+/plan\.md)", task or "")
+    if folder_match:
+        rel = folder_match.group(1)
+        if (root / rel).exists():
+            return rel
+
+    flat_match = re.search(rf"({escaped_dir}/[A-Za-z0-9._-]+\.md)", task or "")
+    if flat_match:
+        rel = flat_match.group(1)
+        if (root / rel).exists():
+            return rel
+
+    dir_match = re.search(rf"({escaped_dir}/[A-Za-z0-9._-]+)/?(?:\s|$)", task or "")
+    if dir_match:
+        rel = f"{dir_match.group(1)}/plan.md"
         if (root / rel).exists():
             return rel
     return ""

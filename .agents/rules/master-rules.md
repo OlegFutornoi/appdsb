@@ -17,19 +17,19 @@ Whenever the user provides a Redmine / task tracker URL or ticket ID (even as a 
    - **Lightweight Test Principle (`LIGHTWEIGHT_API_SETUP_UI_SCOPE`):** Handle ALL setup/teardown under the hood via fast API calls (`ContractorsApi`, `OrdersApi`, `CleanupRegistry`). UI tests MUST ONLY exercise the feature under test — **NEVER** include UI registration, unnecessary login/logout loops, or unrelated creation flows in feature UI tests.
    - **Codebase Grounding:** Check `npm run api:lookup`, `docs/repo-map.md`, and `docs/test-registry.json`. Never guess endpoints, fields, selectors, or test IDs.
 3. **Create Task Branch:** Immediately create/switch to `task-<id>` (e.g., `task-23555`) when starting a new task.
-4. **Write Structured Plan:** Create `plans/active/task-<id>.md` (strictly `task-<id>.md`, no date prefix) using the **Mandatory 5-Part Plan Structure** below. The plan must be concise yet sufficiently detailed for any model/agent to execute without guesswork.
+4. **Write Structured Plan (1 Task = 1 Folder):** Create `plans/active/task-<id>/plan.md` (no date prefix) using the **Mandatory 5-Part Plan Structure** below. Keep `plan.md` lean (`<= 250 lines / 18 KB`, current truth updated in-place). Place optional companion artifacts (`worklog.md` for debug/run diaries, `review.md` for Stage 4 reports, screenshots/JSON dumps) in the **same** `plans/active/task-<id>/` folder so all task files stay grouped and delete cleanly on merge.
 5. **Mechanical Gate:** Validate the plan with:
    ```bash
-   node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<plan-file>.md
+   node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/task-<id>/plan.md
    ```
    Fix any errors until exit code `0`.
 6. **Approval Gate:** **STOP** and wait for explicit user approval before modifying any source or test files.
 
 ---
 
-## 2. Mandatory 5-Part Plan Structure (`plans/active/*.md`)
+## 2. Mandatory 5-Part Plan Structure (`plans/active/task-<id>/plan.md`)
 
-Write all plans in **concise, structured English** (tables, bullets, exact file paths, ordered `- [ ]` checkboxes) in this exact order:
+Write the **main human-readable prose of `plan.md` in concise Ukrainian** (title description, `Requirements Checklist`, dataset descriptions, `Goals`, `Non-Goals`, `Open Questions & Blockers`, `Architectural Trade-offs`, `Review Focus`, test scenario descriptions, and `Findings`) for fast human review. Keep **section headings, metadata keys/tokens** (`Source of Truth:`, `Plan Mode:`, `Plan Status:`, `DRAFT`/`READY`, `VERIFIED`, `Stage A/B/C`, `Modify:`/`Create:`), **file paths, endpoints, JSON fields, Test IDs, tags, CLI commands, and companion machine/code notes** in **English** so `verify-plan.mjs` and coding agents parse them cleanly. Follow this exact section order:
 
 1. **Title & Header Metadata**
    - `# #<id> — <Brief Description>`
@@ -46,19 +46,20 @@ Write all plans in **concise, structured English** (tables, bullets, exact file 
 4. **`## 3. Implementation Plan`**
    - `### Goals` & `### Non-Goals` (concrete outcomes and explicit exclusions).
    - `### Verified Facts (Evidence Ledger)` (grounded endpoints, files, schemas, registry ID checks with `VERIFIED` status).
+   - `### Open Questions & Blockers` (optional when empty, mandatory if unknowns exist: `Q-ID | Unknown | Impacts (R/TC) | Where to Verify | Blocker (yes/no)`; `READY` requires 0 active blockers).
    - `### Architectural Trade-offs` (in `FULL` mode: compare 2+ options + 10x change-cost / data-driven single source of truth).
-   - `### Implementation Tasks` (ordered strictly Stage A → Stage B → Stage C; exact `Modify:` / `Create:` file paths + ordered `- [ ]` execution steps with runnable verification commands).
+   - `### Implementation Tasks` (ordered strictly Stage A → Stage B → Stage C; exact `Modify:` / `Create:` file paths + ordered `- [ ]` execution steps with runnable verification commands; for large `FULL` plans with `>= 10 TC`, start Stage C with a **Pilot / Contract Probe** of 1–2 TC and split execution into batches of 5–8 TC).
    - `### Review Focus` (Top 5 failure modes / edge cases + which task/dataset covers each).
 5. **`## 4. Test List`**
-   - Per-layer matrix (`API`, `Web`, `Mobile iOS`, `E2E`) listing Test Case ID, spec file, exact 3-axis tags, Dataset ID(s) (`D1..Dk`), scenario & assertions, and `CleanupRegistry` teardown.
+   - Per-layer matrix (`API`, `Web`, `Mobile iOS`, `E2E`) listing Test Case ID, spec file, exact 3-axis tags, Dataset ID(s) (`D1..Dk`), concrete scenario & assertions (no vague phrases like *"works correctly"* / *"as expected"*), and `CleanupRegistry` teardown.
 6. **`## Findings & Discovered Weak Spots`**
-   - Updated during execution with discovered bugs, regressions, and observations.
+   - Keep strictly to concise current findings (`<= 10` one-line bullets). Offload lengthy execution diaries, retracted hypotheses, and multi-round review transcripts to optional `worklog.md` / `review.md` inside `plans/active/task-<id>/`.
 
 ---
 
 ## 3. Ultra-Brief Chat Discipline (Strict, Everywhere)
 
-- **Always Reply in Ukrainian:** Even when the user writes prompts/tasks in English, ALWAYS write chat replies in **Ukrainian** (plans in `plans/active/*.md` and code stay in concise English).
+- **Always Reply in Ukrainian:** Even when the user writes prompts/tasks in English, ALWAYS write chat replies in **Ukrainian** (and write the main human-readable prose of `plan.md` in Ukrainian, keeping section headers, technical tokens/paths/IDs, and code in English).
 - **Core Essence Only:** Every chat message MUST be **1–2 concise sentences** in Ukrainian with only the absolute core essence.
 - **Zero Chat Duplication:** NEVER output requirements lists, analyses, tables, checklists, or walls of text in chat — all details go strictly into `plans/active/*.md`.
 - **Standard Plan Reply:** Link the plan file (`[file.md](file:///...)`) and ask for approval in Ukrainian (plus at most 1–3 brief blocking questions only if genuine ambiguity remains).

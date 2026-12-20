@@ -3,7 +3,7 @@
  * Mechanical Zero-Trust Plan Verifier for APPDS.
  *
  * Usage:
- *   node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs <path-to-plan.md>
+ *   node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs <path-to-plan.md | path-to-task-dir>
  *
  * Exits 0 on PASS, 1 on FAIL.
  */
@@ -16,11 +16,17 @@ const repoRoot = process.cwd();
 const targetArg = process.argv[2];
 
 if (!targetArg) {
-    console.error('Usage: node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs <plan.md>');
+    console.error(
+        'Usage: node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs <plans/active/task-<id>/plan.md | plans/active/task-<id>/>',
+    );
     process.exit(1);
 }
 
-const planPath = path.isAbsolute(targetArg) ? targetArg : path.resolve(repoRoot, targetArg);
+let planPath = path.isAbsolute(targetArg) ? targetArg : path.resolve(repoRoot, targetArg);
+
+if (fs.existsSync(planPath) && fs.statSync(planPath).isDirectory()) {
+    planPath = path.join(planPath, 'plan.md');
+}
 
 if (!fs.existsSync(planPath)) {
     console.error(`FAIL: Plan file not found: ${planPath}`);
@@ -280,6 +286,143 @@ if (planMode === 'FULL') {
             );
         }
     }
+}
+
+// Helper to slice a markdown section by heading regex
+function getSectionRange(headingRegex) {
+    const start = lines.findIndex((l) => headingRegex.test(l));
+    if (start === -1) return null;
+    const level = (lines[start].match(/^(#+)/) || ['', '##'])[1].length;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) {
+        const m = lines[i].match(/^(#+)\s+/);
+        if (m && m[1].length <= level) {
+            end = i;
+            break;
+        }
+    }
+    return { start, end };
+}
+
+// 11. Ban vague oracle phrases in Requirements Checklist & Test List
+const vagueOraclePatterns = [
+    { label: 'works correctly', re: /\bworks?\s+correctly\b/i },
+    { label: 'works properly', re: /\bworks?\s+properly\b/i },
+    { label: 'displays correctly', re: /\bdisplays?\s+correctly\b/i },
+    { label: 'without errors', re: /\bwithout\s+errors?\b/i },
+    { label: 'as expected', re: /\bas\s+expected\b/i },
+    { label: 'handled properly', re: /\bhandled\s+properly\b/i },
+    { label: 'працює коректно', re: /працює\s+коректно/i },
+    { label: 'відображається правильно', re: /відображається\s+правильно/i },
+    { label: 'без помилок', re: /без\s+помилок/i },
+    { label: 'як очікується', re: /як\s+очікується/i },
+];
+
+const reqSection = getSectionRange(/^\s*##+ .*Requirements Checklist/i);
+const testListSection = getSectionRange(/^\s*##+ .*Test List/i);
+
+for (const sec of [reqSection, testListSection]) {
+    if (!sec) continue;
+    for (let i = sec.start + 1; i < sec.end; i++) {
+        const line = lines[i];
+        if (/^\s*```/.test(line)) continue;
+        for (const { label, re } of vagueOraclePatterns) {
+            if (re.test(line)) {
+                addError(
+                    'VAGUE_EXPECTED_RESULT',
+                    `Vague expected result phrase "${label}" found. Specify concrete status codes, fields, values, or UI states.`,
+                    i + 1,
+                );
+            }
+        }
+    }
+}
+
+// 12. Requirement <-> Test List traceability & LITE scope cap (<= 4 TC)
+const testIdTokenRegex = /\b([A-Z]{2,6}-[A-Z0-9]+-\d{3,4})\b/g;
+const testListIds = new Set();
+if (testListSection) {
+    for (let i = testListSection.start + 1; i < testListSection.end; i++) {
+        let m;
+        while ((m = testIdTokenRegex.exec(lines[i])) !== null) {
+            if (!m[1].startsWith('PREFIX-')) testListIds.add(m[1].toUpperCase());
+        }
+    }
+}
+
+if (planMode === 'LITE' && testListIds.size > 4) {
+    addError(
+        'LITE_SCOPE_EXCEEDED',
+        `LITE mode allows at most 4 Test Cases, found ${testListIds.size}. Escalate Plan Mode to FULL.`,
+        testListSection ? testListSection.start + 1 : null,
+    );
+}
+
+if (reqSection) {
+    for (let i = reqSection.start + 1; i < reqSection.end; i++) {
+        const line = lines[i];
+        const reqMatch = line.match(/\b(R\d+)\b/);
+        if (!reqMatch) continue;
+        // Skip table header/separator lines
+        if (/^\s*\|\s*:?-+:?\s*\|/.test(line)) continue;
+        const reqId = reqMatch[1];
+        const rowTestIds = [...line.matchAll(testIdTokenRegex)]
+            .map((m) => m[1].toUpperCase())
+            .filter((id) => !id.startsWith('PREFIX-'));
+
+        if (rowTestIds.length === 0) {
+            if (planStatus === 'READY') {
+                addError(
+                    'UNMAPPED_REQUIREMENT',
+                    `Requirement ${reqId} has no covering Test Case ID in Requirements Checklist (required for READY plans).`,
+                    i + 1,
+                );
+            }
+        } else if (planStatus === 'READY' && testListIds.size > 0) {
+            for (const tid of rowTestIds) {
+                if (!testListIds.has(tid)) {
+                    addError(
+                        'ORPHAN_REQUIREMENT_TEST_ID',
+                        `Requirement ${reqId} references Test ID ${tid}, which is missing from "Test List".`,
+                        i + 1,
+                    );
+                }
+            }
+        }
+    }
+}
+
+// 13. Open Questions / Blockers check (READY forbids active Blocker: yes / так)
+const openQSection = getSectionRange(/^\s*##+ .*(Open Questions|Blockers)/i);
+if (openQSection) {
+    for (let i = openQSection.start + 1; i < openQSection.end; i++) {
+        const line = lines[i];
+        if (/^\s*\|\s*:?-+:?\s*\|/.test(line)) continue;
+        const isExplicitBlocker =
+            /\bBlocker\s*:\s*`?(?:yes|true)`?\b/i.test(line) ||
+            /Блокер\s*:\s*`?так`?/i.test(line) ||
+            (/^\s*\|.*\|/.test(line) && /\|\s*`?(?:yes|так)`?\s*\|\s*$/i.test(line));
+        if (isExplicitBlocker) {
+            if (planStatus === 'READY') {
+                addError(
+                    'UNRESOLVED_OPEN_BLOCKER',
+                    'Plan Status is READY but Open Questions / Blockers contains an active blocker ("yes"/"так"). Resolve or keep DRAFT.',
+                    i + 1,
+                );
+            } else {
+                addWarning('DRAFT_OPEN_BLOCKER', 'Active blocker in Open Questions (allowed while DRAFT).', i + 1);
+            }
+        }
+    }
+}
+
+// 14. Plan size hygiene warning (keeps plan.md lean; offload logs/reviews to worklog.md / review.md)
+const planBytes = Buffer.byteLength(content, 'utf8');
+if (lines.length > 250 || planBytes > 18_432) {
+    addWarning(
+        'PLAN_OVERSIZED',
+        `Plan is ${lines.length} lines (${(planBytes / 1024).toFixed(1)} KB; target <= 250 lines / 18 KB). Keep plan.md as current spec only and move execution/review logs to worklog.md or review.md in the task folder.`,
+    );
 }
 
 // Output report

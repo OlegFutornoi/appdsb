@@ -17,8 +17,16 @@ Before doing heavy ceremony, classify the task into one of two tracks:
 
 | Mode | When to Use | Required Depth |
 | :--- | :--- | :--- |
-| **`LITE`** | User prompt starts with **`feat`**, OR 1–2 files, isolated bug fix, single spec update, clear contract | Grounding check + short plan (`Goals`, `Non-Goals`, `Verified Facts`, 3–5 `- [ ]` tasks) + `verify-plan.mjs` + direct execution & `npm run verify` |
-| **`FULL`** | User prompt starts with **`task`** (100% mandatory!), OR new feature, Redmine issue, API + Web/Mobile, cross-system E2E, 3+ files, or ambiguous requirements | All 6 phases below (including Big Tech Dataset Architecture & 3-Stage Sequence) + mandatory `run_workflow` via `scripts/qa-orchestrator.py` |
+| **`LITE`** | User prompt starts with **`feat`** AND ALL 5 quantitative conditions hold: **(L1)** `<= 4` TC, **(L2)** single test layer & single target spec file, **(L3)** no High-risk / cross-system security or multi-actor flow, **(L4)** all contracts & selectors already verified, **(L5)** setup/cleanup helpers already exist | Grounding check + short `plans/active/task-<id>/plan.md` (`Goals`, `Non-Goals`, `Verified Facts`, 3–5 `- [ ]` tasks) + `verify-plan.mjs` + direct execution & `npm run verify` |
+| **`FULL`** | User prompt starts with **`task`** (100% mandatory!), OR Redmine issue URL, OR any `L1..L5` condition fails (5+ TC, multi-layer, new endpoint/fixture, ambiguous contract) | All 6 phases below (including Big Tech Dataset Architecture & 3-Stage Sequence) + mandatory `run_workflow` via `scripts/qa-orchestrator.py` |
+
+<escalation_triggers>
+**Mandatory `LITE -> FULL` Auto-Escalation:** Stop and escalate the plan to `FULL` (never downgrade `FULL -> LITE`) if at any point during planning or execution:
+- Total test cases exceed 4 (`verify-plan.mjs` enforces `LITE_SCOPE_EXCEEDED`),
+- A second test layer or second spec file becomes necessary,
+- An unverified contract/endpoint surfaces that cannot be resolved immediately, or
+- The executing agent hits `>= 2` blocking gaps missing from the plan.
+</escalation_triggers>
 
 ---
 
@@ -97,9 +105,15 @@ Stress-test both the requirements and the architecture (inspired by *Amazon Work
 
 ---
 
-## Phase 5: Write the Plan (`plans/active/task-<id>.md`)
+## Phase 5: Write the Plan (`plans/active/task-<id>/plan.md`)
 
-Write the plan in **concise, structured English** (tables, bullets, exact paths, ordered `- [ ]` checkboxes). Keep chat replies brief in the user's language.
+**1 Task = 1 Folder Layout:**
+- `plans/active/task-<id>/plan.md` — **Mandatory** current specification (`<= 250 lines / 18 KB`). Update facts in-place when contracts clarify; never accumulate retracted history inside `plan.md`.
+- `plans/active/task-<id>/worklog.md` — *Optional* execution/debug diary created only for large multi-run tasks.
+- `plans/active/task-<id>/review.md` — *Optional* Stage 4 review transcripts created only when code review is requested.
+- `plans/active/task-<id>/*` — *Optional* task-local dumps, screenshots, or JSON artifacts (deleted cleanly with the folder after merge).
+
+Write the **main human-readable content of `plan.md` in concise Ukrainian** (requirements, dataset & scenario descriptions, goals/non-goals, open questions, trade-offs, review focus, findings), while keeping **English section headings, linter/metadata tokens** (`Source of Truth:`, `Plan Mode:`, `Plan Status:`, `DRAFT`/`READY`, `VERIFIED`, `Stage A/B/C`, `Modify:`/`Create:`), **file paths, endpoints, JSON fields, Test IDs, tags, CLI commands, and technical logs (`worklog.md` / `review.md`)** in **English**. Keep chat replies brief in Ukrainian.
 
 ### Mandatory 5-Part Plan Skeleton
 
@@ -151,6 +165,12 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 | `GET /api/...` returns `{ ... }` | `npm run api:lookup -- ...` | `VERIFIED` |
 | `shared/api/{ds,dsb,common}/...ts` exists | `read_file` | `VERIFIED` |
 
+### Open Questions & Blockers
+
+| Q-ID | Unknown | Impacts (R / TC) | Where to Verify | Blocker |
+| :--- | :--- | :--- | :--- | :--- |
+| `Q-1` | *(List only genuine unknowns; omit rows or write `None` when clear)* | `R1` | `dev` probe / Swagger / BA | `no` |
+
 ### Architectural Trade-offs (Mandatory in FULL mode)
 
 - **Option A (Chosen):** ... — pros / cons
@@ -159,7 +179,8 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 
 ### Implementation Tasks
 
-> Order tasks strictly by the 3-Stage Pipeline: **Stage A (Dataset/Helpers/Schemas)** → **Stage B (API Setup/Seeding Fixtures)** → **Stage C (Test Specs + Docs/Sync)**.
+> Order tasks strictly by the 3-Stage Pipeline: **Stage A (Dataset/Helpers/Schemas)** → **Stage B (API Setup/Seeding Fixtures)** → **Stage C (Test Execution + Docs/Sync)**.
+> For large `FULL` plans (`>= 10 TC`), start Stage C with a **Pilot / Contract Probe (1–2 TC)** against `dev` before generating the remaining cases, and batch execution into groups of **5–8 TC** when total cases exceed 12.
 > Mark dependencies explicitly: `[depends: T1]` or `[parallel]`.
 
 #### T1 (Stage A): [Dataset Builders / API Helpers / Zod Schemas] `[parallel]`
@@ -200,10 +221,10 @@ Write the plan in **concise, structured English** (tables, bullets, exact paths,
 
 ## Phase 6: Mechanical Verification Gate (Mandatory Before Sign-Off)
 
-**NEVER declare a plan ready based on self-review alone.** Run the deterministic plan verifier:
+**NEVER declare a plan ready based on self-review alone.** Run the deterministic plan verifier (accepts either `plan.md` or the task folder):
 
 ```bash
-node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<your-plan>.md
+node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/task-<id>/plan.md
 ```
 
 ### What `verify-plan.mjs` Enforces Mechanically
@@ -211,9 +232,10 @@ node .agents/skills/zero-trust-planning/scripts/verify-plan.mjs plans/active/<yo
 2. **Non-Empty `Non-Goals`:** Fails if `Non-Goals` has no concrete bullet items.
 3. **Multi-Entity Dataset Matrix & 3-Stage Execution Sequence (`FULL` mode):** Fails (`MISSING_DATASET_MATRIX` / `MISSING_EXECUTION_SEQUENCE`) if the `Dataset & Setup Architecture` section lacks concrete dataset rows (`D1`, entities/conditions) or fails to define the explicit 3-stage sequence (`Stage A` Dataset -> `Stage B` API Setup -> `Stage C` Test Execution).
 4. **Real Existing File Paths:** Every path listed under `Modify:` / `Read:` / `Existing:` is checked on disk (`fs.existsSync`). Missing paths fail the gate.
-5. **No Unresolved Blockers in `READY` Plans:** If `Plan Status: READY`, any `[UNVERIFIED`, `TBD`, or `TODO` marker fails the gate.
+5. **No Unresolved Blockers in `READY` Plans:** If `Plan Status: READY`, any `[UNVERIFIED`, `TBD`, `TODO`, or `Blocker: yes` / `так` row in `Open Questions & Blockers` fails the gate.
 6. **Zero Duplicate Test Case IDs:** Every `[PREFIX-FEATURE-NNN]` ID in the plan is checked against `docs/test-registry.json` (excluding paths marked `Modify:`) to catch collisions early.
 7. **Actionable Checkboxes & Verification Commands:** Verifies the plan has `- [ ]` tasks and at least one explicit verification command (`npm run ...` / `npx ...` / `node ...`).
+8. **Concrete Oracles & Traceability:** Fails on vague expected-result phrases (`VAGUE_EXPECTED_RESULT`: *"works correctly"*, *"as expected"*, *"працює коректно"*, *"без помилок"*), enforces `R1..Rn ↔ Test List` mapping on `READY` plans (`UNMAPPED_REQUIREMENT` / `ORPHAN_REQUIREMENT_TEST_ID`), enforces `<= 4 TC` in `LITE` mode (`LITE_SCOPE_EXCEEDED`), and warns (`PLAN_OVERSIZED`) if `plan.md` exceeds 250 lines or 18 KB.
 
 ### Independent Critic Check (`FULL` Mode Only)
 For `FULL` plans touching 3+ files or cross-system E2E flows:
