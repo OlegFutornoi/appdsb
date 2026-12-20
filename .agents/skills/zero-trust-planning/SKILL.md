@@ -34,6 +34,11 @@ Before doing heavy ceremony, classify the task into one of two tracks:
 
 Verify every claim against ground truth BEFORE proposing a plan. Record every verified item in the plan's **Verified Facts (Evidence Ledger)** table.
 
+0. **Deep Ticket, Comments & Companion-Issue Mining (Mandatory for Tracker Tasks):**
+   - Read the primary ticket **in full**: description, **all comments/journals chronologically** (latest confirmed comment/decision supersedes stale initial description), attachments/screenshots, and checklists.
+   - Follow **every companion/related issue (`#<id>`, URLs, paired BE/FE/Mobile tickets, subtasks, MR notes, Figma links)** mentioned anywhere in the description or comments.
+   - **Reconcile Contradictions:** Actively cross-check description vs latest journals vs companion BE/FE tickets vs Figma vs OpenAPI/code; note superseded rules in `Verified Facts` so outdated behavior is never treated as the oracle, and put unresolved contradictions into `Open Questions & Blockers` (`Blocker: yes`).
+   - **Explicit Missing-Info & No-Access Reporting:** If any referenced ticket, attachment, Figma frame/comment, MR, endpoint, or role/env credential is missing or inaccessible, **never guess or silently skip** — log it in `Open Questions & Blockers` (`Blocker: yes`, affected `R/TC`, required access/info) and flag it explicitly to the user when presenting the plan.
 1. **Backend Endpoints & Schemas:**
    - Run `npm run api:lookup -- <keyword>` (and `npm run api:sync -- --refresh` if Swagger cache is stale).
    - Never guess HTTP methods, query params, status codes, or response field names.
