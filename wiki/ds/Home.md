@@ -4,15 +4,15 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 271
-- **По доменах:** DS API: 171 | DS E2E: 17 | DS: 37 | DS CRM Web: 26 | DS HR Web: 5 | Infra: 15
+- **Автотестів (DS):** 297
+- **По доменах:** DS API: 197 | DS E2E: 17 | DS: 37 | DS CRM Web: 26 | DS HR Web: 5 | Infra: 15
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
 
 | Розділ | Фічі | Опис |
 | :--- | :--- | :--- |
-| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-logic-v22`, `feed-calendar`, `feed-filters`, `feed-ranking`, `manual-security-check`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-lunch`, `order-search`, `order-shift-calendar`, `security`, `security-check`, `shift-lifecycle`, `shift-queue`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
+| [API Tests — До Справи (DS)](./API-Tests.md) | `analytics`, `auth`, `contractors`, `crm-logic-v22`, `feed-calendar`, `feed-filters`, `feed-ranking`, `manual-security-check`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-lunch`, `order-search`, `order-shift-calendar`, `order-shift-rates`, `security`, `security-check`, `shift-lifecycle`, `shift-queue`, `shift-withdraw` | Швидкі headless API-тести DS на Playwright + Zod v4. Не потребують iPhone. |
 | [E2E Cross-System Tests — До Справи (DS)](./E2E-Tests.md) | `analytics`, `app-rating`, `milestone-push`, `order-cancel-guard`, `shift-lifecycle` | Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
 | [Mobile iOS Tests — До Справи (DS)](./Mobile-Tests.md) | `auth`, `crm-invites`, `feed-calendar`, `feed-chips`, `order-shift-calendar`, `registration`, `shift-queue`, `smoke` | Нативні UI-тести додатку До Справи (`com.towork`) на реальному iPhone (TestFlight). |
 | [Web Tests — DS CRM Cabinet](./Web-CRM-Tests.md) | `company-security`, `manual-security-check`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-search`, `withdrawn-apply-requests` | Playwright Web UI тести DS CRM-кабінету менеджера / агента. |

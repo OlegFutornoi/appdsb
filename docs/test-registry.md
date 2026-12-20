@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 420
-- **By domain:** DS API: 171 | Infra: 15 | DSB API: 111 | DS CRM Web: 26 | DS: 37 | DSB: 7 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
-- **By tag:** `@ds_api`: 155 | `@smoke`: 136 | `@regression`: 362 | `@positive`: 241 | `@mutating`: 301 | `@orders`: 313 | `@negative`: 171 | `@boundary`: 89 | `@security`: 121 | `@auth`: 33 | `@ds_crm_api`: 43 | `@prod`: 68 | `@prod_safe`: 119 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 26 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 47 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 7 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
+- **Total tests:** 446
+- **By domain:** DS API: 197 | Infra: 15 | DSB API: 111 | DS CRM Web: 26 | DS: 37 | DSB: 7 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
+- **By tag:** `@ds_api`: 181 | `@smoke`: 136 | `@regression`: 388 | `@positive`: 262 | `@mutating`: 327 | `@orders`: 313 | `@negative`: 176 | `@boundary`: 89 | `@security`: 121 | `@auth`: 33 | `@ds_crm_api`: 43 | `@prod`: 68 | `@prod_safe`: 119 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 26 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 47 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 7 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
 
 ## DS (37)
 

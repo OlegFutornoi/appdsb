@@ -3,6 +3,7 @@ import { getEnv } from '@config/env.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { ShiftQueueApi } from '@shared/api/ds/shiftQueueApi.js';
+import { maskSensitive } from '@shared/api/httpClient.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { toKyivCalendarDateFromIso } from '@shared/helpers/feedCalendarCases.js';
 import {
@@ -84,7 +85,8 @@ test.describe('DS Order Shift Calendar API (Positive) — https://redmine.eco-n-
                             query: { date_start: postNightDate, date_end: postNightDate },
                         });
                         for (const s of postNight) {
-                            expect(s.is_night).toBe(true);
+                            expect(s.is_night).toBe(seeded.expectedNightByShiftId.get(s.id));
+                            expect(seeded.expectedNightByShiftId.has(s.id)).toBe(true);
                             expect(toKyivCalendarDateFromIso(s.date_start)).not.toBe(postNightDate);
                         }
                     }
@@ -92,7 +94,7 @@ test.describe('DS Order Shift Calendar API (Positive) — https://redmine.eco-n-
                     // Batch apply across Day+3 daytime + Day+5 evening
                     const selectedIds = [...seeded.daytimeShiftIds, seeded.eveningShiftId];
                     const applyRes = await queueApi.applyToShiftsRaw(actorB.token, selectedIds);
-                    expect(applyRes.status).toBe(200);
+                    expect(applyRes.status, JSON.stringify(maskSensitive(applyRes.data)).slice(0, 500)).toBe(200);
 
                     const myShifts = await shiftsApi.listMyShiftsForOrder(actorB.token, seeded.orderId);
                     expect(myShifts).toHaveLength(selectedIds.length);
@@ -254,12 +256,9 @@ test.describe('DS Order Shift Calendar API (Positive) — https://redmine.eco-n-
                         ['contractor', authShifts],
                     ] as const) {
                         const byId = new Map(list.map((s) => [s.id, s]));
-                        for (const dayId of seeded.daytimeShiftIds) {
-                            expect(byId.get(dayId)?.is_night, `${label} daytime ${dayId}`).toBe(false);
-                        }
-                        expect(byId.get(seeded.eveningShiftId)?.is_night, `${label} evening`).toBe(false);
-                        for (const nightId of seeded.overnightShiftIds) {
-                            expect(byId.get(nightId)?.is_night, `${label} overnight ${nightId}`).toBe(true);
+                        expect(byId.size).toBe(seeded.expectedNightByShiftId.size);
+                        for (const [shiftId, expectedNight] of seeded.expectedNightByShiftId) {
+                            expect(byId.get(shiftId)?.is_night, `${label} shift ${shiftId}`).toBe(expectedNight);
                         }
                     }
 
@@ -272,13 +271,14 @@ test.describe('DS Order Shift Calendar API (Positive) — https://redmine.eco-n-
                         },
                     });
                     for (const s of day12) {
-                        expect(s.is_night).toBe(true);
+                        expect(seeded.expectedNightByShiftId.has(s.id)).toBe(true);
+                        expect(s.is_night).toBe(seeded.expectedNightByShiftId.get(s.id));
                         expect(toKyivCalendarDateFromIso(s.date_start)).not.toBe(seeded.postOvernightPhantomDate);
                     }
 
                     // Overnight shift is applyable (200)
                     const applyNight = await queueApi.applyToShiftsRaw(actorB.token, [seeded.overnightShiftIds[0]]);
-                    expect(applyNight.status).toBe(200);
+                    expect(applyNight.status, JSON.stringify(maskSensitive(applyNight.data)).slice(0, 500)).toBe(200);
                 } finally {
                     await lease.release();
                 }

@@ -164,6 +164,8 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
                     '    void staticDate;',
                     '    expect(res.status).toBeLessThan(500);',
                     '  });',
+                    "  test('[API-BAD-002] outer', () => { test('[API-BAD-003] nested', () => { expect(true).toBe(true); }); });",
+                    '  const overnightShiftIds = shifts.filter((shift) => shift.is_night).map((shift) => shift.id);',
                     '});',
                 ].join('\n'),
                 'utf8'
@@ -178,6 +180,8 @@ test.describe('Infra — Guardrails & Zero-Trust Safety Invariants @ds_api @smok
             expect(auditRes.stderr).toContain('NO_BARE_LT_500');
             expect(auditRes.stderr).toContain('NO_RAW_FETCH_WITHOUT_TIMEOUT');
             expect(auditRes.stderr).toContain('NO_HARDCODED_YEAR_DATES');
+            expect(auditRes.stderr).toContain('NO_NESTED_TEST_DECLARATION');
+            expect(auditRes.stderr).toContain('NO_RESPONSE_DERIVED_NIGHT_SHIFT_ORACLE');
 
             // Verify Search/Filter AST rules (NO_RECALL_ONLY_SEARCH_ASSERT, NO_SECURITY_BYPASS_STATUS_ONLY)
             const apiTmpDir = path.join(REPO_ROOT, 'tests', 'api', '.tmp-audit-proof');
