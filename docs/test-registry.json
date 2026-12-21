@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 521,
+        "totalTests": 531,
         "byDomain": {
             "DS API": 218,
             "Infra": 16,
@@ -11,23 +11,23 @@
             "DSB": 19,
             "DSB CRM Web": 42,
             "DS E2E": 17,
-            "DS HR Web": 5,
+            "DS HR Web": 15,
             "DSB HR Web": 4
         },
         "byTag": {
             "@ds_api": 204,
-            "@smoke": 147,
-            "@regression": 457,
-            "@positive": 304,
+            "@smoke": 149,
+            "@regression": 467,
+            "@positive": 310,
             "@mutating": 397,
-            "@orders": 393,
-            "@negative": 205,
-            "@boundary": 111,
-            "@security": 132,
+            "@orders": 403,
+            "@negative": 209,
+            "@boundary": 114,
+            "@security": 133,
             "@auth": 43,
             "@ds_crm_api": 42,
             "@prod": 71,
-            "@prod_safe": 124,
+            "@prod_safe": 134,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 27,
@@ -39,7 +39,7 @@
             "@profile": 24,
             "@dsb_crm": 42,
             "@e2e": 17,
-            "@ds_hr": 5,
+            "@ds_hr": 15,
             "@dsb_hr": 4
         }
     },
@@ -9629,6 +9629,192 @@
             "severity": "blocker",
             "file": "tests/e2e/ds/shift-lifecycle/full-shift-flow.positive.e2e.spec.ts",
             "line": 68
+        },
+        {
+            "id": "HR-ADDRTAB-001",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Live company with 0 saved addresses defaults to \"Ввести нову\" as first and selected tab",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 21
+        },
+        {
+            "id": "HR-ADDRTAB-002",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Company with 0 orders and 0 addresses (D2) shows \"Ввести нову\" first and selected",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 43
+        },
+        {
+            "id": "HR-ADDRTAB-003",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Company with orders and 2 saved addresses (D3) shows \"Обрати збережену\" first and selected",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 65
+        },
+        {
+            "id": "HR-ADDRTAB-004",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Boundary: company with archive orders but 0 addresses (D4) defaults to \"Ввести нову\"",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 86
+        },
+        {
+            "id": "HR-ADDRTAB-005",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Boundary: company with 0 orders but 1 saved address (D5) shows \"Обрати збережену\" first and selected",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 108
+        },
+        {
+            "id": "HR-ADDRTAB-006",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Positive) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Manual switching between \"Обрати збережену\" and \"Ввести нову\" updates active tab cleanly",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts",
+            "line": 130
+        },
+        {
+            "id": "HR-ADDRTAB-007",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Addresses API 500 error falls back to \"Ввести нову\" without uncaught page errors",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
+            "line": 21
+        },
+        {
+            "id": "HR-ADDRTAB-008",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Addresses API network abort falls back to \"Ввести нову\" without uncaught page errors",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
+            "line": 41
+        },
+        {
+            "id": "HR-ADDRTAB-009",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Boundary: mismatched payload { count: 1, results: [] } still defaults to \"Ввести нову\"",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
+            "line": 61
+        },
+        {
+            "id": "HR-ADDRTAB-010",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-address-tab",
+            "suite": "DS HR Order Address Default Tab (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23685",
+            "title": "Unauthenticated navigation to /order/:id redirects to /login with zero address data leak",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
+            "line": 83
         },
         {
             "id": "HR-CRITERIA-001",

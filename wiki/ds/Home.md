@@ -4,8 +4,8 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 324
-- **По доменах:** DS API: 218 | DS E2E: 17 | DS: 41 | DS CRM Web: 27 | DS HR Web: 5 | Infra: 16
+- **Автотестів (DS):** 334
+- **По доменах:** DS API: 218 | DS E2E: 17 | DS: 41 | DS CRM Web: 27 | DS HR Web: 15 | Infra: 16
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
@@ -16,7 +16,7 @@
 | [E2E Cross-System Tests — До Справи (DS)](./E2E-Tests.md) | `analytics`, `app-rating`, `milestone-push`, `order-cancel-guard`, `shift-lifecycle` | Наскрізні інтеграційні сценарії DS, що поєднують API кабінетів HR/CRM із реальним iPhone (WDIO + Appium XCUITest). |
 | [Mobile iOS Tests — До Справи (DS)](./Mobile-Tests.md) | `auth`, `crm-invites`, `feed-calendar`, `feed-chips`, `order-shift-calendar`, `registration`, `shift-queue`, `smoke` | Нативні UI-тести додатку До Справи (`com.towork`) на реальному iPhone (TestFlight). |
 | [Web Tests — DS CRM Cabinet](./Web-CRM-Tests.md) | `company-security`, `manual-security-check`, `order-cancel-guard`, `order-clone`, `order-deeplink`, `order-search`, `withdrawn-apply-requests` | Playwright Web UI тести DS CRM-кабінету менеджера / агента. |
-| [Web Tests — DS HR Cabinet](./Web-HR-Tests.md) | `order-cancel-guard`, `order-criteria`, `order-security` | Playwright Web UI тести DS HR / Бізнес-порталу. |
+| [Web Tests — DS HR Cabinet](./Web-HR-Tests.md) | `order-address-tab`, `order-cancel-guard`, `order-criteria`, `order-security` | Playwright Web UI тести DS HR / Бізнес-порталу. |
 | [Notifications & Push Baseline](./Notifications-Baseline.md) | `shift-lifecycle` | Еталон сповіщень HR/CRM та пушів основного флоу зміни |
 
 ## Основні команди запуску
