@@ -33,9 +33,10 @@ node .agents/skills/zero-trust-review/scripts/verify-diff.mjs --base main --plan
    - `LOW_RISK` (isolated `tests/api/`, `tests/web/`, `tests/mobile/.../specs/`) → standard two-stage review + `npm run verify`.
 2. **Stacked-Diff Size Check:** Flags oversized diffs (> 10 code files or > 600 changed lines) so large work gets split into reviewable vertical slices.
 3. **Spec-vs-Diff Compliance (`--plan`):** Flags **unplanned code files** (scope creep) and tracks plan `- [x]` vs `- [ ]` completion.
-4. **AST Test-Strength & Anti-Cheat Checks (on changed `.ts` / `.spec.ts`):**
+4. **AST Test-Strength, Anti-Masking & Secret Checks (on changed files & git diff):**
    - `blocker(test-strength)`: `test()` / `it()` blocks with **zero assertions** ("hollow green tests").
-   - `blocker(debug)`: leftover `.only(`, `debugger`, or `test.skip(` / `it.skip(`.
+   - `blocker(masking)`: removed `expect()`/`assert*()` lines without matching replacement, newly added `eslint-disable` comments, newly added `test.skip`/`test.fixme`/`test.fail`, increased `timeout`/`retries`, or weakened gate/config/baseline files (`eslint.config.mjs`, `scripts/audit-tests.mjs`, `config/spec-content-baseline.json`, `.github/workflows/`).
+   - `blocker(debug)`: leftover `.only(` or `debugger`.
    - `blocker(error-handling)`: empty `catch {}` blocks that swallow failures.
    - `issue(test-strength)`: conditional `expect(...)` hidden inside an `if (...)` without an `else` branch.
    - `blocker(security)`: hardcoded secrets, Bearer tokens, JWTs, or private keys in changed files.
@@ -89,12 +90,29 @@ Every review finding MUST use a machine-readable **Conventional Comment** prefix
 | `suggestion(<axis>):` | Non-blocking improvement or cleaner pattern | No |
 | `nit:` | Minor naming/formatting preference | No |
 
+## Verification Before Reporting & Anti-Noise Rules
+
+- **Verify every finding** against surrounding code and callers before reporting; merge duplicates with the same root cause.
+- **Evidence-gated blockers:** Only emit `blocker(...)` with proof (command output, reproduction, or exact execution path). Without proof, downgrade to `suggestion` or drop.
+- **Do not comment on:** linter-enforced style/formatting, hypothetical "just in case" preferences, or untouched code not broken by the diff (if a secret leak exists in untouched code, note it on a separate line outside the verdict).
+
 ### Verdict Block (Always End Review With This)
 
+Verdict rules:
+- Any `blocker` OR any failed required command → **`REQUEST_CHANGES`**
+- Any required verification cannot be executed (missing env, unavailable real iPhone for mobile changes, etc.) → **`BLOCKED`**
+- **`APPROVE`** ONLY when all required commands ran and passed with 0 blockers (0 matched tests or skipped checks do not count as PASS).
+
 ```markdown
-### Zero-Trust Review Verdict: `PASS` | `FAIL`
+### Zero-Trust Review Verdict: `APPROVE` | `REQUEST_CHANGES` | `BLOCKED`
 - **Risk Level:** `LOW_RISK` | `MEDIUM_RISK` | `HIGH_RISK`
-- **Stage 1 (Spec Compliance):** `PASS` | `FAIL`
-- **Stage 2 (Code Quality & Gates):** `PASS` | `FAIL`
+- **Stage 1 (Spec Compliance):** `PASS` | `FAIL` | `BLOCKED`
+- **Stage 2 (Code Quality & Gates):** `PASS` | `FAIL` | `BLOCKED`
 - **Blockers:** <count> | **Issues:** <count> | **Suggestions/Nits:** <count>
+- **Not Verified / Why:** <none, or exact layer/check and reason>
+
+| Layer | Command | Exit | Passed / Failed / Flaky / Skipped |
+| :--- | :--- | :---: | :--- |
+| Static | `npm run verify` | 0 | — |
+| API / Web / Mobile | `<command or not affected — reason>` | 0 | `P / F / Fl / S` |
 ```

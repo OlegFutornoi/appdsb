@@ -9,41 +9,47 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 
 ## Audit Axes
 
-### Axis 1 — Mobile iOS (XCUITest / WDIO)
+### Axis 1 — Mobile iOS (WDIO / Appium XCUITest on Real iPhone)
 - [ ] All screens extend `BaseScreen` (`@shared/helpers/BaseScreen.js`).
 - [ ] Zero raw selectors in `*.spec.ts` files.
-- [ ] Locator priority respected: `~accessibilityId` → `-ios predicate string` → `-ios class chain`. **Zero XPath** unless explicitly justified.
-- [ ] No `driver.pause()` / `browser.pause()` / `driver.debug()`.
+- [ ] Locator priority respected: `~accessibilityId` → `-ios predicate string` → `-ios class chain`. **Zero XPath** unless explicitly justified; no coordinate taps or blind index selection bypassing ambiguous locators.
+- [ ] No `driver.pause()` / `browser.pause()` / `driver.debug()`; explicit `waitForDisplayed` / `waitForExist` results are asserted rather than silently ignored.
+- [ ] Auth & app state reconciled idempotently in `beforeEach` (Keychain/permissions survive `appium:noReset: true`); system alerts/permissions handled explicitly.
+- [ ] Mobile runs executed on a real iPhone (simulator is not proof) with device model & iOS version recorded when mobile specs are affected; never hardcode UDID or Team ID.
 
 ### Axis 2 — API & Manager Cabinet (`shared/api/`, `tests/api/**/*.api.spec.ts`)
 - [ ] Every applicable P0 category in `config/qa-test-standards.json` (`api.categories` & `web_crm_hr.categories`) is covered or explicitly justified as N/A.
-- [ ] No hardcoded URLs, tokens, phone numbers, or passwords (all via `getEnv()`).
-- [ ] Sensitive headers/fields masked before logging (`maskSensitive`).
-- [ ] Created test data registered in `CleanupRegistry` and cleaned in `afterEach`.
-- [ ] Critical responses validated with `zod` schemas.
+- [ ] Responses verify exact status, Zod schema, AND business values — never status-only assertions.
+- [ ] Negative scenarios cover 401/403, cross-tenant BOLA, invalid inputs, and idempotency where applicable.
+- [ ] `@prod_safe` tests perform **zero mutations** across UI, API clients, fixtures, and hooks (no `POST`/`PUT`/`PATCH`/`DELETE` on real data; `NO_PROD_SAFE_MUTATION`).
+- [ ] No hardcoded URLs, tokens, phone numbers, or passwords (all via `getEnv()`); `storageState` files are gitignored; sensitive headers/PII masked before logging (`maskSensitive`) and absent from traces/Allure.
+- [ ] Created test data (including safety-net unexpected creates in negative probes) registered in `CleanupRegistry` and cleaned in `afterEach`.
 
-### Axis 3 — Playwright Web (`admin/pages/`, `admin/specs/*.web.spec.ts`, `shared/web/`)
-- [ ] User-facing locators (`getByRole`, `getByLabel`, `getByTestId`) — no brittle CSS chains.
-- [ ] Web-first assertions (`await expect(locator).toBeVisible()`) — zero `waitForTimeout()`.
-- [ ] `AdminWebSession.close()` guaranteed in `finally` / `afterEach`.
+### Axis 3 — Playwright Web (`tests/web/**/pages/`, `tests/web/**/specs/**/*.web.spec.ts`, `shared/web/`)
+- [ ] User-facing locators (`getByRole`, `getByLabel`, `getByTestId`) — no brittle CSS chains; `.first()`/`.nth()` do not mask strict-mode ambiguity.
+- [ ] Web-first assertions (`await expect(locator).toBeVisible()`) — zero `waitForTimeout()`, zero `if (await el.isVisible())` around assertions, `not.toBeVisible()` only after confirming page load, explicit `timeout` on `toPass()`.
+- [ ] Race-free async listeners: `waitForResponse`, `waitForEvent`, and `page.route` are declared **before** the triggering action.
+- [ ] Strict TypeScript: no `any`, `@ts-ignore`, or unjustified `as unknown as` outside browser `page.evaluate`; API responses validated with Zod.
+- [ ] Worker-safe isolated data, teardown in `finally` / `afterEach` (`AdminWebSession.close()`), zero test-order dependence.
 
-### Axis 4 — Isolation & Anti-Flake
+### Axis 4 — Isolation, Anti-Flake & Cross-Layer Sync
 - [ ] Safe with `appium:noReset: true` (no leftover modal/state leaking into next test).
-- [ ] Cross-system sync uses `pollUntil()` instead of sleeps.
+- [ ] Cross-layer flows seed data via API and verify in clients using `pollUntil()` with explicit timeout (never immediate reads or sleeps).
+- [ ] Consistent date formats, timezones, enums, and `null` handling verified across API, Web, and Mobile.
 - [ ] Tests are deterministic (no `if/else` branching around flaky UI).
 
 ### Axis 5 — Reporting, Imports & Static Gates
-- [ ] Logical steps wrapped in `allure.step(...)`, tests tagged (`@smoke` / `@regression` / `@negative`).
-- [ ] Positive (`*.positive.spec.ts`) and negative (`*.negative.spec.ts`) specs are separated inside feature folders.
+- [ ] Logical steps wrapped in `allure.step(...)`, tests carry valid 3-axis tags (`@ds`/`@dsb`/`@ds_api`/… + `@smoke`/`@regression` + `@prod_safe`/`@mutating`) and Redmine URL in `describe`/`test.describe`.
+- [ ] Positive (`*.positive.*.spec.ts`) and negative (`*.negative.*.spec.ts`) specs are separated inside feature folders.
 - [ ] **Test-only spec files (`SPEC_TESTS_ONLY`, AP-018)**: Zero new inline helpers, types, fixtures, factories, case tables, constants, or reusable setup/teardown inside `*.spec.ts` (move to `support/` or shared modules). Zero new entries added to `config/spec-content-baseline.json` (`SPEC_BASELINE_FROZEN`).
-- [ ] Zero deep relative imports (`../../` or `../../../`) — all cross-folder imports use `@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@admin/*` (`npm run imports:check`).
-- [ ] `npm run lint`, `npm run typecheck`, `npm run imports:check`, and `npm run registry:check` pass with 0 errors.
+- [ ] Zero deep relative imports (`../../` or `../../../`) — all cross-folder imports use `@config/*`, `@shared/*`, `@ds/*`, `@dsb/*`, `@tests/*` (`npm run imports:check`).
+- [ ] `npm run verify` (`typecheck`, `lint`, `format:check`, `imports:check`, `audit:tests`, `registry:check`, `wiki:check`, `repo:map:check`) passes with 0 errors and 0 warnings.
 
 ## Output Format
-Report findings grouped by severity (**Blocker**, **Major**, **Minor**) with exact file paths and line numbers, then propose or apply concrete fixes.
+Report findings using Conventional Comments (`blocker(<axis>):`, `issue(<axis>):`, `suggestion(<axis>):`, `nit:`) with exact `file:line`, concrete impact, and specific fix. Verify every finding against surrounding code before reporting; drop or downgrade unproven blockers.
 
 ## Closed-Loop Anti-Pattern Promotion (Mandatory)
-Whenever review catches a recurring/standard QA mistake (silent conditional skips, raw `as Record<string, unknown>` entity casts bypassing Zod, UTC calendar mismatches, non-retrying snapshot assertions, missing cleanup on negative probes, etc.):
-1. Check `config/qa-anti-patterns.json` — if the pattern is new, propose/add a structured `AP-NNN` entry.
+Trigger promotion when a pattern occurs **>= 2 times**, OR **1 time** if it causes a secret leak, prod-data mutation, or false-green test:
+1. Check `config/qa-anti-patterns.json` for duplicates — if new, add a structured `AP-NNN` entry.
 2. Specify the exact update needed in the authoring agent/skill (`.agents/agents/*`, `.agents/skills/*`).
-3. Specify the exact mechanical AST guardrail rule to add to `scripts/audit-tests.mjs` so the pattern is blocked automatically on every future `npm run verify` and Husky pre-commit.
+3. Enforce mechanically in strict priority order: **existing ESLint rule → ESLint config (`eslint.config.mjs`) → custom AST rule in `scripts/audit-tests.mjs`** (verified via `npm run verify` & `npm run eval:harness`).

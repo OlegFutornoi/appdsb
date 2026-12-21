@@ -135,7 +135,7 @@
             "severity": "blocker",
             "scope": ["api", "planning"],
             "caughtInIssue": "#23615",
-            "astRuleId": null,
+            "astRuleId": "NO_PROD_SAFE_MUTATION",
             "wrongPattern": "Tagging BFLA/auth tests on real order/shift IDs (change-status, DELETE, PATCH) as @prod_safe.",
             "correctPattern": "Keep @prod_safe strictly for nil/malformed UUIDs; run real-ID lower-role/BFLA checks as @mutating with state-unchanged assertions and CleanupRegistry."
         },

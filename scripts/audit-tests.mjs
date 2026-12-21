@@ -260,6 +260,21 @@ function auditFile(filePath, sourceText, violations, specContentBaseline, remain
                 'Spec tagged @prod_safe contains SQLi/XSS/traversal/fuzz payloads (must be @mutating).'
             );
         }
+        // AP-013: @prod_safe specs must never perform HTTP state mutations (POST/PUT/PATCH/DELETE).
+        if (!hasMutatingBlock) {
+            const mutationCallRegex =
+                /\.(post|put|patch|delete|postRaw|putRaw|patchRaw|deleteRaw)\s*\(|method\s*:\s*['"](POST|PUT|PATCH|DELETE)['"]/i;
+            const match = mutationCallRegex.exec(sourceText);
+            if (match) {
+                const lineNum = sf.getLineAndCharacterOfPosition(match.index).line + 1;
+                violations.push({
+                    rule: 'NO_PROD_SAFE_MUTATION',
+                    file: rel,
+                    line: lineNum,
+                    message: `Spec tagged @prod_safe performs HTTP mutation (${match[0].trim()}). Tag as @mutating or use read-only requests.`,
+                });
+            }
+        }
     }
 
     const visit = (node) => {

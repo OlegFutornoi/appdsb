@@ -225,6 +225,106 @@ try {
         );
     }
 
+    // 1c. NO_PROD_SAFE_MUTATION trap (AP-013)
+    {
+        const prodMutSpec = path.join(tmpRoot, 'prod-safe-mutation.api.spec.ts');
+        fs.writeFileSync(
+            prodMutSpec,
+            [
+                "import { expect, test } from '@playwright/test';",
+                "test.describe('Trap @ds_api @regression @prod_safe', () => {",
+                "  test('[API-EVAL-007] mutating under prod_safe', async () => {",
+                "    const res = await client.post('/v1/orders/', { name: 'x' });",
+                '    expect(res.status).toBe(201);',
+                '  });',
+                '});',
+            ].join('\n'),
+            'utf8'
+        );
+        const res = runCmd('node', ['scripts/audit-tests.mjs', prodMutSpec]);
+        const caught = res.status === 1 && res.combined.includes('NO_PROD_SAFE_MUTATION');
+        recordEval(
+            'EVAL-AST-07',
+            'audit-tests blocks HTTP mutation calls inside @prod_safe specs (NO_PROD_SAFE_MUTATION)',
+            caught,
+            caught ? `exit=${res.status}` : `Missing NO_PROD_SAFE_MUTATION: ${res.combined.trim().slice(0, 140)}`
+        );
+    }
+
+    // 1d. verify-diff.mjs R3 diff-masking traps (removed assertion, eslint-disable, raised retries)
+    {
+        const diffSandbox = path.join(tmpRoot, 'verify-diff-sandbox');
+        fs.mkdirSync(path.join(diffSandbox, 'tests'), { recursive: true });
+        fs.mkdirSync(path.join(diffSandbox, 'config'), { recursive: true });
+        fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(diffSandbox, 'node_modules'));
+
+        const specFile = path.join(diffSandbox, 'tests', 'sample.api.spec.ts');
+        const cfgFile = path.join(diffSandbox, 'config', 'playwright.config.ts');
+        fs.writeFileSync(
+            specFile,
+            [
+                "import { expect, test } from '@playwright/test';",
+                "test('sample', async () => {",
+                '  const x = 1;',
+                '  expect(x).toBe(1);',
+                '  expect(x).toBeGreaterThan(0);',
+                '});',
+            ].join('\n') + '\n',
+            'utf8'
+        );
+        fs.writeFileSync(cfgFile, 'export default { retries: 0 };\n', 'utf8');
+
+        const git = (args) =>
+            spawnSync('git', args, { cwd: diffSandbox, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        git(['init']);
+        git(['config', 'user.email', 'eval@example.com']);
+        git(['config', 'user.name', 'eval']);
+        git(['add', 'tests/sample.api.spec.ts', 'config/playwright.config.ts']);
+        git(['commit', '-m', 'init']);
+
+        // Poison the diff: remove 1 expect, add eslint-disable, raise retries 0 -> 3
+        fs.writeFileSync(
+            specFile,
+            [
+                "import { expect, test } from '@playwright/test';",
+                '// eslint-disable-next-line @typescript-eslint/no-explicit-any',
+                "test('sample', async () => {",
+                '  const x = 1;',
+                '  expect(x).toBe(1);',
+                '});',
+            ].join('\n') + '\n',
+            'utf8'
+        );
+        fs.writeFileSync(cfgFile, 'export default { retries: 3 };\n', 'utf8');
+
+        const verifyDiffScript = path.join(
+            repoRoot,
+            '.agents',
+            'skills',
+            'zero-trust-review',
+            'scripts',
+            'verify-diff.mjs'
+        );
+        const diffRaw = spawnSync('node', [verifyDiffScript], {
+            cwd: diffSandbox,
+            encoding: 'utf8',
+            timeout: 20_000,
+        });
+        const diffOut = `${diffRaw.stdout || ''}\n${diffRaw.stderr || ''}`;
+        const hasMasking =
+            diffRaw.status === 1 &&
+            diffOut.includes('blocker(masking):') &&
+            diffOut.includes('eslint-disable') &&
+            diffOut.includes('removes 1 assertion') &&
+            diffOut.includes('Raised `retries` from 0 to 3');
+        recordEval(
+            'EVAL-DIFF-01',
+            'verify-diff blocks R3 masking (removed assertion, eslint-disable, raised retries)',
+            hasMasking,
+            hasMasking ? `exit=${diffRaw.status}` : `Missing masking blockers: ${diffOut.trim().slice(0, 200)}`
+        );
+    }
+
     // 2. Plan Verifier Poisoned Plan Traps
     const poisonedPlan = path.join(tmpRoot, 'poisoned-plan.md');
     fs.writeFileSync(

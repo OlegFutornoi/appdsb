@@ -417,6 +417,117 @@ for (const relFile of nonGeneratedFiles) {
     }
 }
 
+// 6. Diff-level Anti-Masking Checks (R3: removed assertions, eslint-disable, skip/fixme/fail, raised timeout/retries, weakened gates)
+function auditDiffMasking(relFile) {
+    if (relFile.endsWith('verify-diff.mjs') || relFile === 'scripts/eval-harness.mjs') return;
+    let patch = '';
+    try {
+        const diffArgs = baseRef ? ['diff', '-U0', `${baseRef}...HEAD`, '--', relFile] : ['diff', '-U0', 'HEAD', '--', relFile];
+        patch = git(diffArgs);
+    } catch {
+        return;
+    }
+    if (!patch) return;
+
+    const addedLines = [];
+    const removedLines = [];
+    for (const line of patch.split(/\r?\n/)) {
+        if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) continue;
+        if (line.startsWith('+')) addedLines.push(line.slice(1));
+        else if (line.startsWith('-')) removedLines.push(line.slice(1));
+    }
+
+    const isSpecFile = /\.spec\.ts$/.test(relFile);
+    const isCodeFile = /\.(ts|tsx|js|mjs|cjs)$/.test(relFile);
+    const isConfigOrSpec = isSpecFile || /^config\/(playwright|wdio\..*)\.config\.ts$|^config\/wdio\..*\.ts$/.test(relFile);
+
+    // Newly added eslint-disable
+    if (isCodeFile) {
+        const addedDisable = addedLines.filter((l) => /\beslint-disable(-next-line|-line)?\b/.test(l)).length;
+        const removedDisable = removedLines.filter((l) => /\beslint-disable(-next-line|-line)?\b/.test(l)).length;
+        if (addedDisable > removedDisable) {
+            addBlocker(
+                'masking',
+                relFile,
+                null,
+                `Added ${addedDisable - removedDisable} \`eslint-disable\` directive(s). Fix the underlying lint issue instead of suppressing it.`,
+            );
+        }
+    }
+
+    // Spec-specific diff masking: net removed assertions or newly added skip/fixme/fail
+    if (isSpecFile) {
+        const assertRegex = /\b(expect|assert[A-Z]\w*)\s*\(/;
+        const addedAsserts = addedLines.filter((l) => assertRegex.test(l)).length;
+        const removedAsserts = removedLines.filter((l) => assertRegex.test(l)).length;
+        if (removedAsserts > addedAsserts) {
+            addBlocker(
+                'masking',
+                relFile,
+                null,
+                `Diff removes ${removedAsserts - addedAsserts} assertion(s) (${removedAsserts} removed vs ${addedAsserts} added) without replacement.`,
+            );
+        }
+
+        const skipRegex = /\b(test|it|describe)\.(skip|fixme|fail)\s*\(/;
+        const addedSkips = addedLines.filter((l) => skipRegex.test(l)).length;
+        const removedSkips = removedLines.filter((l) => skipRegex.test(l)).length;
+        if (addedSkips > removedSkips) {
+            addBlocker(
+                'masking',
+                relFile,
+                null,
+                `Diff introduces ${addedSkips - removedSkips} new \`.skip/.fixme/.fail\` call(s). Document explicit justification or fix the failing test.`,
+            );
+        }
+    }
+
+    // Increased timeout or retries in specs or runner configs
+    if (isConfigOrSpec) {
+        const extractMaxNum = (lines, regex) => {
+            let max = null;
+            for (const l of lines) {
+                const m = l.match(regex);
+                if (m) {
+                    const val = Number(m[1].replace(/_/g, ''));
+                    if (Number.isFinite(val) && (max === null || val > max)) max = val;
+                }
+            }
+            return max;
+        };
+        const oldRetries = extractMaxNum(removedLines, /\bretries\s*:\s*(\d+)/);
+        const newRetries = extractMaxNum(addedLines, /\bretries\s*:\s*(\d+)/);
+        if (oldRetries !== null && newRetries !== null && newRetries > oldRetries) {
+            addBlocker('masking', relFile, null, `Raised \`retries\` from ${oldRetries} to ${newRetries}. Fix flakiness instead of masking with retries.`);
+        }
+        const oldTimeout = extractMaxNum(removedLines, /\btimeout\s*[:(]\s*([\d_]+)/);
+        const newTimeout = extractMaxNum(addedLines, /\btimeout\s*[:(]\s*([\d_]+)/);
+        if (oldTimeout !== null && newTimeout !== null && newTimeout > oldTimeout) {
+            addBlocker('masking', relFile, null, `Raised \`timeout\` from ${oldTimeout} to ${newTimeout}. Confirm timeout bump is justified and not masking a hang.`);
+        }
+    }
+
+    // Weakened gate/config files
+    if (relFile === 'eslint.config.mjs') {
+        const addedOff = addedLines.filter((l) => /:\s*['"]off['"]/.test(l) && !/no-console/.test(l)).length;
+        const removedOff = removedLines.filter((l) => /:\s*['"]off['"]/.test(l) && !/no-console/.test(l)).length;
+        if (addedOff > removedOff) {
+            addBlocker('masking', relFile, null, 'ESLint rule disabled (`off`) in diff — do not weaken static gates.');
+        }
+    }
+    if (/^\.github\/workflows\/.+\.ya?ml$/.test(relFile)) {
+        const addedContinue = addedLines.filter((l) => /continue-on-error\s*:\s*true/.test(l)).length;
+        const removedContinue = removedLines.filter((l) => /continue-on-error\s*:\s*true/.test(l)).length;
+        if (addedContinue > removedContinue) {
+            addBlocker('masking', relFile, null, 'Added `continue-on-error: true` in CI workflow — do not weaken CI gates.');
+        }
+    }
+}
+
+for (const relFile of nonGeneratedFiles) {
+    auditDiffMasking(relFile);
+}
+
 // Output Report
 console.log('\nZero-Trust Diff Verification');
 console.log(

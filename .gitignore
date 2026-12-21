@@ -53,3 +53,8 @@ DerivedData/
 # Cross-worker slot leases
 .locks/
 TaskVideo/
+
+# Playwright auth storage state
+playwright/.auth/
+*storageState*.json
+storage-state*.json
