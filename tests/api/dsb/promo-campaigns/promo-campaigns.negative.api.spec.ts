@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
+import { randomUUID } from 'node:crypto';
 import { requireDsbBillingWebEnv } from '@config/env.js';
+import { assertNoServerInfoLeak } from '@shared/helpers/testDataGenerators.js';
 import { PromoCampaignsApi } from '@shared/api/dsb/promoCampaignsApi.js';
 import { formatKyivIsoDate } from '@shared/helpers/dsbCampaignWebCases.js';
 import { findFreeWindowForApi } from '@shared/helpers/dsbCampaignWebSetup.js';
@@ -369,6 +371,136 @@ test.describe(
             });
             trackUnexpectedCreatedId(hrCreateRes, createdIds);
             expect(hrCreateRes.status).toBe(403);
+        });
+
+        test('[DSB-PROMO-012] Negative BVA: empty required fields, desc>255, bad reward_type/value, malformed/nil/101 client_ids return 400', async () => {
+            const baseUrl = getBaseUrl();
+            const admin = getAdminCreds();
+            const { token } = await new ToworkAuthApi(baseUrl).loginWithEmail(admin.email, admin.password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+            const storeId = await new DemoTenantApi(baseUrl).requireCampaignTestStore(token);
+            const win = await findFreeWindowForApi(promoApi, token, 900, 2);
+
+            const basePayload = {
+                name: 'AQA NegBVA',
+                description: 'valid',
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% bva',
+                client_ids: [storeId],
+            };
+
+            const invalidCases: Array<{ key: string; payload: Record<string, unknown> }> = [
+                { key: 'name', payload: { ...basePayload, name: '' } },
+                { key: 'name', payload: { ...basePayload, name: undefined } },
+                { key: 'date_from', payload: { ...basePayload, date_from: undefined } },
+                { key: 'badge_text', payload: { ...basePayload, badge_text: '' } },
+                { key: 'description', payload: { ...basePayload, description: 'D'.repeat(256) } },
+                { key: 'reward_type', payload: { ...basePayload, reward_type: 'invalid_reward' } },
+                { key: 'reward_value', payload: { ...basePayload, reward_value: 'not-a-number' } },
+                { key: 'client_ids', payload: { ...basePayload, client_ids: undefined } },
+                { key: 'client_ids', payload: { ...basePayload, client_ids: ['not-a-uuid'] } },
+                {
+                    key: 'client_ids',
+                    payload: { ...basePayload, client_ids: ['00000000-0000-0000-0000-000000000000'] },
+                },
+                {
+                    key: 'client_ids',
+                    payload: { ...basePayload, client_ids: Array.from({ length: 101 }, () => randomUUID()) },
+                },
+            ];
+
+            for (const { key, payload } of invalidCases) {
+                const res = await promoApi.createCampaignRaw(token, payload);
+                trackUnexpectedCreatedId(res, createdIds);
+                expect(res.status, `Expected 400 for key "${key}"`).toBe(400);
+                expect(res.data as Record<string, unknown>, `Expected keyed error for "${key}"`).toHaveProperty(key);
+                assertNoServerInfoLeak(res.data);
+            }
+        });
+
+        test('[DSB-PROMO-017] Read-only fields cannot be forged on POST/PATCH and active campaign conflicts today with exact IDs', async () => {
+            const baseUrl = getBaseUrl();
+            const admin = getAdminCreds();
+            const { token } = await new ToworkAuthApi(baseUrl).loginWithEmail(admin.email, admin.password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+            const storeId = await new DemoTenantApi(baseUrl).requireCampaignTestStore(token);
+            const win = await findFreeWindowForApi(promoApi, token, 940, 2);
+
+            const forgedRes = await promoApi.createCampaignRaw(token, {
+                name: `AQA Forged ${Date.now().toString(36).slice(-4)}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% ro',
+                client_ids: [storeId],
+                status: 'finished',
+                is_active: false,
+                locations_count: 99,
+                shifts_count: 42,
+            });
+            trackUnexpectedCreatedId(forgedRes, createdIds);
+            expect(forgedRes.status).toBe(201);
+            const forged = forgedRes.data as {
+                id: string;
+                status: string;
+                is_active: boolean;
+                locations_count: number;
+                shifts_count: number;
+            };
+            expect(forged.status).toBe('scheduled');
+            expect(forged.is_active).toBe(true);
+            expect(forged.locations_count).toBe(1);
+            expect(forged.shifts_count).toBe(0);
+
+            const forgedPatchRes = await promoApi.updateCampaignRaw(token, forged.id, {
+                name: `AQA ForgedUpd ${Date.now().toString(36).slice(-4)}`,
+                status: 'finished',
+                is_active: false,
+                locations_count: 88,
+                shifts_count: 77,
+            });
+            expect(forgedPatchRes.status).toBe(200);
+            const afterPatch = await promoApi.getCampaign(token, forged.id);
+            expect(afterPatch.status).toBe('scheduled');
+            expect(afterPatch.is_active).toBe(true);
+            expect(afterPatch.locations_count).toBe(1);
+            expect(afterPatch.shifts_count).toBe(0);
+
+            // Active campaign covering today blocks overlapping today campaign with exact conflict pair
+            const today = formatKyivIsoDate(0);
+            const list = await promoApi.listCampaigns(token, { limit: 100 });
+            const activeToday = list.results.find((c) => c.status === 'active' && c.locations_count > 0);
+            expect(activeToday, 'Expected an active campaign with locations covering today').toBeDefined();
+            const activeDetail = await promoApi.getCampaign(token, (activeToday as NonNullable<typeof activeToday>).id);
+            const activeLocId = (activeDetail.locations[0] as NonNullable<(typeof activeDetail.locations)[0]>).id;
+            const overlapTodayRes = await promoApi.createCampaignRaw(token, {
+                name: 'AQA OverlapActiveToday',
+                date_from: today,
+                date_to: today,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% conflict',
+                client_ids: [activeLocId],
+            });
+            trackUnexpectedCreatedId(overlapTodayRes, createdIds);
+            expect(overlapTodayRes.status).toBe(400);
+            const overlapBody = overlapTodayRes.data as {
+                conflicts?: Array<{ client_id: string; campaign_id: string }>;
+            };
+            expect(overlapBody.conflicts).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        client_id: activeLocId,
+                        campaign_id: activeDetail.id,
+                    }),
+                ])
+            );
         });
     }
 );

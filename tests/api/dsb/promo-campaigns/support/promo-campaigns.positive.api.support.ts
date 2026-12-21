@@ -11,4 +11,10 @@ export function getDsbBaseAndAdmin(): { baseUrl: string; email: string; password
     return { baseUrl, email, password };
 }
 
+export function extractOpenFeedItems(data: unknown): Array<{ id: string }> {
+    if (Array.isArray(data)) return data as Array<{ id: string }>;
+    const obj = data as { results?: Array<{ id: string }> } | null;
+    return obj?.results ?? [];
+}
+
 export const suiteState: { createdId: string | null; adminToken: string } = { createdId: null, adminToken: '' };
