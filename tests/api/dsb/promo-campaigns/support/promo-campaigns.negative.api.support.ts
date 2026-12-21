@@ -17,6 +17,16 @@ export function getAdminCreds(): { email: string; password: string } {
     return { email: env.DSB_FORA_ADMIN_EMAIL, password: env.DSB_FORA_ADMIN_PASSWORD };
 }
 
+import type { HttpResponse } from '@shared/api/httpClient.js';
+
+export function trackUnexpectedCreatedId(res: HttpResponse<unknown>, createdIds?: string[]): void {
+    if (!createdIds || (res.status !== 200 && res.status !== 201)) return;
+    const data = res.data as { id?: unknown } | null;
+    if (data && typeof data.id === 'string' && data.id.length > 0) {
+        createdIds.push(data.id);
+    }
+}
+
 export function getContractorCreds(): { phone: string; otp: string } {
     const env = getEnv();
     if (!env.DSB_CONTRACTOR_1_PHONE || !env.DSB_CONTRACTOR_1_OTP) {

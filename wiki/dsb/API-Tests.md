@@ -264,9 +264,15 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - **`promo-campaigns.positive.api.spec.ts`**:
     - `[DSB-PROMO-001]` (`@prod`, `@prod_safe`, `@smoke`) Validates `GET /v1/tenants/promo-campaigns/`, detail `GET /<id>/`, `GET /<id>/report/` totals, and XLSX `GET /<id>/report/export/`.
     - `[DSB-PROMO-002]` (`@prod`, `@mutating`, `@smoke`) Full CRUD smoke on a far-future `scheduled` campaign (`POST` create → `PATCH` update → `POST deactivate/` → `POST activate/` → `GET report/` → `GET report/export/` → `DELETE` cleanup).
+    - `[DSB-PROMO-005]` (`@mutating`, `@regression`) Pre-start `deactivate` frees dates, allows editing while disabled, `activate` restores `scheduled`, `DELETE` returns `204` then `404` and frees dates for reuse, plus deleting a disabled-before-start campaign.
 - **`promo-campaigns.negative.api.spec.ts`**:
     - `[DSB-PROMO-003]` (`@prod`, `@prod_safe`, `@smoke`, `@security`) Enforces `401` (anon/invalid JWT) and `403` (contractor) on `/v1/tenants/promo-campaigns/`.
     - `[DSB-PROMO-004]` (`@prod`, `@mutating`, `@smoke`, `@boundary`) Rejects `badge_text` > 40 chars, empty `client_ids: []`, and reversed dates (`date_to < date_from`) with `400`.
+    - `[DSB-PROMO-006]` (`@mutating`, `@regression`) Rejects overlapping dates on the same location with `400` and exact `conflicts[]` (`client_id`, `campaign_id`), preserving the original campaign.
+    - `[DSB-PROMO-007]` (`@mutating`, `@regression`) Verifies `finished` campaigns reject `DELETE`, `PATCH`, `activate`, and `deactivate` with `400` and stay unchanged.
+    - `[DSB-PROMO-008]` (`@mutating`, `@regression`, `@security`) Verifies Agent can read (`200`) but receives `403` on `POST`, `PATCH`, `deactivate`, `activate`, and `DELETE`.
+    - `[DSB-PROMO-009]` (`@mutating`, `@regression`) Verifies `disabled`-after-start campaign (`date_from <= today`) rejects `DELETE`, `activate`, and locked-field `PATCH` (`badge_text`, `date_from`) with `400` and stays unchanged.
+    - `[DSB-PROMO-010]` (`@mutating`, `@regression`) Verifies `name > 255` rejected (`400`), `active` campaign rejects `DELETE` and locked-field `PATCH` (`date_from`, `badge_text`, `reward_value`) with `400`, and HR role receives `403` on list & create.
 
 Production writes require `DSB_AQTEST_COMPANY_ID` matching the active AQTEST store. Without an ID on dev or staging, exactly one active AQTEST or AQATEST must be identifiable in the returned company list. A failed teardown fails the test.
 

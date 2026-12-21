@@ -1,15 +1,15 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 479,
+        "totalTests": 500,
         "byDomain": {
             "DS API": 208,
             "Infra": 16,
-            "DSB API": 119,
+            "DSB API": 125,
             "DS CRM Web": 27,
             "DS": 37,
             "DSB": 19,
-            "DSB CRM Web": 27,
+            "DSB CRM Web": 42,
             "DS E2E": 17,
             "DS HR Web": 5,
             "DSB HR Web": 4
@@ -17,13 +17,13 @@
         "byTag": {
             "@ds_api": 194,
             "@smoke": 146,
-            "@regression": 415,
-            "@positive": 283,
-            "@mutating": 355,
-            "@orders": 351,
-            "@negative": 184,
-            "@boundary": 101,
-            "@security": 123,
+            "@regression": 436,
+            "@positive": 292,
+            "@mutating": 376,
+            "@orders": 372,
+            "@negative": 196,
+            "@boundary": 108,
+            "@security": 130,
             "@auth": 43,
             "@ds_crm_api": 42,
             "@prod": 71,
@@ -35,9 +35,9 @@
             "@launch": 9,
             "@dsb_api": 55,
             "@dsb": 19,
-            "@dsb_crm_api": 58,
+            "@dsb_crm_api": 64,
             "@profile": 24,
-            "@dsb_crm": 27,
+            "@dsb_crm": 42,
             "@e2e": 17,
             "@ds_hr": 5,
             "@dsb_hr": 4
@@ -7208,7 +7208,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 23
+            "line": 24
         },
         {
             "id": "DSB-PROMO-002",
@@ -7227,7 +7227,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 72
+            "line": 73
         },
         {
             "id": "DSB-PROMO-003",
@@ -7247,7 +7247,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 25
+            "line": 29
         },
         {
             "id": "DSB-PROMO-004",
@@ -7267,7 +7267,115 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 58
+            "line": 80
+        },
+        {
+            "id": "DSB-PROMO-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Pre-start deactivate frees dates, allows disabled edit/reactivate, and delete returns 204 then 404",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 158
+        },
+        {
+            "id": "DSB-PROMO-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Rejects overlapping dates on same location with 400 conflict details and preserves original",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 162
+        },
+        {
+            "id": "DSB-PROMO-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Finished campaign rejects DELETE, PATCH, activate, and deactivate with 400 and stays unchanged",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 212
+        },
+        {
+            "id": "DSB-PROMO-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Agent can read campaigns/report but receives 403 on all mutations",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 236
+        },
+        {
+            "id": "DSB-PROMO-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Disabled-after-start campaign rejects DELETE, reactivate, and locked-field PATCH with 400",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 282
+        },
+        {
+            "id": "DSB-PROMO-010",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Active campaign locks DELETE/immutable fields (400), name>255 rejected (400), and HR blocked (403)",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 318
         },
         {
             "id": "DSB-PUSH-001",
@@ -8091,6 +8199,290 @@
             "line": 18
         },
         {
+            "id": "DSBCRM-CAMPAIGN-001",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin opens campaigns list and rendered rows match API payload",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 96
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-002",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Search by token, empty hit, clear, and pagination return exact disjoint pages",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 131
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-003",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin creates a scheduled campaign via 4-step wizard and persists via API",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 186
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-004",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin opens scheduled campaign actions and sees edit option without accidental write",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 228
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-005",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin toggles scheduled campaign off/on and deletes it via UI with API verification",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 342
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-006",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin cancels draft edit with zero writes, then updates scheduled campaign and persists",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 386
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-007",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Active, disabled-after-start, and finished campaigns enforce distinct UI restrictions",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 279
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-008",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Badge input enforces 1/39/40/41 char limits and zero locations blocks launch",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 44
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-009",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Reversed dates and missing required fields block campaign creation without POST",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 96
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-010",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Overlapping dates on the same location return 400 conflict with no partial write",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 138
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-011",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin and Agent open campaign report and totals match API",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 273
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-012",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Positive) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Admin and Agent trigger XLSX report export and receive valid spreadsheet response",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
+            "line": 307
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-013",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Agent is strictly read-only with hidden write actions and zero mutation requests",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 180
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-014",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Guest deep-link to /promo-campaigns redirects to login with zero protected data",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 225
+        },
+        {
+            "id": "DSBCRM-CAMPAIGN-015",
+            "domain": "DSB CRM Web",
+            "runner": "playwright-crm",
+            "feature": "promo-campaigns",
+            "suite": "DSB CRM promo campaigns (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23679",
+            "title": "Literal punctuation and XSS search stay safe with zero overflow at 1280 and 1440px",
+            "tags": [
+                "@dsb_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.negative.web.spec.ts",
+            "line": 242
+        },
+        {
             "id": "DSBCRM-DASH-001",
             "domain": "DSB CRM Web",
             "runner": "playwright-crm",
@@ -8389,7 +8781,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/dsb/crm/specs/promo-campaigns/promo-campaigns.positive.web.spec.ts",
-            "line": 20
+            "line": 33
         },
         {
             "id": "DSBCRM-SHIFTCTRL-001",

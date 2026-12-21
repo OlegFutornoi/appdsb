@@ -74,10 +74,10 @@
             "name": "Missing Safety-Net Cleanup on Negative/BFLA Mutation Probes",
             "severity": "major",
             "scope": ["api"],
-            "caughtInIssue": "#23572",
-            "astRuleId": null,
+            "caughtInIssue": "#23572 / #23679",
+            "astRuleId": "NEGATIVE_CREATE_CLEANUP_GUARD",
             "wrongPattern": "Calling POST/PUT in a negative/BFLA test without registering cleanup if a regression unexpectedly returns 200/201.",
-            "correctPattern": "Register a safety-net CleanupRegistry callback whenever res.status is 200/201 and res.data contains an entity id, BEFORE asserting 401/403/400."
+            "correctPattern": "Register a safety-net CleanupRegistry / trackUnexpectedCreatedId callback whenever res.status is 200/201 and res.data contains an entity id, BEFORE asserting 401/403/400."
         },
         {
             "id": "AP-008",
@@ -208,6 +208,16 @@
             "astRuleId": "NO_RESPONSE_DERIVED_NIGHT_SHIFT_ORACLE",
             "wrongPattern": "Derive overnightShiftIds by filtering is_night and assert is_night on those same IDs.",
             "correctPattern": "Match IDs to the seeded local schedule and assert the returned flag for both included and excluded controls."
+        },
+        {
+            "id": "AP-021",
+            "name": "Conditional if/else Hedging Inside Page Object assert*() Methods",
+            "severity": "major",
+            "scope": ["web"],
+            "caughtInIssue": "#23679",
+            "astRuleId": "NO_CONDITIONAL_ASSERT_IN_PAGE_OBJECT",
+            "wrongPattern": "async assertEmptyNameBlocksAdvance() { if (await nextBtn.isEnabled().catch(() => false)) { ... } else { await expect(nextBtn).toBeDisabled(); } }",
+            "correctPattern": "Probe the live UI contract first and assert one deterministic outcome (either exact error text after click OR exact disabled state) with zero if/else branching."
         }
     ]
 }

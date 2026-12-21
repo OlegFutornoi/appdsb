@@ -819,6 +819,52 @@ function auditFile(filePath, sourceText, violations, specContentBaseline, remain
             }
         }
 
+        // Rule 23: NO_CONDITIONAL_ASSERT_IN_PAGE_OBJECT (AP-021) — forbid hedging `if (await ...isEnabled()...)` inside `assert*()` methods of Web Page Objects
+        if (
+            rel.includes('/pages/') &&
+            rel.endsWith('.ts') &&
+            ts.isMethodDeclaration(node) &&
+            node.name &&
+            ts.isIdentifier(node.name) &&
+            node.name.text.startsWith('assert') &&
+            node.body
+        ) {
+            const bodyText = node.body.getText(sf);
+            if (
+                /\bif\s*\([\s\S]*?(?:isEnabled|isVisible)\s*\(\s*\)[\s\S]*?\)\s*\{[\s\S]*?\}\s*else\s*\{/.test(bodyText)
+            ) {
+                report(
+                    'NO_CONDITIONAL_ASSERT_IN_PAGE_OBJECT',
+                    node,
+                    `Page Object method \`${node.name.text}()\` uses an \`if/else\` branch around \`isEnabled()/isVisible()\`, masking the real UI contract. Pin one deterministic assertion instead. See config/qa-anti-patterns.json (AP-021).`
+                );
+            }
+        }
+
+        // Rule 24: NEGATIVE_CREATE_CLEANUP_GUARD (AP-007) — require safety-net cleanup tracking for `createCampaignRaw` calls in negative API specs
+        if (
+            isSpec &&
+            rel.endsWith('.negative.api.spec.ts') &&
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            node.expression.name.text === 'createCampaignRaw'
+        ) {
+            let block = node.parent;
+            while (block && !ts.isBlock(block)) block = block.parent;
+            const blockText = block ? block.getText(sf) : '';
+            if (
+                !/\b(?:trackUnexpectedCreatedId|registerCampaignCleanup|cleanup\.register|deleteCampaignRaw)\b/.test(
+                    blockText
+                )
+            ) {
+                report(
+                    'NEGATIVE_CREATE_CLEANUP_GUARD',
+                    node,
+                    'Negative API probe calling `createCampaignRaw(...)` must register a safety-net cleanup guard (`trackUnexpectedCreatedId`) before asserting 4xx so regressions returning 201 do not leak records. See config/qa-anti-patterns.json (AP-007).'
+                );
+            }
+        }
+
         ts.forEachChild(node, visit);
     };
 

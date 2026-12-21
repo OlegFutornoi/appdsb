@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
+import { requireDsbBillingWebEnv } from '@config/env.js';
 import { PromoCampaignsApi } from '@shared/api/dsb/promoCampaignsApi.js';
+import { formatKyivIsoDate } from '@shared/helpers/dsbCampaignWebCases.js';
+import { findFreeWindowForApi } from '@shared/helpers/dsbCampaignWebSetup.js';
 import {
     getBaseUrl,
     getAdminCreds,
     getContractorCreds,
+    trackUnexpectedCreatedId,
 } from '@tests/api/dsb/promo-campaigns/support/promo-campaigns.negative.api.support.js';
 
 test.describe(
@@ -55,16 +59,36 @@ test.describe(
         ],
     },
     () => {
+        let smokeCreatedIds: string[] | undefined;
+        let smokePromoApi: PromoCampaignsApi | undefined;
+        let smokeAdminToken: string | undefined;
+
+        test.beforeEach(() => {
+            smokeCreatedIds = [];
+        });
+
+        test.afterEach(async () => {
+            const ids = smokeCreatedIds ?? [];
+            while (ids.length > 0 && smokeAdminToken && smokePromoApi) {
+                const id = ids.pop();
+                if (!id) continue;
+                const res = await smokePromoApi.deleteCampaignRaw(smokeAdminToken, id);
+                expect([204, 404]).toContain(res.status);
+            }
+        });
+
         test('[DSB-PROMO-004] Rejects badge_text > 40 chars, empty client_ids, and reversed date range with 400', async () => {
             const baseUrl = getBaseUrl();
             const admin = getAdminCreds();
 
             const auth = new ToworkAuthApi(baseUrl);
             const { token } = await auth.loginWithEmail(admin.email, admin.password);
+            smokeAdminToken = token;
             const demoApi = new DemoTenantApi(baseUrl);
             const companyId = await demoApi.requireCampaignTestStore(token);
 
             const promoApi = new PromoCampaignsApi(baseUrl);
+            smokePromoApi = promoApi;
 
             const longBadgeRes = await promoApi.createCampaignRaw(token, {
                 name: 'Invalid Badge Length',
@@ -75,6 +99,7 @@ test.describe(
                 badge_text: 'A'.repeat(41),
                 client_ids: [companyId],
             });
+            trackUnexpectedCreatedId(longBadgeRes, smokeCreatedIds);
             expect(longBadgeRes.status).toBe(400);
 
             const emptyClientsRes = await promoApi.createCampaignRaw(token, {
@@ -86,6 +111,7 @@ test.describe(
                 badge_text: '+10% бонус',
                 client_ids: [],
             });
+            trackUnexpectedCreatedId(emptyClientsRes, smokeCreatedIds);
             expect(emptyClientsRes.status).toBe(400);
 
             const reversedDatesRes = await promoApi.createCampaignRaw(token, {
@@ -97,7 +123,252 @@ test.describe(
                 badge_text: '+10% бонус',
                 client_ids: [companyId],
             });
+            trackUnexpectedCreatedId(reversedDatesRes, smokeCreatedIds);
             expect(reversedDatesRes.status).toBe(400);
+        });
+    }
+);
+
+test.describe(
+    'DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656',
+    {
+        tag: [
+            '@dsb_crm_api', // Product/Layer
+            '@mutating', // Safety
+            '@regression', // Level
+            '@negative', // Type
+            '@orders', // Feature
+        ],
+    },
+    () => {
+        let createdIds: string[] | undefined;
+        let promoApi: PromoCampaignsApi;
+        let adminToken: string | undefined;
+
+        test.beforeEach(() => {
+            createdIds = [];
+        });
+
+        test.afterEach(async () => {
+            const ids = createdIds ?? [];
+            while (ids.length > 0 && adminToken) {
+                const id = ids.pop();
+                if (!id) continue;
+                const res = await promoApi.deleteCampaignRaw(adminToken, id);
+                expect([204, 404]).toContain(res.status);
+            }
+        });
+
+        test('[DSB-PROMO-006] Rejects overlapping dates on same location with 400 conflict details and preserves original', async () => {
+            const baseUrl = getBaseUrl();
+            const admin = getAdminCreds();
+            const { token } = await new ToworkAuthApi(baseUrl).loginWithEmail(admin.email, admin.password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+            const storeId = await new DemoTenantApi(baseUrl).requireCampaignTestStore(token);
+
+            const stamp = Date.now().toString().slice(-5);
+            const win = await findFreeWindowForApi(promoApi, token, 500, 4);
+            const original = await promoApi.createCampaign(token, {
+                name: `AQA ConflictBase ${stamp}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% base',
+                client_ids: [storeId],
+            });
+            createdIds?.push(original.id);
+
+            const overlapRes = await promoApi.createCampaignRaw(token, {
+                name: `AQA ConflictAttempt ${stamp}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% dup',
+                client_ids: [storeId],
+            });
+            trackUnexpectedCreatedId(overlapRes, createdIds);
+            expect(overlapRes.status).toBe(400);
+            const body = overlapRes.data as {
+                conflicts?: Array<{ client_id: string; campaign_id: string }>;
+            };
+            expect(body.conflicts).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        client_id: storeId,
+                        campaign_id: original.id,
+                    }),
+                ])
+            );
+
+            const after = await promoApi.getCampaign(token, original.id);
+            expect(after.name).toBe(original.name);
+            expect(after.date_from).toBe(win.dateFrom);
+            expect(after.date_to).toBe(win.dateTo);
+        });
+
+        test('[DSB-PROMO-007] Finished campaign rejects DELETE, PATCH, activate, and deactivate with 400 and stays unchanged', async () => {
+            const baseUrl = getBaseUrl();
+            const admin = getAdminCreds();
+            const { token } = await new ToworkAuthApi(baseUrl).loginWithEmail(admin.email, admin.password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+
+            const list = await promoApi.listCampaigns(token, { limit: 100 });
+            const finished = list.results.find((c) => c.status === 'finished');
+            expect(finished, 'Expected at least one finished campaign on dev').toBeDefined();
+            const targetId = (finished as NonNullable<typeof finished>).id;
+            const before = await promoApi.getCampaign(token, targetId);
+
+            expect((await promoApi.deleteCampaignRaw(token, targetId)).status).toBe(400);
+            expect((await promoApi.updateCampaignRaw(token, targetId, { name: 'Forbidden Edit' })).status).toBe(400);
+            expect((await promoApi.activateCampaignRaw(token, targetId)).status).toBe(400);
+            expect((await promoApi.deactivateCampaignRaw(token, targetId)).status).toBe(400);
+
+            const after = await promoApi.getCampaign(token, targetId);
+            expect(after.name).toBe(before.name);
+            expect(after.status).toBe('finished');
+            expect(after.is_active).toBe(before.is_active);
+        });
+
+        test('[DSB-PROMO-008] Agent can read campaigns/report but receives 403 on all mutations', async () => {
+            const env = requireDsbBillingWebEnv();
+            const auth = new ToworkAuthApi(env.apiUrl);
+            const [{ token: aToken }, { token: agentToken }] = await Promise.all([
+                auth.loginWithEmail(env.adminEmail, env.adminPassword),
+                auth.loginWithEmail(env.agentEmail, env.agentPassword),
+            ]);
+            adminToken = aToken;
+            promoApi = new PromoCampaignsApi(env.apiUrl);
+            const storeId = await new DemoTenantApi(env.apiUrl).requireCampaignTestStore(aToken);
+            const win = await findFreeWindowForApi(promoApi, aToken, 560, 2);
+
+            const seeded = await promoApi.createCampaign(aToken, {
+                name: `AQA AgentRBAC ${Date.now().toString().slice(-5)}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% ro',
+                client_ids: [storeId],
+            });
+            createdIds?.push(seeded.id);
+
+            expect((await promoApi.listCampaignsRaw(agentToken, { limit: 10 })).status).toBe(200);
+            expect((await promoApi.getCampaignRaw(agentToken, seeded.id)).status).toBe(200);
+
+            const agentCreateRes = await promoApi.createCampaignRaw(agentToken, {
+                name: 'Agent Forbidden Create',
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% no',
+                client_ids: [storeId],
+            });
+            trackUnexpectedCreatedId(agentCreateRes, createdIds);
+            expect(agentCreateRes.status).toBe(403);
+            expect((await promoApi.updateCampaignRaw(agentToken, seeded.id, { name: 'Forbidden' })).status).toBe(403);
+            expect((await promoApi.deactivateCampaignRaw(agentToken, seeded.id)).status).toBe(403);
+            expect((await promoApi.activateCampaignRaw(agentToken, seeded.id)).status).toBe(403);
+            expect((await promoApi.deleteCampaignRaw(agentToken, seeded.id)).status).toBe(403);
+
+            const after = await promoApi.getCampaign(aToken, seeded.id);
+            expect(after.name).toBe(seeded.name);
+        });
+
+        test('[DSB-PROMO-009] Disabled-after-start campaign rejects DELETE, reactivate, and locked-field PATCH with 400', async () => {
+            const baseUrl = getBaseUrl();
+            const admin = getAdminCreds();
+            const { token } = await new ToworkAuthApi(baseUrl).loginWithEmail(admin.email, admin.password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+
+            const todayKyiv = formatKyivIsoDate(0);
+            const list = await promoApi.listCampaigns(token, { limit: 100 });
+            const disabledStarted = list.results.find((c) => c.status === 'disabled' && c.date_from <= todayKyiv);
+            expect(
+                disabledStarted,
+                `Expected at least one disabled-after-start campaign (date_from <= ${todayKyiv}) on dev`
+            ).toBeDefined();
+            const targetId = (disabledStarted as NonNullable<typeof disabledStarted>).id;
+            const before = await promoApi.getCampaign(token, targetId);
+
+            const delRes = await promoApi.deleteCampaignRaw(token, targetId);
+            expect(delRes.status).toBe(400);
+            expect(JSON.stringify(delRes.data)).toContain('cannot be deleted');
+
+            expect((await promoApi.activateCampaignRaw(token, targetId)).status).toBe(400);
+            expect((await promoApi.updateCampaignRaw(token, targetId, { badge_text: '+99% blocked' })).status).toBe(
+                400
+            );
+            expect((await promoApi.updateCampaignRaw(token, targetId, { date_from: '2029-12-01' })).status).toBe(400);
+
+            const after = await promoApi.getCampaign(token, targetId);
+            expect(after.status).toBe('disabled');
+            expect(after.is_active).toBe(false);
+            expect(after.badge_text).toBe(before.badge_text);
+            expect(after.date_from).toBe(before.date_from);
+            expect(after.date_to).toBe(before.date_to);
+            expect(after.name).toBe(before.name);
+        });
+
+        test('[DSB-PROMO-010] Active campaign locks DELETE/immutable fields (400), name>255 rejected (400), and HR blocked (403)', async () => {
+            const env = requireDsbBillingWebEnv();
+            const auth = new ToworkAuthApi(env.apiUrl);
+            const { token } = await auth.loginWithEmail(env.adminEmail, env.adminPassword);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(env.apiUrl);
+            const storeId = await new DemoTenantApi(env.apiUrl).requireCampaignTestStore(token);
+            const win = await findFreeWindowForApi(promoApi, token, 620, 2);
+
+            // 1. Name > 255 chars rejected with 400 (with AP-007 cleanup guard)
+            const longNameRes = await promoApi.createCampaignRaw(token, {
+                name: 'N'.repeat(256),
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% bva',
+                client_ids: [storeId],
+            });
+            trackUnexpectedCreatedId(longNameRes, createdIds);
+            expect(longNameRes.status).toBe(400);
+
+            // 2. Active campaign rejects DELETE and immutable-field PATCH (date_from, badge_text, reward_value)
+            const list = await promoApi.listCampaigns(token, { limit: 100 });
+            const active = list.results.find((c) => c.status === 'active');
+            expect(active, 'Expected at least one active campaign on dev').toBeDefined();
+            const activeId = (active as NonNullable<typeof active>).id;
+            const before = await promoApi.getCampaign(token, activeId);
+
+            expect((await promoApi.deleteCampaignRaw(token, activeId)).status).toBe(400);
+            expect((await promoApi.updateCampaignRaw(token, activeId, { date_from: '2029-12-01' })).status).toBe(400);
+            expect((await promoApi.updateCampaignRaw(token, activeId, { badge_text: '+99% lock' })).status).toBe(400);
+            expect((await promoApi.updateCampaignRaw(token, activeId, { reward_value: '99' })).status).toBe(400);
+
+            const after = await promoApi.getCampaign(token, activeId);
+            expect(after.status).toBe('active');
+            expect(after.date_from).toBe(before.date_from);
+            expect(after.badge_text).toBe(before.badge_text);
+            expect(after.reward_value).toBe(before.reward_value);
+
+            // 3. HR role blocked (403) on list and create
+            const { token: hrToken } = await auth.loginHrWithOtp(env.hrPhone, env.hrOtp);
+            expect((await promoApi.listCampaignsRaw(hrToken, { limit: 5 })).status).toBe(403);
+            const hrCreateRes = await promoApi.createCampaignRaw(hrToken, {
+                name: 'HR Forbidden Create',
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% hr',
+                client_ids: [storeId],
+            });
+            trackUnexpectedCreatedId(hrCreateRes, createdIds);
+            expect(hrCreateRes.status).toBe(403);
         });
     }
 );

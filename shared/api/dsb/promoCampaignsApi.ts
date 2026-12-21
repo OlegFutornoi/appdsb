@@ -81,42 +81,64 @@ export class PromoCampaignsApi {
         return assertSchema(promoCampaignDetailSchema, res.data, `GET ${PREFIX}/${id}/`);
     }
 
-    async updateCampaign(token: string, id: string, payload: UpdatePromoCampaignPayload): Promise<PromoCampaignDetail> {
-        const res = await this.client.patch<unknown>(`${PREFIX}/${id}/`, payload, {
+    async updateCampaignRaw(
+        token: string,
+        id: string,
+        payload: Record<string, unknown>
+    ): Promise<HttpResponse<unknown>> {
+        return this.client.patch<unknown>(`${PREFIX}/${id}/`, payload, {
             headers: { Authorization: `Bearer ${token}` },
         });
+    }
+
+    async updateCampaign(token: string, id: string, payload: UpdatePromoCampaignPayload): Promise<PromoCampaignDetail> {
+        const res = await this.updateCampaignRaw(token, id, payload as unknown as Record<string, unknown>);
         if (!res.ok) {
             throw new Error(`PATCH ${PREFIX}/${id}/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(promoCampaignDetailSchema, res.data, `PATCH ${PREFIX}/${id}/`);
     }
 
-    async activateCampaign(token: string, id: string): Promise<PromoCampaignDetail> {
-        const res = await this.client.post<unknown>(
+    async activateCampaignRaw(token: string, id: string): Promise<HttpResponse<unknown>> {
+        return this.client.post<unknown>(
             `${PREFIX}/${id}/activate/`,
             {},
             {
                 headers: { Authorization: `Bearer ${token}` },
             }
         );
+    }
+
+    async activateCampaign(token: string, id: string): Promise<PromoCampaignDetail> {
+        const res = await this.activateCampaignRaw(token, id);
         if (!res.ok) {
             throw new Error(`POST ${PREFIX}/${id}/activate/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(promoCampaignDetailSchema, res.data, `POST ${PREFIX}/${id}/activate/`);
     }
 
-    async deactivateCampaign(token: string, id: string): Promise<PromoCampaignDetail> {
-        const res = await this.client.post<unknown>(
+    async deactivateCampaignRaw(token: string, id: string): Promise<HttpResponse<unknown>> {
+        return this.client.post<unknown>(
             `${PREFIX}/${id}/deactivate/`,
             {},
             {
                 headers: { Authorization: `Bearer ${token}` },
             }
         );
+    }
+
+    async deactivateCampaign(token: string, id: string): Promise<PromoCampaignDetail> {
+        const res = await this.deactivateCampaignRaw(token, id);
         if (!res.ok) {
             throw new Error(`POST ${PREFIX}/${id}/deactivate/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
         return assertSchema(promoCampaignDetailSchema, res.data, `POST ${PREFIX}/${id}/deactivate/`);
+    }
+
+    async getCampaignRaw(token: string, id: string): Promise<HttpResponse<unknown>> {
+        return this.client.get<unknown>(`${PREFIX}/${id}/`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
     }
 
     async deleteCampaignRaw(token: string, id: string): Promise<HttpResponse<unknown>> {
