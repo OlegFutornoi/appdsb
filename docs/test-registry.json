@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 514,
+        "totalTests": 521,
         "byDomain": {
             "DS API": 218,
             "Infra": 16,
-            "DSB API": 125,
+            "DSB API": 132,
             "DS CRM Web": 27,
             "DS": 41,
             "DSB": 19,
@@ -17,11 +17,11 @@
         "byTag": {
             "@ds_api": 204,
             "@smoke": 147,
-            "@regression": 450,
-            "@positive": 299,
-            "@mutating": 390,
-            "@orders": 386,
-            "@negative": 203,
+            "@regression": 457,
+            "@positive": 304,
+            "@mutating": 397,
+            "@orders": 393,
+            "@negative": 205,
             "@boundary": 111,
             "@security": 132,
             "@auth": 43,
@@ -35,7 +35,7 @@
             "@launch": 9,
             "@dsb_api": 55,
             "@dsb": 19,
-            "@dsb_crm_api": 64,
+            "@dsb_crm_api": 71,
             "@profile": 24,
             "@dsb_crm": 42,
             "@e2e": 17,
@@ -7466,7 +7466,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 24
+            "line": 30
         },
         {
             "id": "DSB-PROMO-002",
@@ -7485,7 +7485,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 73
+            "line": 79
         },
         {
             "id": "DSB-PROMO-003",
@@ -7505,7 +7505,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 29
+            "line": 31
         },
         {
             "id": "DSB-PROMO-004",
@@ -7525,7 +7525,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 80
+            "line": 82
         },
         {
             "id": "DSB-PROMO-005",
@@ -7543,7 +7543,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
-            "line": 158
+            "line": 164
         },
         {
             "id": "DSB-PROMO-006",
@@ -7561,7 +7561,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 162
+            "line": 164
         },
         {
             "id": "DSB-PROMO-007",
@@ -7579,7 +7579,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 212
+            "line": 214
         },
         {
             "id": "DSB-PROMO-008",
@@ -7597,7 +7597,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 236
+            "line": 238
         },
         {
             "id": "DSB-PROMO-009",
@@ -7615,7 +7615,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 282
+            "line": 284
         },
         {
             "id": "DSB-PROMO-010",
@@ -7633,7 +7633,133 @@
             ],
             "severity": "normal",
             "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
-            "line": 318
+            "line": 320
+        },
+        {
+            "id": "DSB-PROMO-011",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Positive BVA: same-day range, 40-char badge, 255-char name/desc, default reward_type, and client_ids replace",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 247
+        },
+        {
+            "id": "DSB-PROMO-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Negative BVA: empty required fields, desc>255, bad reward_type/value, malformed/nil/101 client_ids return 400",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 376
+        },
+        {
+            "id": "DSB-PROMO-013",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "List search (name/desc/literal punctuation), status filter, and limit=1 disjoint pagination",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 297
+        },
+        {
+            "id": "DSB-PROMO-014",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Adjacent non-overlapping date ranges on the same location both succeed (201)",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 357
+        },
+        {
+            "id": "DSB-PROMO-015",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Mobile API feed/detail/shifts/invites reflect scheduled badge, clear on deactivate, and restore on activate",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 396
+        },
+        {
+            "id": "DSB-PROMO-016",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Report & XLSX export return valid ZIP workbook for Agent/Admin and 404 for unknown ID",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.positive.api.spec.ts",
+            "line": 442
+        },
+        {
+            "id": "DSB-PROMO-017",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "promo-campaigns",
+            "suite": "DSB Promo Campaigns API (Negative Conflicts & Locks) — https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "Read-only fields cannot be forged on POST/PATCH and active campaign conflicts today with exact IDs",
+            "tags": [
+                "@dsb_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/promo-campaigns/promo-campaigns.negative.api.spec.ts",
+            "line": 425
         },
         {
             "id": "DSB-PUSH-001",

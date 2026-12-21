@@ -147,10 +147,14 @@ export class PromoCampaignsApi {
         });
     }
 
-    async getReport(token: string, id: string): Promise<PromoCampaignReport> {
-        const res = await this.client.get<unknown>(`${PREFIX}/${id}/report/`, {
+    async getReportRaw(token: string, id: string): Promise<HttpResponse<unknown>> {
+        return this.client.get<unknown>(`${PREFIX}/${id}/report/`, {
             headers: { Authorization: `Bearer ${token}` },
         });
+    }
+
+    async getReport(token: string, id: string): Promise<PromoCampaignReport> {
+        const res = await this.getReportRaw(token, id);
         if (!res.ok) {
             throw new Error(`GET ${PREFIX}/${id}/report/ failed (${res.status}): ${safeErrorBody(res.data)}`);
         }
