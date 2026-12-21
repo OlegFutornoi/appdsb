@@ -155,6 +155,27 @@ try {
         }
     }
 
+    const mobileAuditDir = fs.mkdtempSync(path.join(repoRoot, 'tests/mobile/dsb/screens/.eval-'));
+    try {
+        const mobileAuditFile = path.join(mobileAuditDir, 'CardScreen.ts');
+        const partialModule = 'class CardScreen extends BaseScreen { async assertCardText(text, expected, selector) {';
+        fs.writeFileSync(
+            mobileAuditFile,
+            partialModule + 'assert.ok(text.includes(expected) || (await this.isDisplayed(selector))); } }'
+        );
+        const unscoped = runCmd('node', ['scripts/audit-tests.mjs', mobileAuditFile]);
+        fs.writeFileSync(mobileAuditFile, partialModule + 'assert.ok(text.includes(expected)); } }');
+        const scoped = runCmd('node', ['scripts/audit-tests.mjs', mobileAuditFile]);
+        recordEval(
+            'EVAL-MOBILE-SCOPED-TEXT',
+            'rejects a screen-wide fallback for card text and accepts a card-scoped assertion',
+            unscoped.status === 1 && unscoped.combined.includes('NO_UNSCOPED_TEXT_FALLBACK') && scoped.status === 0,
+            `unscoped=${unscoped.status}, scoped=${scoped.status}`
+        );
+    } finally {
+        fs.rmSync(mobileAuditDir, { recursive: true, force: true });
+    }
+
     // 1b. SPEC_BASELINE_FROZEN & SPEC_BASELINE_STALE traps (isolated temp git repo)
     {
         const sandbox = path.join(tmpRoot, 'baseline-sandbox');

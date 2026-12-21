@@ -25,6 +25,7 @@ Inspect live TestFlight screens on the connected iPhone, build clean Screen Obje
 
 - Standards: [`.agents/rules/mobile-aqa.md`](../rules/mobile-aqa.md) (architecture, locator priority, tags, IDs, env portability, test independence), [`.agents/rules/coding-guardrails.md`](../rules/coding-guardrails.md) (test-only specs, no `../../`), [`.agents/rules/master-rules.md`](../rules/master-rules.md).
 - Locators: `~accessibilityId` → `-ios predicate string` → `-ios class chain`; zero XPath; coordinates only as guarded last resort. Zero `driver.pause()`; no concurrent `Promise.all` WDA calls.
+- Прив’язуй перевірку тексту до картки ордера або запрошення, ідентифікованої даними фікстури. Для тексту в окремому елементі використовуй пошук усередині цієї картки (`NO_UNSCOPED_TEXT_FALLBACK`, AP-023).
 - **Lightweight tests:** never run slow UI registration (`DsContractorSession`) inside non-registration tests — delete stale users (`deleteByPhoneIfExists`), create via `ContractorsApi.createViaCrm`, log in via quick OTP (`LoginModalScreen`).
 - **Never "get green" by weakening:** no deleting/loosening assertions, no `skip`/`fixme`/`fail`, no `eslint-disable`, no raised timeouts, no edits to gates/baseline.
 - **Plan tracking:** resume at the first `[ ]` in `plans/active/`, mark `[x]` right after verification, log findings. Run `npm run registry:sync && npm run wiki:sync` after spec changes; each feature folder needs a `README.md` (run-command table first).

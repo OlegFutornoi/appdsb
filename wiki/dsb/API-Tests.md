@@ -13,6 +13,7 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - [`dashboard`](#dashboard)
 - [`demo-tenant`](#demo-tenant)
 - [`onboarding`](#onboarding)
+- [`order-card`](#order-card)
 - [`promo-campaigns`](#promo-campaigns)
 - [`shift-control`](#shift-control)
 - [`shift-lifecycle`](#shift-lifecycle)
@@ -241,6 +242,28 @@ Headless API-тести для DSB (зміни магазинів, Partner ECC, 
 - **`onboarding.negative.api.spec.ts`** (`@dsb_hr_api @mutating @regression @negative @boundary @security @orders`):
     - `[API-ONBOARD-003]` Rejects invalid/legacy/BVA/fuzz `POST` actions with `400 {"detail":"Unknown action."}` and enforces cross-role (`403`), agent (`403`), and unauthenticated/invalid-JWT (`401`) boundaries.
     - `[API-ONBOARD-005]` Verifies supervisor calling `/contact-person/onboarding/` (`403`), invalid supervisor `POST` non-mutation (`400`), `refused` non-completion of `pick_workers`, `deleted` order exclusion (`create_order.done=false`), premature `POST celebration_seen` at `0%` (`200`, `celebration_seen=true` without mutating `started`/steps), and `archived` order boundary (`create_order.done=true`, `pick_workers.available=false`).
+
+---
+
+<a id="order-card"></a>
+
+## DSB Order Card API Tests (#23703)
+
+### Run Commands
+
+| Suite          | DEV command                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Targeted suite | `TEST_ENV=dev npm run test:api -- tests/api/dsb/order-card --workers=1 --repeat-each=1`                     |
+| Positive       | `TEST_ENV=dev npm run test:api -- tests/api/dsb/order-card/order-card.positive.api.spec.ts --repeat-each=1` |
+| Negative       | `TEST_ENV=dev npm run test:api -- tests/api/dsb/order-card/order-card.negative.api.spec.ts --repeat-each=1` |
+
+### Coverage Summary
+
+[Redmine #23703](https://redmine.eco-n-tech.co.uk/issues/23703)
+
+- Positive scenarios cover feed/detail parity, filtered pagination, overnight slots, partial withdrawal, group withdrawal, and reapplication with persisted state checks.
+- Negative scenarios cover missing orders, date and selection validation, atomic rejection, deactivation, duplicate applications, and authenticated actor isolation.
+- Tests use isolated DEV/staging orders and acquire leases for shared OTP accounts. Teardown uses the cleanup registry.
 
 ---
 
