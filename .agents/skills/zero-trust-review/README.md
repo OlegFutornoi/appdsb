@@ -1,6 +1,6 @@
 # `zero-trust-review`
 
-Скіл для двоетапного adversarial code review (**Stage 1: Spec Compliance → Stage 2: Code Quality & Risk**) із механічним AST-аудитом реального `git diff` через `verify-diff.mjs` та форматом **Conventional Comments**.
+Скіл для двоетапного adversarial code review (**Stage 1: Spec Compliance → Stage 2: Code Quality & Risk**) із механічним AST-аудитом реального `git diff` через `verify-diff.mjs` та форматом **Conventional Comments**. Рев’ю охоплює структуру, архітектуру й коректність коду. Тести запускає користувач.
 
 ## Команди запуску
 
@@ -11,7 +11,6 @@
 | `node .agents/skills/zero-trust-review/scripts/verify-diff.mjs --base main` | Перевіряє diff поточної гілки відносно `main` (`main...HEAD`) замість локального working tree. |
 | `node .agents/skills/zero-trust-review/scripts/verify-diff.mjs --base main --plan plans/active/<plan>.md --strict` | Повна перевірка гілки проти `main` і плану у строгому режимі (будь-який `warning` також завершує перевірку з exit `1`). |
 | `npm run verify` | Обов’язковий статичний гейт проєкту (`typecheck`, `lint`, `format:check`, `imports:check`, `audit:tests`, `registry:check`, `wiki:check`). |
-| `npm run test:infra` | Обов’язковий інваріант-гейт, коли `verify-diff.mjs` визначає рівень ризику `HIGH_RISK` (зміни в `shared/`, `config/`, `scripts/` тощо). |
 
 ## Параметри `verify-diff.mjs`
 
@@ -24,7 +23,7 @@
 
 | Перевірка | Префікс | Що ловить |
 | :--- | :--- | :--- |
-| **Blast-Radius Triage** | `LOW_RISK` / `MEDIUM_RISK` / `HIGH_RISK` | Автоматично визначає ризик за зміненими шляхами (`shared/`, `config/`, `scripts/` → `HIGH_RISK` + вимога `npm run test:infra`). |
+| **Blast-Radius Triage** | `LOW_RISK` / `MEDIUM_RISK` / `HIGH_RISK` | Автоматично визначає ризик за зміненими шляхами (`shared/`, `config/`, `scripts/` → `HIGH_RISK` і перевірка залежних компонентів та зворотної сумісності). |
 | **Stacked-Diff Size** | `issue(stacked-diff):` | Попереджає, якщо в дифі > 10 кодових файлів або > 600 змінених рядків. |
 | **Spec-vs-Diff (`--plan`)** | `issue(scope):` / `issue(spec):` | Виявляє змінені кодові файли поза планом і незакриті `- [ ]` чекбокси. |
 | **Hollow Tests (AST)** | `blocker(test-strength):` | `test()` / `it()` із 0 асертів (немає `expect` / `assert` / `parse` / `verify`). |

@@ -35,6 +35,10 @@ BEFORE claiming any status or expressing satisfaction:
 Skip any step = lying, not verifying
 ```
 
+## Stage 4 Code Review
+
+Use the diff, affected callers, and fresh static check output as evidence for review findings and the verdict. The user handles runtime verification. Limit claims to the evidence examined.
+
 ## Common Failures
 
 | Claim | Requires | Not Sufficient |

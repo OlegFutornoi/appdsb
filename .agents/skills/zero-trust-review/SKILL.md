@@ -7,7 +7,7 @@ description: Two-stage, adversarial, zero-trust code review discipline with mech
 
 A standalone review discipline combining **Google Two-Stage Review (Spec Compliance → Code Quality)**, **Meta Blast-Radius Triage**, **Stacked Diffs**, **Anthropic Fresh-Context Adversarial Review**, **AST Test-Strength Checks**, and **Conventional Comments**.
 
-> **Core Rule:** Never trust an author's summary ("all tests pass", "implemented as planned"). Inspect the real `git diff`, run the mechanical verifier first, and separate **Spec Compliance** from **Code Quality**.
+> **Core Rule:** Never trust an author's summary ("all tests pass", "implemented as planned"). Inspect the real `git diff`, run the mechanical verifier first, and separate **Spec Compliance** from **Code Quality**. Use source inspection and static checks only. The user handles test execution.
 
 ---
 
@@ -28,7 +28,7 @@ node .agents/skills/zero-trust-review/scripts/verify-diff.mjs --base main --plan
 
 ### What `verify-diff.mjs` Enforces Mechanically
 1. **Blast-Radius & Risk Triage:**
-   - `HIGH_RISK` (`shared/`, `config/`, `scripts/`, `package.json`, `eslint.config.mjs`, `.github/`) → requires `npm run test:infra` + `npm run verify` + backward-compatibility check.
+   - `HIGH_RISK` (`shared/`, `config/`, `scripts/`, `package.json`, `eslint.config.mjs`, `.github/`) → requires `npm run verify` and inspection of callers and backward compatibility.
    - `MEDIUM_RISK` (`screens/`, `pages/`, `tests/e2e/`) → requires selector/stability audit + `npm run verify`.
    - `LOW_RISK` (isolated `tests/api/`, `tests/web/`, `tests/mobile/.../specs/`) → standard two-stage review + `npm run verify`.
 2. **Stacked-Diff Size Check:** Flags oversized diffs (> 10 code files or > 600 changed lines) so large work gets split into reviewable vertical slices.
@@ -52,7 +52,7 @@ Compare the real `git diff` against the active plan (`plans/active/*.md`) and/or
 1. **Completeness:** Is every planned task, test ID (`[PREFIX-FEATURE-NNN]`), and negative/boundary case actually implemented — not skipped or stubbed?
 2. **Scope Discipline (`Non-Goals`):** Did the author stay strictly within scope, or did they refactor unrelated files?
 3. **Traceability:** If linked to a Redmine issue, does every new/updated spec's `describe` / `test.describe` title include the full issue URL?
-4. **Truthful Evidence:** Did the author run the actual tests (and `npm run verify`), and do the logs prove real assertions passed (not skipped / mocked out)?
+4. **Truthful Evidence:** Do the assertions and control flow enforce the requirement? Use existing results as context when supplied and flag behavior that needs runtime confirmation by the user.
 
 > If Stage 1 has any `blocker(spec)`, stop and return to the author before spending time on Stage 2 style polish.
 
@@ -60,7 +60,7 @@ Compare the real `git diff` against the active plan (`plans/active/*.md`) and/or
 
 ## Stage 2: Adversarial Code Quality & Risk Review (Fresh Context)
 
-Inspect the diff skeptically assuming something subtle is broken:
+Inspect the diff and trace callers for architectural boundaries, dependency direction, state consistency, and correctness on success, failure, and boundary paths:
 
 1. **Mutation Mindset ("Would this test fail if the feature broke?"):**
    - Check every new assertion: would a 500 error, wrong field value, missing UI element, or broken auth check actually fail the test?
@@ -70,7 +70,6 @@ Inspect the diff skeptically assuming something subtle is broken:
    - Is everything portable across `dev` / `staging` / `prod` via `getEnv()` (no hardcoded URLs, phones, OTPs, or Bundle IDs)?
 3. **High-Risk Blast Radius (if `HIGH_RISK`):**
    - Check every caller of modified `shared/` helpers or `config/` files for breaking changes.
-   - Confirm `npm run test:infra` exits `0`.
 4. **Project Static Gates:**
    - Confirm `npm run verify` exits `0` (`typecheck`, `lint`, `format:check`, `imports:check`, `audit:tests`, `registry:check`, `wiki:check`).
 
@@ -93,15 +92,15 @@ Every review finding MUST use a machine-readable **Conventional Comment** prefix
 ## Verification Before Reporting & Anti-Noise Rules
 
 - **Verify every finding** against surrounding code and callers before reporting; merge duplicates with the same root cause.
-- **Evidence-gated blockers:** Only emit `blocker(...)` with proof (command output, reproduction, or exact execution path). Without proof, downgrade to `suggestion` or drop.
+- **Evidence-gated blockers:** Only emit `blocker(...)` with proof (static check output or exact execution path). Without proof, downgrade to `suggestion` or drop.
 - **Do not comment on:** linter-enforced style/formatting, hypothetical "just in case" preferences, or untouched code not broken by the diff (if a secret leak exists in untouched code, note it on a separate line outside the verdict).
 
 ### Verdict Block (Always End Review With This)
 
 Verdict rules:
-- Any `blocker` OR any failed required command → **`REQUEST_CHANGES`**
-- Any required verification cannot be executed (missing env, unavailable real iPhone for mobile changes, etc.) → **`BLOCKED`**
-- **`APPROVE`** ONLY when all required commands ran and passed with 0 blockers (0 matched tests or skipped checks do not count as PASS).
+- Any `blocker`, blocking `issue`, or failed required static check → **`REQUEST_CHANGES`**.
+- Required source, scope information, or static tooling is unavailable → **`BLOCKED`**.
+- **`APPROVE`** requires a complete code inspection and passing static checks with no blocking findings. Missing runtime results or unavailable devices do not affect the verdict.
 
 ```markdown
 ### Zero-Trust Review Verdict: `APPROVE` | `REQUEST_CHANGES` | `BLOCKED`
@@ -109,10 +108,9 @@ Verdict rules:
 - **Stage 1 (Spec Compliance):** `PASS` | `FAIL` | `BLOCKED`
 - **Stage 2 (Code Quality & Gates):** `PASS` | `FAIL` | `BLOCKED`
 - **Blockers:** <count> | **Issues:** <count> | **Suggestions/Nits:** <count>
-- **Not Verified / Why:** <none, or exact layer/check and reason>
+- **Runtime Verification for the User:** <behavior requiring runtime confirmation, if any>
 
-| Layer | Command | Exit | Passed / Failed / Flaky / Skipped |
-| :--- | :--- | :---: | :--- |
-| Static | `npm run verify` | 0 | — |
-| API / Web / Mobile | `<command or not affected — reason>` | 0 | `P / F / Fl / S` |
+| Static Check | Exit |
+| :--- | :---: |
+| `npm run verify` | 0 |
 ```

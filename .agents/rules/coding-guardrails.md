@@ -61,7 +61,7 @@ Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, `web-qa`, a
 - **Shell-safe README commands**: Always quote globs in `README.md` CLI examples (e.g. `--spec="tests/.../*.spec.ts"`) so commands work in macOS `zsh`.
 
 ## 7. Mandatory Pre-Completion Verification
-Before claiming any code change is complete, run the single Definition-of-Done gate and confirm exit code `0` with **0 errors and 0 warnings**:
+This gate applies to implementation. Stage 4 code review uses static checks and reports any runtime behavior requiring user verification. Before claiming any implementation change is complete, run the single Definition-of-Done gate and confirm exit code `0` with **0 errors and 0 warnings**:
 ```bash
 npm run done -- --spec=<changed *.api|web.spec.ts> --env=dev
 ```

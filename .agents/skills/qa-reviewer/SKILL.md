@@ -5,17 +5,17 @@ description: 5-axis automated QA code review for APPDS covering iOS XCUITest sta
 
 # QA Code Reviewer (5-Axis Audit)
 
-Use this skill to audit any new or modified test files, Screen Objects, API controllers, or Playwright Page Objects in `APPDS`.
+Use this skill to audit any new or modified test files, Screen Objects, API controllers, or Playwright Page Objects in `APPDS`. Inspect structure, architectural boundaries, and behavior through the diff, affected callers, and static checks. Test execution belongs to the user.
 
 ## Audit Axes
 
-### Axis 1 — Mobile iOS (WDIO / Appium XCUITest on Real iPhone)
+### Axis 1 — Mobile iOS (WDIO / Appium XCUITest source)
 - [ ] All screens extend `BaseScreen` (`@shared/helpers/BaseScreen.js`).
 - [ ] Zero raw selectors in `*.spec.ts` files.
 - [ ] Locator priority respected: `~accessibilityId` → `-ios predicate string` → `-ios class chain`. **Zero XPath** unless explicitly justified; no coordinate taps or blind index selection bypassing ambiguous locators.
 - [ ] No `driver.pause()` / `browser.pause()` / `driver.debug()`; explicit `waitForDisplayed` / `waitForExist` results are asserted rather than silently ignored.
 - [ ] Auth & app state reconciled idempotently in `beforeEach` (Keychain/permissions survive `appium:noReset: true`); system alerts/permissions handled explicitly.
-- [ ] Mobile runs executed on a real iPhone (simulator is not proof) with device model & iOS version recorded when mobile specs are affected; never hardcode UDID or Team ID.
+- [ ] Capabilities use configuration for UDID and Team ID. Record real-device behavior that requires user verification.
 
 ### Axis 2 — API & Manager Cabinet (`shared/api/`, `tests/api/**/*.api.spec.ts`)
 - [ ] Every applicable P0 category in `config/qa-test-standards.json` (`api.categories` & `web_crm_hr.categories`) is covered or explicitly justified as N/A.
@@ -53,4 +53,4 @@ Trigger promotion when a pattern occurs **>= 2 times**, OR **1 time** if it caus
 1. **Registry:** check `config/qa-anti-patterns.json` for duplicates — if new, add a structured `AP-NNN` entry.
 2. **Author Coaching:** update the responsible authoring agent/skill (`.agents/agents/{admin-api-qa,web-qa,mobile-qa}.md`, `.agents/skills/{api-test-author,web-test-author,mobile-test-author}/SKILL.md`, and `docs/golden/README.md` if cross-layer) so future runs do not repeat the mistake.
 3. **MCP Knowledge Refresh (when library/standard-related):** verify up-to-date official guidance via **`context7` MCP** (`resolve-library-id` → `query-docs`) or public Big Tech benchmarks via **`perplexity` MCP** (never include internal domains) before updating skills or `config/qa-test-standards.json`.
-4. **Mechanical Gate + Eval:** enforce in strict priority order: **existing ESLint rule → ESLint config (`eslint.config.mjs`) → custom AST rule in `scripts/audit-tests.mjs`**, and add a trap in `scripts/eval-harness.mjs` (verified via `npm run verify` & `npm run eval:harness`).
+4. **Mechanical Gate + Eval:** enforce in strict priority order: **existing ESLint rule → ESLint config (`eslint.config.mjs`) → custom AST rule in `scripts/audit-tests.mjs`**, and add a trap in `scripts/eval-harness.mjs` (check the changes with `npm run verify` and leave execution of `npm run eval:harness` to implementation verification).

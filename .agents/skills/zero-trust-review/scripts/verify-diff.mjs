@@ -538,7 +538,7 @@ if (planSummary) {
 }
 if (riskLevel === 'HIGH_RISK') {
     console.log(`High-Risk Files (${highRiskFiles.length}): ${highRiskFiles.join(', ')}`);
-    console.log('Required Gate: npm run verify && npm run test:infra');
+    console.log('Review: run npm run verify and inspect affected callers for compatibility.');
 }
 console.log('─'.repeat(64));
 
