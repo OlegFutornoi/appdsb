@@ -4,8 +4,8 @@
 
 ## Статистика покриття
 
-- **Автотестів (DSB):** 159
-- **По доменах:** DSB: 9 | DSB API: 119 | DSB CRM Web: 27 | DSB HR Web: 4
+- **Автотестів (DSB):** 169
+- **По доменах:** DSB: 19 | DSB API: 119 | DSB CRM Web: 27 | DSB HR Web: 4
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
@@ -15,7 +15,7 @@
 | [API Tests — До Справи Бізнес (DSB)](./API-Tests.md) | `app-update-push`, `app-version`, `billing`, `crm-invites`, `dashboard`, `demo-tenant`, `onboarding`, `promo-campaigns`, `shift-control`, `shift-lifecycle` | Headless API-тести для DSB (зміни магазинів, Partner ECC, дашборд, білінг та рахунки). |
 | [Web Tests — DSB CRM Cabinet](./Web-CRM-Tests.md) | `billing`, `dashboard`, `promo-campaigns`, `shift-control` | Playwright Web UI тести DSB CRM-кабінету (оплати та рахунки, дашборд). |
 | [Web Tests — DSB HR Cabinet](./Web-HR-Tests.md) | `onboarding-checklist` | Playwright Web UI тести DSB HR / Бізнес-порталу. |
-| [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `app-update-push`, `crm-invites`, `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
+| [Mobile iOS Tests — До Справи Бізнес (DSB)](./Mobile-Tests.md) | `app-update-push`, `crm-invites`, `promo-badges`, `smoke` | Нативні UI-тести додатку До Справи Бізнес (`ua.com.dospravy.business.app`) на реальному iPhone (TestFlight). |
 
 ## Основні команди запуску
 

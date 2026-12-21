@@ -1,14 +1,14 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 469,
+        "totalTests": 479,
         "byDomain": {
             "DS API": 208,
             "Infra": 16,
             "DSB API": 119,
             "DS CRM Web": 27,
             "DS": 37,
-            "DSB": 9,
+            "DSB": 19,
             "DSB CRM Web": 27,
             "DS E2E": 17,
             "DS HR Web": 5,
@@ -16,13 +16,13 @@
         },
         "byTag": {
             "@ds_api": 194,
-            "@smoke": 145,
-            "@regression": 406,
-            "@positive": 280,
-            "@mutating": 345,
+            "@smoke": 146,
+            "@regression": 415,
+            "@positive": 283,
+            "@mutating": 355,
             "@orders": 351,
-            "@negative": 181,
-            "@boundary": 97,
+            "@negative": 184,
+            "@boundary": 101,
             "@security": 123,
             "@auth": 43,
             "@ds_crm_api": 42,
@@ -34,9 +34,9 @@
             "@ds": 54,
             "@launch": 9,
             "@dsb_api": 55,
+            "@dsb": 19,
             "@dsb_crm_api": 58,
             "@profile": 24,
-            "@dsb": 9,
             "@dsb_crm": 27,
             "@e2e": 17,
             "@ds_hr": 5,
@@ -5584,6 +5584,176 @@
             "severity": "normal",
             "file": "tests/api/dsb/app-version/app-version.positive.api.spec.ts",
             "line": 35
+        },
+        {
+            "id": "DSB-BADGE-001",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows a scheduled campaign in the feed before kickoff",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@smoke",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 11
+        },
+        {
+            "id": "DSB-BADGE-002",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows the API badge in order details and its invitation",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 28
+        },
+        {
+            "id": "DSB-BADGE-003",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows all 1 badge characters on each order surface",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 50
+        },
+        {
+            "id": "DSB-BADGE-005",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo eligibility — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "omits the badge on a visible out-of-window order and invitation",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts",
+            "line": 10
+        },
+        {
+            "id": "DSB-BADGE-006",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo eligibility — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "removes and restores the badge when a scheduled campaign is toggled",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts",
+            "line": 42
+        },
+        {
+            "id": "DSB-BADGE-007",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo eligibility — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "isolates the campaign invitation from a second contractor",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts",
+            "line": 98
+        },
+        {
+            "id": "DSB-BADGE-008",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "applies the badge only to eligible shifts in a mixed order",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 62
+        },
+        {
+            "id": "DSB-BADGE-009",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows the badge during an active campaign",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 101
+        },
+        {
+            "id": "DSB-BADGE-010",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows all 39 badge characters on each order surface",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 54
+        },
+        {
+            "id": "DSB-BADGE-011",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "promo-badges",
+            "suite": "DSB iOS promo badges — https://redmine.eco-n-tech.co.uk/issues/23671 · https://redmine.eco-n-tech.co.uk/issues/23656",
+            "title": "shows all 40 badge characters on each order surface",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts",
+            "line": 58
         },
         {
             "id": "DSB-BILLING-001",

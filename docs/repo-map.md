@@ -59,6 +59,9 @@
 - **`shared/helpers/deeplinkBoundaryCases.ts`** — type `DeeplinkPathBvaCase` | type `DeeplinkQueryBvaCase` | type `DeeplinkMassAssignmentCase` | type `DeeplinkFeBoundaryCase` | const `DEEPLINK_PATH_BVA_CASES` | const `DEEPLINK_QUERY_BVA_CASES` | const `DEEPLINK_MASS_ASSIGNMENT_PAYLOADS` | const `DEEPLINK_FE_BOUNDARY_CASES` | const `DEEPLINK_XSS_PAYLOAD`
 - **`shared/helpers/deviceState.ts`** — fn `sendToBackgroundAndResume(seconds)` | fn `verifyRelaunch(bundleId)` | fn `getDeviceOrientation()`
 - **`shared/helpers/dsAppBaseline.ts`** — fn `ensureGuestBaseline(bundleId)`
+- **`shared/helpers/dsbBadgeCaseContext.ts`** — fn `ensureLoggedIn()` | fn `withDsbBadgeCase(testId, run, otherContractor)` | fn `assertLengthOnOrderSurfaces(id, length)` | fn `assertCurrentBadgeState(setup, screen, order, sentinel, inviteId, badge, sentinelBadge, campaignId, enabled)`
+- **`shared/helpers/dsbBadgeCases.ts`** — fn `cardContainsBadge(label, badge)` | fn `campaignBadge(token, length, wide)` | const `badgeFieldsSchema` | fn `formatKyivIsoDate(offsetDays, baseDate)` | fn `assertPromoFields(input, expected)`
+- **`shared/helpers/dsbBadgeSetup.ts`** — type `BadgeOrder` | fn `createDsbBadgeSetup(cleanup)` | type `DsbBadgeSetup`
 - **`shared/helpers/dsbDemoTenantDataset.ts`** — type `DemoTenantProfileSpec` | type `DemoStaffAccountSpec` | type `DemoStoreSpec` | type `DemoContactSpec` | type `DemoContractorSpec` | const `DEMO_TENANT_PROFILE` | const `DEMO_STAFF_ACCOUNTS` | const `DEMO_CATEGORY_NAMES` | const `DEMO_STORES` | const `DEMO_CONTACTS` | const `DEMO_CONTRACTORS`
 - **`shared/helpers/dsbShiftRatingFlow.ts`** — type `DsbShiftTargetStage` | type `DsbShiftSetupContext` | type `CreateDsbShiftOptions` | fn `formatPlannedDurationHms(schedule)` | fn `createDsbShiftForRating(options)`
 - **`shared/helpers/dsbTenantIsolationHelpers.ts`** — type `DemoActorConfig` | fn `resolveDemoActorConfig()` | type `TwoTenantIsolationContext` | fn `resolveShopClientTypeId(demoApi, token)` | fn `buildTwoTenantIsolationContext(options?)` | fn `findLeakedSentinels(payload, sentinels)` | fn `addTemporaryUserTenantLink(contractorId, tenantId, clientId?)` | fn `getDemoNoteSentinels(ctx)` | fn `buildNonStaffWsActors(ctx)` | fn `probeMediaUrlStatusIfPresent(url)` | fn `probeDjangoAdminDemoRbac(foraTenantId)` | fn `probeCrossChainBolaResults(baseUrl)` | fn `getDemoBillingCheckResults(ctx, listItems)` | fn `probeForaSpecLocationsIfPresent(ctx)` | fn `probeDupSpecializationIfPresent(ctx, registerCleanup)` | fn `verifyDemoAccountsAuthHelper(baseUrl)` | fn `verifyDemoContactsAndSupHelper(baseUrl, demoApi)` | fn `verifyDemoContractorsHelper(baseUrl)` | fn `collectOfficialDemoStructureHelper(baseUrl)` | fn `runOfficialDemoChainWorkflowsHelper(baseUrl, registerCleanup, cleanupOrderFn)` | fn `resolveStoreCategoryAndRateHelper(demoApi, adminToken, storeId, fallbackCategoryName, contractorCategoryIds)` | fn `buildDemoExternalOrderBody(params)` | fn `resolveRealForaContractorShiftId(ctx)` | fn `activateDemoOrderIfNeededHelper(changeStatusFn, orderId, currentStatus)` | fn `resolveMatchedContractorIdHelper(demoApi, adminToken, orderId, fallbackContractorId)` | fn `triggerDemoEventAndCheckForaWsLeak(ctx, registerCleanup)`
@@ -114,6 +117,7 @@
 
 ## DSB iOS Screens (`tests/mobile/dsb/screens/`)
 
+- **`tests/mobile/dsb/screens/DsbCampaignScreen.ts`** — class `DsbCampaignScreen`: authenticate(phone, otp, tenant), refresh(), openFeed(category), openInvites(), cardLabel(target), openDetails(target), assertDetailBadge(badge), assertNoDetailBadge(badge), capture(label)
 - **`tests/mobile/dsb/screens/DsbHomeScreen.ts`** — class `DsbHomeScreen`: waitForLoaded(timeout), isAuthenticated(timeout), openTasksTab(), openSearchTab(), openProfileTab(), getTasksTabRect(), hasTasksTabInviteBadge(options)
 - **`tests/mobile/dsb/screens/DsbLoginScreen.ts`** — class `DsbLoginScreen`: dismissOnboardingIfPresent(), dismissPostLoginOverlays(), loginWithPhoneAndOtp(phone, otp), ensureLoggedIn(phone, otp, isHomeVisible)
 - **`tests/mobile/dsb/screens/DsbProfileScreen.ts`** — class `DsbProfileScreen`: dismissCoachMarkIfPresent(), logout()
@@ -144,4 +148,4 @@
 
 ---
 
-_Indexed 113 files._
+_Indexed 117 files._

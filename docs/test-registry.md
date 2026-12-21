@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 469
-- **By domain:** DS API: 208 | Infra: 16 | DSB API: 119 | DS CRM Web: 27 | DS: 37 | DSB: 9 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
-- **By tag:** `@ds_api`: 194 | `@smoke`: 145 | `@regression`: 406 | `@positive`: 280 | `@mutating`: 345 | `@orders`: 351 | `@negative`: 181 | `@boundary`: 97 | `@security`: 123 | `@auth`: 43 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 124 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 55 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb`: 9 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
+- **Total tests:** 479
+- **By domain:** DS API: 208 | Infra: 16 | DSB API: 119 | DS CRM Web: 27 | DS: 37 | DSB: 19 | DSB CRM Web: 27 | DS E2E: 17 | DS HR Web: 5 | DSB HR Web: 4
+- **By tag:** `@ds_api`: 194 | `@smoke`: 146 | `@regression`: 415 | `@positive`: 283 | `@mutating`: 355 | `@orders`: 351 | `@negative`: 184 | `@boundary`: 101 | `@security`: 123 | `@auth`: 43 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 124 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 54 | `@launch`: 9 | `@dsb_api`: 55 | `@dsb`: 19 | `@dsb_crm_api`: 58 | `@profile`: 24 | `@dsb_crm`: 27 | `@e2e`: 17 | `@ds_hr`: 5 | `@dsb_hr`: 4
 
 ## DS (37)
 
@@ -50,10 +50,20 @@
 | `DS-SHIFTCAL-010` | `order-shift-calendar` | Stale-full race when Actor A fills a free shift between opening Order Details and tapping apply | `@ds` `@mutating` `@regression` `@negative` `@orders` | normal | [`tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts:120`](../tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts#L120) |
 | `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## DSB (9)
+## DSB (19)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
+| `DSB-BADGE-001` | `promo-badges` | shows a scheduled campaign in the feed before kickoff | `@dsb` `@mutating` `@smoke` `@positive` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:11`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L11) |
+| `DSB-BADGE-002` | `promo-badges` | shows the API badge in order details and its invitation | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:28`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L28) |
+| `DSB-BADGE-003` | `promo-badges` | shows all 1 badge characters on each order surface | `@dsb` `@mutating` `@regression` `@boundary` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:50`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L50) |
+| `DSB-BADGE-005` | `promo-badges` | omits the badge on a visible out-of-window order and invitation | `@dsb` `@mutating` `@regression` `@negative` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts:10`](../tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts#L10) |
+| `DSB-BADGE-006` | `promo-badges` | removes and restores the badge when a scheduled campaign is toggled | `@dsb` `@mutating` `@regression` `@negative` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts:42`](../tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts#L42) |
+| `DSB-BADGE-007` | `promo-badges` | isolates the campaign invitation from a second contractor | `@dsb` `@mutating` `@regression` `@negative` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts:98`](../tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts#L98) |
+| `DSB-BADGE-008` | `promo-badges` | applies the badge only to eligible shifts in a mixed order | `@dsb` `@mutating` `@regression` `@boundary` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:62`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L62) |
+| `DSB-BADGE-009` | `promo-badges` | shows the badge during an active campaign | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:101`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L101) |
+| `DSB-BADGE-010` | `promo-badges` | shows all 39 badge characters on each order surface | `@dsb` `@mutating` `@regression` `@boundary` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:54`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L54) |
+| `DSB-BADGE-011` | `promo-badges` | shows all 40 badge characters on each order surface | `@dsb` `@mutating` `@regression` `@boundary` | normal | [`tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts:58`](../tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts#L58) |
 | `DSB-INVUI-001` | `crm-invites` | 1-day invite: Accept directly without calendar picker, backend confirmed, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:113`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L113) |
 | `DSB-INVUI-002` | `crm-invites` | 1-day invite: Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:184`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L184) |
 | `DSB-INVUI-003` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Accept opens calendar picker, select day & shift -> confirm, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:254`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L254) |

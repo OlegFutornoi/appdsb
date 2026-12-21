@@ -8,6 +8,7 @@
 
 - [`app-update-push`](#app-update-push)
 - [`crm-invites`](#crm-invites)
+- [`promo-badges`](#promo-badges)
 - [`smoke`](#smoke)
 
 ---
@@ -56,6 +57,21 @@
     - **`[DSB-INVUI-003]`** — Multi-day CRM invite (`n+1..n+5`): tapping `Прийняти` opens `Оберіть дату і час змін/и` calendar picker -> selecting day & shift -> `Відгукнутись` -> backend `status == "confirmed"` with selected shift -> pulsing dots disappear.
     - **`[DSB-INVUI-004]`** — Multi-day CRM invite (`n+1..n+5`) decline: tapping `Відмовитися` -> entering reason -> `Надіслати` -> backend `status == "rejected"` -> pulsing dots disappear.
     - **`[DSB-INVUI-005]`** — Pulsing orange badge lifecycle: verifies pulsing orange dots appear on both `Завдання` tab and `Пропозиції вам` segment when an invite arrives, and disappear on both after declining/skipping (`Пропустити`).
+
+---
+
+<a id="promo-badges"></a>
+
+## DSB iOS campaign badges
+
+| Scope                 | Run command                                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iPhone staging suite  | `TEST_ENV=staging npx wdio run ./config/wdio.dsb.conf.ts --spec tests/mobile/dsb/specs/promo-badges/promo-badges.positive.spec.ts --spec tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts` |
+| Disable and re-enable | `TEST_ENV=staging npx wdio run ./config/wdio.dsb.conf.ts --spec tests/mobile/dsb/specs/promo-badges/promo-badges.negative.spec.ts --mochaOpts.grep DSB-BADGE-006`                                           |
+
+Covers issue [#23671](https://redmine.eco-n-tech.co.uk/issues/23671) on iOS. Seeds orders, invitations and campaigns through the staging API. Asserts the API tuple and checks the matching device card by company, category and start date. Captures screenshots for the visual portions of the text-length and promotion checks.
+
+The active case reuses an existing active campaign at the configured test store and creates only a temporary order. Compare screenshots separately for clipping and placement.
 
 ---
 
