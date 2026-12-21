@@ -37,5 +37,5 @@ npm run registry:sync && npm run format && npm run lint && npm run typecheck && 
 ## Step 5 — Commit, Clean Results & Report
 1. Run `npm run results:clean` to record flake history from `allure-results/` into `.aqa/flakes.json` and remove temporary Allure artifacts (`allure-results/`, `allure-report/`).
 2. Run `git commit -m "<message>"` (Husky `pre-commit` will run `lint-staged` + `tsc --noEmit`).
-3. Push (`git push origin <branch>`) if requested by the user (or ask if they only asked for a local commit).
-4. Verify `git status --short` is clean and report the commit hash, message, and verification results.
+3. Immediately push the current branch to origin (`git push -u origin "$(git branch --show-current)"`) right after a successful commit.
+4. Verify `git status --short` is clean and report the commit hash, pushed branch, message, and verification results.
