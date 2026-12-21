@@ -1,13 +1,13 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 500,
+        "totalTests": 514,
         "byDomain": {
-            "DS API": 208,
+            "DS API": 218,
             "Infra": 16,
             "DSB API": 125,
             "DS CRM Web": 27,
-            "DS": 37,
+            "DS": 41,
             "DSB": 19,
             "DSB CRM Web": 42,
             "DS E2E": 17,
@@ -15,15 +15,15 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 194,
-            "@smoke": 146,
-            "@regression": 436,
-            "@positive": 292,
-            "@mutating": 376,
-            "@orders": 372,
-            "@negative": 196,
-            "@boundary": 108,
-            "@security": 130,
+            "@ds_api": 204,
+            "@smoke": 147,
+            "@regression": 450,
+            "@positive": 299,
+            "@mutating": 390,
+            "@orders": 386,
+            "@negative": 203,
+            "@boundary": 111,
+            "@security": 132,
             "@auth": 43,
             "@ds_crm_api": 42,
             "@prod": 71,
@@ -31,7 +31,7 @@
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 27,
-            "@ds": 54,
+            "@ds": 58,
             "@launch": 9,
             "@dsb_api": 55,
             "@dsb": 19,
@@ -1579,6 +1579,192 @@
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
             "line": 326
+        },
+        {
+            "id": "API-INVITE-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift CRM invite lifecycle (Accept): CRM & Mobile invited -> confirm -> confirmed + contractor_shift, decoy excluded",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 12
+        },
+        {
+            "id": "API-INVITE-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-shift CRM invite (4-shift same-day & 5-day multi-day): selective confirm persists exact confirmed_shifts in CRM & Mobile",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 88
+        },
+        {
+            "id": "API-INVITE-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift & multi-day CRM invite lifecycle (Decline): reject_reason persisted in CRM & Mobile, zero contractor_shifts created",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 183
+        },
+        {
+            "id": "API-INVITE-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Calendar window filtering on GET /v1/mobile/invites/{id}/shifts/?date_start&date_end returns exact matching dates",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 258
+        },
+        {
+            "id": "API-INVITE-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multiple concurrent invites: resolving 1st invite leaves 2nd invite active and visible in mobile invite orders",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.positive.api.spec.ts",
+            "line": 316
+        },
+        {
+            "id": "API-INVITE-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "OWASP Auth 401 across all 7 invite routes, RBAC 403 on CRM routes, and BOLA/IDOR isolation (Actor B vs Actor A)",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 13
+        },
+        {
+            "id": "API-INVITE-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Payload & Path BVA: invalid UUIDs, invalid actions, empty/foreign shift_ids, malformed date filters never cause 5xx",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 107
+        },
+        {
+            "id": "API-INVITE-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Terminal state transition guards: rejecting confirmed invite & confirming rejected invite are blocked without state corruption",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 215
+        },
+        {
+            "id": "API-INVITE-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Duplicate CRM invite guard: re-inviting same contractor on same order never creates duplicate records or 5xx",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 293
+        },
+        {
+            "id": "API-INVITE-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "OWASP Fuzzing: SQLi, XSS, and oversized payloads in contractor_id and reject_reason never cause 5xx or info leaks",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
+            "line": 332
         },
         {
             "id": "API-LUNCH-001",
@@ -5136,108 +5322,180 @@
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "1-shift CRM invite (n+1): pulsing badges, \"Запрошені\" tab, direct accept, badges cleared",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift CRM invite on current date alongside regular orders: calendar slot direct accept, CRM confirmed, badges cleared",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 73
+            "line": 143
         },
         {
             "id": "DS-INVUI-002",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "4-shift same-day CRM invite (n+1): pulsing badges, \"Запрошені\" tab, accept opens shift list, badges cleared",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "4-shift same-day CRM invite alongside regular orders: calendar slot accept opens shift picker, CRM confirmed, badges cleared",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 109
+            "line": 235
         },
         {
             "id": "DS-INVUI-003",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "1-day CRM invite (n+1): Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "1-shift CRM invite on current date: decline with custom reason from calendar slot, CRM rejected, 0 shifts, badges cleared",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 153
+            "line": 321
         },
         {
             "id": "DS-INVUI-004",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Multi-day CRM invite (5 days, n+1..n+5): Accept opens shift picker, select day & shift -> confirm, badges cleared",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-day CRM invite (5 days) alongside regular orders: calendar slot accept opens shift picker (#125272), CRM confirmed, badges cleared",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 190
+            "line": 394
         },
         {
             "id": "DS-INVUI-005",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Multi-day CRM invite (5 days, n+1..n+5): Decline flow (\"Відмовитися\" -> reason -> \"Надіслати\"), backend rejected, badges cleared",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-day CRM invite (5 days) alongside regular orders: decline from calendar slot removes ALL day slots, CRM rejected, badges cleared",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 239
+            "line": 484
         },
         {
             "id": "DS-INVUI-006",
             "domain": "DS",
             "runner": "wdio-ios",
             "feature": "crm-invites",
-            "suite": "DS CRM Invites (\"Запрошені\") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Decline via quick chip / skip & pulsing badge clearance",
             "tags": [
                 "@ds",
+                "@mutating",
                 "@regression",
                 "@positive",
-                "@mutating",
                 "@orders"
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 284
+            "line": 562
+        },
+        {
+            "id": "DS-INVUI-007",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Multi-invite badge persistence: resolving 1st of 2 invites keeps pulsing badges visible until 2nd invite is resolved",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 611
+        },
+        {
+            "id": "DS-INVUI-008",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "\"Пропозиції вам\" tab card -> opens Vacancy Details to select & confirm shift (#126012)",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
+            "line": 697
+        },
+        {
+            "id": "DS-INVUI-009",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "DS Marketplace \"Пропозиції вам\" tab displays offer card WITHOUT inline Accept/Decline buttons (#125750, #126012)",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.negative.spec.ts",
+            "line": 95
+        },
+        {
+            "id": "DS-INVUI-010",
+            "domain": "DS",
+            "runner": "wdio-ios",
+            "feature": "crm-invites",
+            "suite": "DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://redmine.eco-n-tech.co.uk/issues/23535",
+            "title": "Dismissing multi-shift picker without confirming keeps invite \"invited\", slot visible, and pulsing badges active",
+            "tags": [
+                "@ds",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/ds/specs/crm-invites/crm-invites.negative.spec.ts",
+            "line": 127
         },
         {
             "id": "DS-QUEUE-001",

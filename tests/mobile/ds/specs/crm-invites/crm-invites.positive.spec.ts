@@ -2,9 +2,26 @@ import fs from 'node:fs';
 import allure from '@wdio/allure-reporter';
 import { expect } from '@wdio/globals';
 import { requireMobileEnv } from '@config/env.js';
+import { HomeScreen } from '@ds/screens/HomeScreen.js';
+import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
+import { MyShiftsScreen } from '@ds/screens/MyShiftsScreen.js';
+import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
+import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { InvitesApi } from '@shared/api/common/invitesApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
+import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
+import { ensureGuestBaseline } from '@shared/helpers/dsAppBaseline.js';
+import {
+    assertInviteSnapshotMatchesStatus,
+    cleanupStaleTestCompanyOrders,
+    computeFutureKyivDate,
+    computeSafeTodayShiftWindow,
+    fetchCrmAndMobileInviteSnapshot,
+    seedRegularScheduledOrder,
+} from '@shared/helpers/dsCrmInvitesCases.js';
 import {
     resolveTaskVideoPath,
     startIosScreenRecording,
@@ -12,110 +29,249 @@ import {
 } from '@shared/helpers/iosScreenRecorder.js';
 import { pollUntil } from '@shared/helpers/polling.js';
 import {
-    computeFutureKyivDate,
-    session,
-    homeScreen,
-    openInvitedAndExpectBadges,
-    myShiftsScreen,
     assertAllBadgesCleared,
-    suiteState,
-} from '@tests/mobile/ds/specs/crm-invites/support/crm-invites.positive.support.js';
+    loginSeededContractorAndOpenPlanned,
+} from '@tests/mobile/ds/specs/crm-invites/support/crm-invites.helpers.js';
 
-describe('DS CRM Invites ("Запрошені") Visibility, Accept & Decline — https://redmine.eco-n-tech.co.uk/issues/23535', () => {
-    let ordersApi!: OrdersApi;
-    let invitesApi!: InvitesApi;
+describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропозиції вам") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535', () => {
+    let homeScreen: HomeScreen;
+    let loginModal: LoginModalScreen;
+    let myShiftsScreen: MyShiftsScreen;
+    let vacancyDetails: VacancyDetailsScreen;
+
+    let bundleId: string;
+    let contractorPhone: string;
+    let contractorOtp: string;
+    let authApi: ToworkAuthApi;
+    let contractorsApi: ContractorsApi;
+    let ordersApi: OrdersApi;
+    let invitesApi: InvitesApi;
+    let shiftsApi: ShiftsApi;
+
+    let contractorId: string;
+    let contractorToken: string;
+    let inviteCategoryId: string;
+    let inviteCategoryName: string;
+    let secondInviteCategoryId: string;
+    let secondInviteCategoryName: string;
+    let regularCategoryId: string;
+    let regularCategoryName: string;
+    let cleanup: CleanupRegistry;
 
     before(async () => {
+        homeScreen = new HomeScreen();
+        loginModal = new LoginModalScreen();
+        myShiftsScreen = new MyShiftsScreen();
+        vacancyDetails = new VacancyDetailsScreen();
+        cleanup = new CleanupRegistry();
         const env = requireMobileEnv();
-        if (!env.ADMIN_API_URL) {
-            throw new Error('Missing ADMIN_API_URL');
+        if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE || !env.DS_CONTRACTOR_2_OTP) {
+            throw new Error('Missing DS_BUNDLE_ID, ADMIN_API_URL, DS_CONTRACTOR_2_PHONE, or DS_CONTRACTOR_2_OTP');
         }
+        bundleId = env.DS_BUNDLE_ID;
+        contractorPhone = env.DS_CONTRACTOR_2_PHONE;
+        contractorOtp = env.DS_CONTRACTOR_2_OTP;
+
+        authApi = new ToworkAuthApi(env.ADMIN_API_URL);
+        contractorsApi = new ContractorsApi(env.ADMIN_API_URL);
         ordersApi = new OrdersApi(env.ADMIN_API_URL);
         invitesApi = new InvitesApi(env.ADMIN_API_URL);
+        shiftsApi = new ShiftsApi(env.ADMIN_API_URL);
 
-        const suiteVideoPath = resolveTaskVideoPath('23535', 'ds-crm-invites');
+        await cleanupStaleTestCompanyOrders(ordersApi);
+
+        const suiteVideoPath = resolveTaskVideoPath('23535', 'ds-crm-invites-positive');
         process.env.SAVE_SUITE_VIDEO_PATH = suiteVideoPath;
         await startIosScreenRecording(suiteVideoPath);
     });
 
-    // Independent tests: every test gets a freshly UI-registered contractor
-    // (onboarding is passed only if shown), and the contractor is deleted afterwards.
+    // Clean slate -> create fresh contractor via API so each test seeds regular orders + invites BEFORE UI login.
     beforeEach(async () => {
-        suiteState.cleanup = new CleanupRegistry();
-        const ctx = await session.start();
-        expect(await homeScreen.isAuthenticated()).toBe(true);
-        suiteState.bundleId = ctx.bundleId;
-        suiteState.contractorId = ctx.contractorId;
-        suiteState.contractorToken = ctx.token;
-        suiteState.categoryId = ctx.categories[0].id;
-        suiteState.categoryName = ctx.categories[0].name;
-        const second = ctx.categories[1] ?? ctx.categories[0];
-        suiteState.secondCategoryId = second.id;
-        suiteState.secondCategoryName = second.name;
+        cleanup = new CleanupRegistry();
+        await ensureGuestBaseline(bundleId);
+        await contractorsApi.deleteByPhoneIfExists(contractorPhone);
+
+        const leafCategories = await contractorsApi.getRandomLeafCategories(3);
+        const cat1 = leafCategories[0]!;
+        const cat2 = leafCategories[1] ?? cat1;
+        const cat3 = leafCategories[2] ?? cat2;
+        inviteCategoryId = cat1.id;
+        inviteCategoryName = cat1.name;
+        secondInviteCategoryId = cat2.id;
+        secondInviteCategoryName = cat2.name;
+        regularCategoryId = cat3.id;
+        regularCategoryName = cat3.name;
+
+        const generated = generateContractorData({ cityDesired: 'Київ' });
+        const [firstName, ...rest] = generated.fullName.split(' ');
+        const { contractor } = await contractorsApi.createViaCrm({
+            phone: contractorPhone,
+            first_name: firstName || 'AQA',
+            last_name: rest.join(' ') || 'Invite',
+            city_desired: 'Київ',
+            categories: Array.from(new Set([inviteCategoryId, secondInviteCategoryId, regularCategoryId])),
+        });
+        contractorId = contractor.id;
+        const auth = await authApi.loginContractorWithOtp(contractorPhone, contractorOtp);
+        contractorToken = auth.token;
     });
 
     afterEach(async () => {
-        await suiteState.cleanup.runAll();
-        await session.stop();
+        try {
+            await cleanup.runAll();
+        } finally {
+            await ensureGuestBaseline(bundleId).catch(() => undefined);
+            await contractorsApi.deleteByPhoneIfExists(contractorPhone).catch(() => undefined);
+        }
     });
 
     after(async () => {
         try {
             const savedMp4 = await stopIosScreenRecording();
             if (savedMp4 && fs.existsSync(savedMp4)) {
-                await allure.addAttachment('DS CRM Invites Suite Video (MP4)', fs.readFileSync(savedMp4), 'video/mp4');
+                await allure.addAttachment(
+                    'DS CRM Invites Positive Video (MP4)',
+                    fs.readFileSync(savedMp4),
+                    'video/mp4'
+                );
             }
         } finally {
             delete process.env.SAVE_SUITE_VIDEO_PATH;
         }
     });
 
-    it('[DS-INVUI-001] 1-shift CRM invite (n+1): pulsing badges, "Запрошені" tab, direct accept, badges cleared @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-001] 1-shift CRM invite on current date alongside regular orders: calendar slot direct accept, CRM confirmed, badges cleared @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
-        const targetDate = computeFutureKyivDate(1);
+        const todayWin = computeSafeTodayShiftWindow();
+        const nextDay = computeFutureKyivDate(todayWin.isToday ? 1 : 2);
+
+        // Seed mixed regular orders (D8: today + next day) BEFORE UI login
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-001-REG-TODAY',
+            dateStr: todayWin.date.dateStr,
+            startTime: todayWin.regularStart,
+            endTime: todayWin.regularEnd,
+        });
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: secondInviteCategoryId,
+            categoryName: secondInviteCategoryName,
+            testId: 'DS-INVUI-001-REG-NEXT',
+            dateStr: nextDay.dateStr,
+            startTime: '10:00',
+            endTime: '14:00',
+        });
+
+        // Seed 1-shift personal invite on current date (D3)
         const { order, shiftId } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.categoryId,
-            categoryName: suiteState.categoryName,
+            categoryId: inviteCategoryId,
+            categoryName: inviteCategoryName,
             testId: 'DS-INVUI-001',
-            explicitSchedule: { dateStr: targetDate.dateStr, startTime: '10:00', endTime: '14:00' },
+            explicitSchedule: {
+                dateStr: todayWin.date.dateStr,
+                startTime: todayWin.inviteStart,
+                endTime: todayWin.inviteEnd,
+            },
             extraPayloadFields: { is_open: false },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup invite order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.categoryName);
-        await myShiftsScreen.tapAcceptOnInviteCard(suiteState.categoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+
+        // Both regular order and "Обране для тебе" invite slot must be visible in "Заплановані"
+        expect(await myShiftsScreen.hasShiftCardDisplayed(regularCategoryName)).toBe(true);
+        await myShiftsScreen.tapAcceptOnCalendarSlot(inviteCategoryName);
 
         expect(await myShiftsScreen.isMultiShiftPickerVisible(2500)).toBe(false);
         await myShiftsScreen.dismissPostConfirmIfPresent();
 
-        const confirmedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'confirmed' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'confirmed' ? snap : null;
             },
-            { timeoutMs: 20_000, intervalMs: 1000, description: `DS 1-shift invite ${created.invite_id} confirmed` }
+            {
+                timeoutMs: 20_000,
+                intervalMs: 1000,
+                description: `DS 1-shift invite ${created.invite_id} confirmed in CRM`,
+            }
         );
-        expect(confirmedDetail.confirmed_shifts.map((s) => s.id)).toContain(shiftId);
-        await assertAllBadgesCleared();
+        assertInviteSnapshotMatchesStatus(snapshot, 'confirmed', { expectedShiftIds: [shiftId] });
+        expect((await shiftsApi.listMyShiftsForOrder(contractorToken, order.id)).length).toBeGreaterThanOrEqual(1);
+
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(inviteCategoryName);
+        await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-002] 4-shift same-day CRM invite (n+1): pulsing badges, "Запрошені" tab, accept opens shift list, badges cleared @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-002] 4-shift same-day CRM invite alongside regular orders: calendar slot accept opens shift picker, CRM confirmed, badges cleared @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
-        const targetDate = computeFutureKyivDate(1);
+        const todayWin = computeSafeTodayShiftWindow();
+        const inviteDate = computeFutureKyivDate(1);
+        const nextDay = computeFutureKyivDate(2);
+
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-002-REG-TODAY',
+            dateStr: todayWin.date.dateStr,
+            startTime: todayWin.regularStart,
+            endTime: todayWin.regularEnd,
+        });
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-002-REG-NEXT',
+            dateStr: nextDay.dateStr,
+            startTime: '15:00',
+            endTime: '18:00',
+        });
+
         const { order } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.secondCategoryId,
-            categoryName: suiteState.secondCategoryName,
+            categoryId: secondInviteCategoryId,
+            categoryName: secondInviteCategoryName,
             testId: 'DS-INVUI-002',
-            explicitSchedule: { dateStr: targetDate.dateStr, startTime: '08:00', endTime: '11:00' },
+            explicitSchedule: { dateStr: inviteDate.dateStr, startTime: '08:00', endTime: '11:00' },
             extraShifts: [
                 { start: '11:30', end: '14:30', amount: 1 },
                 { start: '15:00', end: '18:00', amount: 1 },
@@ -123,79 +279,157 @@ describe('DS CRM Invites ("Запрошені") Visibility, Accept & Decline —
             ],
             extraPayloadFields: { is_open: false },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
         const orderShiftIds = (order.shifts ?? []).map((s) => s.id);
         expect(orderShiftIds).toHaveLength(4);
 
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.secondCategoryName);
-        await myShiftsScreen.tapAcceptOnInviteCard(suiteState.secondCategoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+        await myShiftsScreen.tapAcceptOnCalendarSlot(secondInviteCategoryName);
 
         expect(await myShiftsScreen.isMultiShiftPickerVisible(10_000)).toBe(true);
         await myShiftsScreen.selectShiftAndConfirmInDetails(0);
 
-        const confirmedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'confirmed' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'confirmed' ? snap : null;
             },
             { timeoutMs: 20_000, intervalMs: 1000, description: `DS 4-shift invite ${created.invite_id} confirmed` }
         );
-        expect(confirmedDetail.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
-        await assertAllBadgesCleared();
+        expect(snapshot.crmInvite.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
+        expect(orderShiftIds).toContain(snapshot.crmInvite.confirmed_shifts[0]?.id);
+        await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-003] 1-day CRM invite (n+1): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-003] 1-shift CRM invite on current date: decline with custom reason from calendar slot, CRM rejected, 0 shifts, badges cleared @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
-        const targetDate = computeFutureKyivDate(1);
+        const todayWin = computeSafeTodayShiftWindow();
+        const nextDay = computeFutureKyivDate(todayWin.isToday ? 1 : 2);
+
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-003-REG-NEXT',
+            dateStr: nextDay.dateStr,
+            startTime: '10:00',
+            endTime: '14:00',
+        });
+
         const { order } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.categoryId,
-            categoryName: suiteState.categoryName,
+            categoryId: inviteCategoryId,
+            categoryName: inviteCategoryName,
             testId: 'DS-INVUI-003',
-            explicitSchedule: { dateStr: targetDate.dateStr, startTime: '12:00', endTime: '16:00' },
+            explicitSchedule: {
+                dateStr: todayWin.date.dateStr,
+                startTime: todayWin.inviteStart,
+                endTime: todayWin.inviteEnd,
+            },
             extraPayloadFields: { is_open: false },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.categoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
 
-        const reason = 'AQATEST DS 1-day decline';
-        await myShiftsScreen.tapDeclineOnInviteCard(suiteState.categoryName);
+        const reason = 'AQATEST DS 1-shift calendar decline';
+        await myShiftsScreen.tapDeclineOnCalendarSlot(inviteCategoryName);
         await myShiftsScreen.completeDeclineFlow(reason);
 
-        const rejectedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'rejected' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'rejected' ? snap : null;
             },
-            { timeoutMs: 20_000, intervalMs: 1000, description: `DS 1-day invite ${created.invite_id} rejected` }
+            { timeoutMs: 20_000, intervalMs: 1000, description: `DS 1-shift invite ${created.invite_id} rejected` }
         );
-        expect(rejectedDetail.status).toBe('rejected');
-        expect(rejectedDetail.confirmed_shifts).toEqual([]);
-        await assertAllBadgesCleared();
+        assertInviteSnapshotMatchesStatus(snapshot, 'rejected', {
+            expectedShiftIds: [],
+            expectedRejectReason: reason,
+        });
+        expect(await shiftsApi.listMyShiftsForOrder(contractorToken, order.id)).toEqual([]);
+
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(inviteCategoryName);
+        await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-004] Multi-day CRM invite (5 days, n+1..n+5): Accept opens shift picker, select day & shift -> confirm, badges cleared @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-004] Multi-day CRM invite (5 days) alongside regular orders: calendar slot accept opens shift picker (#125272), CRM confirmed, badges cleared @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
+        const todayWin = computeSafeTodayShiftWindow();
         const startDate = computeFutureKyivDate(1);
         const endDate = computeFutureKyivDate(5);
+        const afterDate = computeFutureKyivDate(6);
+
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-004-REG-TODAY',
+            dateStr: todayWin.date.dateStr,
+            startTime: todayWin.regularStart,
+            endTime: todayWin.regularEnd,
+        });
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-004-REG-AFTER',
+            dateStr: afterDate.dateStr,
+            startTime: '14:00',
+            endTime: '18:00',
+        });
+
         const { order } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.secondCategoryId,
-            categoryName: suiteState.secondCategoryName,
+            categoryId: secondInviteCategoryId,
+            categoryName: secondInviteCategoryName,
             testId: 'DS-INVUI-004',
             extraPayloadFields: {
                 is_open: false,
@@ -203,48 +437,75 @@ describe('DS CRM Invites ("Запрошені") Visibility, Accept & Decline —
                     {
                         shift_period: [startDate.dateStr, endDate.dateStr],
                         shifts: [{ start: '09:00', end: '13:00', amount: 1 }],
+                        hourly_rate: '200',
                     },
                 ],
             },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
         const orderShiftIds = (order.shifts ?? []).map((s) => s.id);
-        expect(orderShiftIds.length).toBeGreaterThanOrEqual(2);
+        expect(orderShiftIds).toHaveLength(5);
 
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.secondCategoryName);
-        await myShiftsScreen.tapAcceptOnInviteCard(suiteState.secondCategoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+        await myShiftsScreen.tapAcceptOnCalendarSlot(secondInviteCategoryName);
 
         expect(await myShiftsScreen.isMultiShiftPickerVisible(10_000)).toBe(true);
         await myShiftsScreen.selectDayAndShiftAndConfirmInDetails(startDate.dayOfMonth, 0);
 
-        const confirmedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'confirmed' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'confirmed' ? snap : null;
             },
             { timeoutMs: 20_000, intervalMs: 1000, description: `DS multi-day invite ${created.invite_id} confirmed` }
         );
-        expect(confirmedDetail.status).toBe('confirmed');
-        expect(confirmedDetail.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
-        expect(orderShiftIds).toContain(confirmedDetail.confirmed_shifts[0]?.id);
-        await assertAllBadgesCleared();
+        expect(snapshot.crmInvite.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
+        expect(orderShiftIds).toContain(snapshot.crmInvite.confirmed_shifts[0]?.id);
+        await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-005] Multi-day CRM invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-005] Multi-day CRM invite (5 days) alongside regular orders: decline from calendar slot removes ALL day slots, CRM rejected, badges cleared @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
+        const todayWin = computeSafeTodayShiftWindow();
         const startDate = computeFutureKyivDate(1);
         const endDate = computeFutureKyivDate(5);
+
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-005-REG-TODAY',
+            dateStr: todayWin.date.dateStr,
+            startTime: todayWin.regularStart,
+            endTime: todayWin.regularEnd,
+        });
+
         const { order } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.categoryId,
-            categoryName: suiteState.categoryName,
+            categoryId: inviteCategoryId,
+            categoryName: inviteCategoryName,
             testId: 'DS-INVUI-005',
             extraPayloadFields: {
                 is_open: false,
@@ -252,71 +513,241 @@ describe('DS CRM Invites ("Запрошені") Visibility, Accept & Decline —
                     {
                         shift_period: [startDate.dateStr, endDate.dateStr],
                         shifts: [{ start: '11:00', end: '15:00', amount: 1 }],
+                        hourly_rate: '200',
                     },
                 ],
             },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.categoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
 
-        const reason = 'AQATEST DS multi-day decline';
-        await myShiftsScreen.tapDeclineOnInviteCard(suiteState.categoryName);
+        const reason = 'AQATEST DS multi-day calendar decline';
+        await myShiftsScreen.tapDeclineOnCalendarSlot(inviteCategoryName);
         await myShiftsScreen.completeDeclineFlow(reason);
 
-        const rejectedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'rejected' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'rejected' ? snap : null;
             },
             { timeoutMs: 20_000, intervalMs: 1000, description: `DS multi-day invite ${created.invite_id} rejected` }
         );
-        expect(rejectedDetail.status).toBe('rejected');
-        expect(rejectedDetail.confirmed_shifts).toEqual([]);
-        await assertAllBadgesCleared();
+        assertInviteSnapshotMatchesStatus(snapshot, 'rejected', {
+            expectedShiftIds: [],
+            expectedRejectReason: reason,
+        });
+        expect(await shiftsApi.listMyShiftsForOrder(contractorToken, order.id)).toEqual([]);
+
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(inviteCategoryName);
+        await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-006] Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed @ds @regression @positive @mutating @orders', async () => {
+    it('[DS-INVUI-006] Decline via quick chip / skip & pulsing badge clearance @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('normal');
 
         const targetDate = computeFutureKyivDate(1);
         const { order } = await ordersApi.createVacancyAsHr({
-            categoryId: suiteState.categoryId,
-            categoryName: suiteState.categoryName,
+            categoryId: inviteCategoryId,
+            categoryName: inviteCategoryName,
             testId: 'DS-INVUI-006',
             explicitSchedule: { dateStr: targetDate.dateStr, startTime: '14:00', endTime: '18:00' },
             extraPayloadFields: { is_open: false },
         });
-        suiteState.cleanup.register(`cleanup order ${order.id}`, async () => {
+        cleanup.register(`cleanup order ${order.id}`, async () => {
             await ordersApi.cleanupOrderAsCrm(order.id);
         });
         await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-        const created = await invitesApi.createInviteAsCrm(order.id, suiteState.contractorId);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
-        await openInvitedAndExpectBadges();
-        await myShiftsScreen.assertOfferCardVisible(suiteState.categoryName);
-
-        await myShiftsScreen.tapDeclineOnInviteCard(suiteState.categoryName);
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+        await myShiftsScreen.tapDeclineOnCalendarSlot(inviteCategoryName);
         await myShiftsScreen.completeDeclineFlow();
 
-        const rejectedDetail = await pollUntil(
+        const snapshot = await pollUntil(
             async () => {
-                const detail = await invitesApi.getMobileInviteDetail(suiteState.contractorToken, created.invite_id);
-                return detail.status === 'rejected' ? detail : null;
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'rejected' ? snap : null;
             },
             {
                 timeoutMs: 20_000,
                 intervalMs: 1000,
-                description: `DS badge lifecycle invite ${created.invite_id} rejected`,
+                description: `DS quick-decline invite ${created.invite_id} rejected`,
             }
         );
-        expect(rejectedDetail.status).toBe('rejected');
-        await assertAllBadgesCleared();
+        assertInviteSnapshotMatchesStatus(snapshot, 'rejected', { expectedShiftIds: [] });
+        await assertAllBadgesCleared(myShiftsScreen);
+    });
+
+    it('[DS-INVUI-007] Multi-invite badge persistence: resolving 1st of 2 invites keeps pulsing badges visible until 2nd invite is resolved @ds @mutating @regression @positive @orders', async () => {
+        await allure.addFeature('DS CRM Invites');
+        await allure.addSeverity('critical');
+
+        const d1 = computeFutureKyivDate(1);
+        const d2 = computeFutureKyivDate(2);
+
+        const [{ order: order1, shiftId: shift1 }, { order: order2 }] = await Promise.all([
+            ordersApi.createVacancyAsHr({
+                categoryId: inviteCategoryId,
+                categoryName: inviteCategoryName,
+                testId: 'DS-INVUI-007-1',
+                explicitSchedule: { dateStr: d1.dateStr, startTime: '10:00', endTime: '14:00' },
+                extraPayloadFields: { is_open: false },
+            }),
+            ordersApi.createVacancyAsHr({
+                categoryId: secondInviteCategoryId,
+                categoryName: secondInviteCategoryName,
+                testId: 'DS-INVUI-007-2',
+                explicitSchedule: { dateStr: d2.dateStr, startTime: '12:00', endTime: '16:00' },
+                extraPayloadFields: { is_open: false },
+            }),
+        ]);
+        cleanup.register(`cleanup order1 ${order1.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order1.id);
+        });
+        cleanup.register(`cleanup order2 ${order2.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order2.id);
+        });
+        await ordersApi.changeOrderStatusAsCrm(order1.id, 'active', true);
+        await ordersApi.changeOrderStatusAsCrm(order2.id, 'active', true);
+
+        const invite1 = await invitesApi.createInviteAsCrm(order1.id, contractorId);
+        const invite2 = await invitesApi.createInviteAsCrm(order2.id, contractorId);
+
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+
+        // Accept 1st invite -> badges MUST stay visible because invite2 is still pending
+        await myShiftsScreen.tapAcceptOnCalendarSlot(inviteCategoryName);
+        await myShiftsScreen.dismissPostConfirmIfPresent();
+
+        const snap1 = await pollUntil(
+            async () => {
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order1.id,
+                    invite1.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'confirmed' ? snap : null;
+            },
+            { timeoutMs: 20_000, intervalMs: 1000, description: `DS invite1 ${invite1.invite_id} confirmed` }
+        );
+        assertInviteSnapshotMatchesStatus(snap1, 'confirmed', { expectedShiftIds: [shift1] });
+
+        await myShiftsScreen.waitForLoaded();
+        expect((await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true })).detected).toBe(true);
+        expect((await myShiftsScreen.hasTasksTabBadge({ expectPresent: true })).detected).toBe(true);
+
+        // Decline 2nd invite -> NOW all badges must disappear
+        await myShiftsScreen.tapDeclineOnCalendarSlot(secondInviteCategoryName);
+        await myShiftsScreen.completeDeclineFlow('AQATEST resolve 2nd invite');
+
+        const snap2 = await pollUntil(
+            async () => {
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order2.id,
+                    invite2.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'rejected' ? snap : null;
+            },
+            { timeoutMs: 20_000, intervalMs: 1000, description: `DS invite2 ${invite2.invite_id} rejected` }
+        );
+        assertInviteSnapshotMatchesStatus(snap2, 'rejected', { expectedShiftIds: [] });
+        await assertAllBadgesCleared(myShiftsScreen);
+    });
+
+    it('[DS-INVUI-008] "Пропозиції вам" tab card -> opens Vacancy Details to select & confirm shift (#126012) @ds @mutating @regression @positive @orders', async () => {
+        await allure.addFeature('DS CRM Invites');
+        await allure.addSeverity('normal');
+
+        const startDate = computeFutureKyivDate(1);
+        const endDate = computeFutureKyivDate(3);
+
+        const { order } = await ordersApi.createVacancyAsHr({
+            categoryId: inviteCategoryId,
+            categoryName: inviteCategoryName,
+            testId: 'DS-INVUI-008',
+            extraPayloadFields: {
+                is_open: false,
+                order_time: [
+                    {
+                        shift_period: [startDate.dateStr, endDate.dateStr],
+                        shifts: [{ start: '10:00', end: '14:00', amount: 1 }],
+                        hourly_rate: '200',
+                    },
+                ],
+            },
+        });
+        cleanup.register(`cleanup order ${order.id}`, async () => {
+            await ordersApi.cleanupOrderAsCrm(order.id);
+        });
+        await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
+        const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
+
+        await loginSeededContractorAndOpenPlanned(
+            homeScreen,
+            loginModal,
+            myShiftsScreen,
+            contractorPhone,
+            contractorOtp,
+            bundleId
+        );
+        await myShiftsScreen.selectInvitedTab();
+        await myShiftsScreen.openOfferCardDetailsFromOffersTab(inviteCategoryName);
+
+        await vacancyDetails.waitForLoaded();
+        await vacancyDetails.selectFirstDayAndShiftAndApply();
+
+        const snapshot = await pollUntil(
+            async () => {
+                const snap = await fetchCrmAndMobileInviteSnapshot(
+                    invitesApi,
+                    order.id,
+                    created.invite_id,
+                    contractorToken
+                );
+                return snap.crmInvite.status === 'confirmed' ? snap : null;
+            },
+            { timeoutMs: 20_000, intervalMs: 1000, description: `DS offers-tab invite ${created.invite_id} confirmed` }
+        );
+        expect(snapshot.crmInvite.confirmed_shifts.length).toBeGreaterThanOrEqual(1);
     });
 });

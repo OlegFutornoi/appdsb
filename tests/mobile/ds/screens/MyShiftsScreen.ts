@@ -87,9 +87,22 @@ export class MyShiftsScreen extends BaseScreen {
         );
     }
 
+    private get backButtonSelector(): string {
+        return this.byPredicate(
+            'type == "XCUIElementTypeButton" AND (name == "Назад" OR label == "Назад" OR name == "Back" OR label == "Back" OR name == "Закрити" OR label == "Закрити")'
+        );
+    }
+
     private byCategoryTitle(categoryTitle: string): string {
         const escaped = this.escapePredicate(categoryTitle);
         return this.byPredicate(`name CONTAINS "${escaped}" OR label CONTAINS "${escaped}"`);
+    }
+
+    private byCalendarInviteSlot(categoryTitle: string): string {
+        const escaped = this.escapePredicate(categoryTitle);
+        return this.byPredicate(
+            `type == "XCUIElementTypeImage" AND (name CONTAINS "Обране для тебе" OR label CONTAINS "Обране для тебе") AND (name CONTAINS "${escaped}" OR label CONTAINS "${escaped}")`
+        );
     }
 
     async waitForLoaded(timeout = 15000): Promise<void> {
@@ -121,12 +134,192 @@ export class MyShiftsScreen extends BaseScreen {
         });
     }
 
+    async selectPlannedTab(): Promise<void> {
+        await allure.step('DS Tasks: Select "Заплановані" calendar tab', async () => {
+            await this.waitForDisplayed(this.plannedHeaderSelector, 10000);
+            await this.tap(this.plannedHeaderSelector);
+        });
+    }
+
+    async scrollToCalendarInviteSlot(categoryTitle: string, maxScrolls = 4): Promise<boolean> {
+        const selector = this.byCalendarInviteSlot(categoryTitle);
+        for (let attempt = 0; attempt <= maxScrolls; attempt++) {
+            if (await this.isDisplayed(selector, 3000)) {
+                return true;
+            }
+            if (attempt < maxScrolls) {
+                await this.swipe('up');
+            }
+        }
+        return false;
+    }
+
+    async assertCalendarInviteSlotVisible(categoryTitle: string, timeout = 10000): Promise<void> {
+        await allure.step(
+            `DS Tasks: Assert "Обране для тебе" calendar slot for "${categoryTitle}" is visible in "Заплановані"`,
+            async () => {
+                const selector = this.byCalendarInviteSlot(categoryTitle);
+                const found =
+                    (await this.isDisplayed(selector, timeout)) ||
+                    (await this.scrollToCalendarInviteSlot(categoryTitle));
+                if (!found) {
+                    throw new Error(
+                        `Calendar invite slot ("Обране для тебе") for "${categoryTitle}" was not displayed in "Заплановані"`
+                    );
+                }
+                if (!(await this.isDisplayed(this.acceptButtonsSelector, 5000))) {
+                    throw new Error(`Missing "Прийняти" button on calendar invite slot for "${categoryTitle}"`);
+                }
+                if (!(await this.isDisplayed(this.declineButtonsSelector, 5000))) {
+                    throw new Error(`Missing "Відмовитися" button on calendar invite slot for "${categoryTitle}"`);
+                }
+            }
+        );
+    }
+
+    async assertCalendarInviteSlotAbsent(categoryTitle: string, timeout = 4000): Promise<void> {
+        await allure.step(
+            `DS Tasks: Assert "Обране для тебе" calendar slot for "${categoryTitle}" is absent from "Заплановані"`,
+            async () => {
+                const selector = this.byCalendarInviteSlot(categoryTitle);
+                if (await this.isDisplayed(selector, timeout)) {
+                    throw new Error(
+                        `Calendar invite slot ("Обране для тебе") for "${categoryTitle}" remained visible after resolution`
+                    );
+                }
+            }
+        );
+    }
+
+    private async tapButtonNearestToSelector(
+        anchorSelector: string,
+        anchorDescription: string,
+        buttonsSelector: string,
+        label: string
+    ): Promise<void> {
+        const anchorEl = await $(anchorSelector);
+        await anchorEl.waitForDisplayed({ timeout: 10000 });
+        const anchorLoc = await anchorEl.getLocation();
+
+        const candidates = await $$(buttonsSelector).getElements();
+        let bestIndex = -1;
+        let bestDeltaY = Number.POSITIVE_INFINITY;
+
+        for (let i = 0; i < candidates.length; i++) {
+            try {
+                const candidate = candidates[i];
+                if (!(await candidate.isDisplayed())) {
+                    continue;
+                }
+                const loc = await candidate.getLocation();
+                const deltaY = Math.abs(loc.y - anchorLoc.y);
+                if (loc.y >= anchorLoc.y - 20 && deltaY < bestDeltaY) {
+                    bestDeltaY = deltaY;
+                    bestIndex = i;
+                }
+            } catch (err) {
+                console.warn(
+                    `[MyShiftsScreen] Skipping stale "${label}" candidate[${i}]:`,
+                    err instanceof Error ? err.message : String(err)
+                );
+            }
+        }
+
+        if (bestIndex < 0) {
+            throw new Error(`Could not locate visible "${label}" button near ${anchorDescription}`);
+        }
+        await candidates[bestIndex].click();
+    }
+
+    async tapAcceptOnCalendarSlot(categoryTitle: string): Promise<void> {
+        await allure.step(`DS Tasks: Tap "Прийняти" on calendar invite slot "${categoryTitle}"`, async () => {
+            await this.assertCalendarInviteSlotVisible(categoryTitle);
+            await this.tapButtonNearestToSelector(
+                this.byCalendarInviteSlot(categoryTitle),
+                `calendar invite slot "${categoryTitle}"`,
+                this.acceptButtonsSelector,
+                'Прийняти'
+            );
+        });
+    }
+
+    async tapDeclineOnCalendarSlot(categoryTitle: string): Promise<void> {
+        await allure.step(`DS Tasks: Tap "Відмовитися" on calendar invite slot "${categoryTitle}"`, async () => {
+            await this.assertCalendarInviteSlotVisible(categoryTitle);
+            await this.tapButtonNearestToSelector(
+                this.byCalendarInviteSlot(categoryTitle),
+                `calendar invite slot "${categoryTitle}"`,
+                this.declineButtonsSelector,
+                'Відмовитися'
+            );
+        });
+    }
+
+    async assertOffersTabCardHasNoInlineActionButtons(categoryTitle: string): Promise<void> {
+        await allure.step(
+            `DS Tasks: Assert "${categoryTitle}" card in "Пропозиції вам" has NO inline Accept/Decline buttons`,
+            async () => {
+                await this.assertOfferCardVisible(categoryTitle);
+                if (await this.isDisplayed(this.acceptButtonsSelector, 2000)) {
+                    throw new Error(
+                        'DS Marketplace "Пропозиції вам" tab unexpectedly displayed inline "Прийняти" button'
+                    );
+                }
+                if (await this.isDisplayed(this.declineButtonsSelector, 2000)) {
+                    throw new Error(
+                        'DS Marketplace "Пропозиції вам" tab unexpectedly displayed inline "Відмовитися" button'
+                    );
+                }
+            }
+        );
+    }
+
+    async openOfferCardDetailsFromOffersTab(categoryTitle: string): Promise<void> {
+        await allure.step(`DS Tasks: Open "${categoryTitle}" card details from "Пропозиції вам" tab`, async () => {
+            const selector = this.byCategoryTitle(categoryTitle);
+            await this.waitForDisplayed(selector, 10000);
+            await this.tap(selector, `Tap offer card "${categoryTitle}"`);
+        });
+    }
+
+    async dismissMultiShiftPickerWithoutConfirming(): Promise<void> {
+        await allure.step('DS Tasks: Dismiss multi-shift picker without confirming', async () => {
+            if (await this.isDisplayed(this.backButtonSelector, 5000)) {
+                await this.tap(this.backButtonSelector, 'Tap Back button to close multi-shift picker');
+            } else {
+                await driver.back();
+            }
+            await this.waitForLoaded(10000);
+        });
+    }
+
     async selectInvitedTab(): Promise<void> {
         await allure.step('DS Tasks: Select "Запрошені" / "Пропозиції вам" tab', async () => {
             if (!(await this.isDisplayed(this.invitedTabSelector, 10000))) {
                 throw new Error('DS Tasks "Запрошені" / "Пропозиції вам" tab was not displayed');
             }
             await this.tap(this.invitedTabSelector);
+        });
+    }
+
+    private get tasksBottomTabSelector(): string {
+        return this.byAccessibilityId('Завдання\nЗавдання\nЗавдання');
+    }
+
+    private get tasksBottomTabFallbackSelector(): string {
+        return this.byPredicate('type == "XCUIElementTypeButton" AND label CONTAINS "Завдання"');
+    }
+
+    async hasTasksTabBadge(options: OrangeBadgeCheckOptions = {}): Promise<OrangeBadgeSample> {
+        return allure.step('DS Tasks: Check orange pulsing badge on bottom "Завдання" tab', async () => {
+            const primary = await $(this.tasksBottomTabSelector);
+            const target = (await primary.isDisplayed().catch(() => false))
+                ? primary
+                : await $(this.tasksBottomTabFallbackSelector);
+            await target.waitForDisplayed({ timeout: 10_000 });
+            const loc = await target.getLocation();
+            const size = await target.getSize();
+            return detectOrangeBadgeInRect({ x: loc.x, y: loc.y, width: size.width, height: size.height }, options);
         });
     }
 
