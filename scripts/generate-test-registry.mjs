@@ -23,7 +23,7 @@ const PRODUCT_TAGS = new Set([
     '@dsb_hr_api',
 ]);
 const LEVEL_TAGS = new Set(['@smoke', '@regression']);
-const TYPE_TAGS = new Set(['@positive', '@negative', '@boundary', '@security']);
+const TYPE_TAGS = new Set(['@positive', '@negative', '@boundary', '@security', '@known_bug']);
 const SAFETY_TAGS = new Set(['@prod_safe', '@mutating']);
 const ENV_TAGS = new Set(['@prod']);
 const FEATURE_TAGS = new Set(['@auth', '@registration', '@orders', '@profile', '@launch']);

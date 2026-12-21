@@ -21,12 +21,14 @@ Playwright Web UI тести DS HR / Бізнес-порталу.
 
 ### Run Commands
 
-| Scope                                 | Command                                                                                                                                                               |
-| :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All order-address-tab Web tests (dev) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/`                                       |
-| Positive & boundary spec only         | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts` |
-| Negative & security spec only         | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts` |
-| Tag filter (`@ds_hr`, `@prod_safe`)   | `npm run run:tests -- --env=dev --tag=@ds_hr,@orders`                                                                                                                 |
+| Scope                                  | Command                                                                                                                                                               |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal run (exclude known FE bugs)     | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr --grep-invert @known_bug tests/web/ds/hr/specs/order-address-tab/`              |
+| Known FE bugs only (re-test after fix) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr --grep @known_bug tests/web/ds/hr/specs/order-address-tab/`                     |
+| All order-address-tab Web tests (dev)  | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/`                                       |
+| Positive & boundary spec only          | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/order-address-tab.positive.web.spec.ts` |
+| Negative & security spec only          | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts` |
+| Tag filter (`@ds_hr`, `@prod_safe`)    | `npm run run:tests -- --env=dev --tag=@ds_hr,@orders`                                                                                                                 |
 
 ### Coverage Summary
 

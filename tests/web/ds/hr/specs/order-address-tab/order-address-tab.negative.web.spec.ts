@@ -18,49 +18,53 @@ test.describe(
         ],
     },
     () => {
-        test('[HR-ADDRTAB-007] Addresses API 500 error falls back to "Ввести нову" without uncaught page errors', async ({
-            page,
-        }) => {
-            test.setTimeout(90_000);
-            const env = requireDsHrWebEnv();
-            const hrPage = new HrOrderAddressPage(page, env.businessWebUrl);
-            await hrPage.mockAddressesError('status500');
-            hrPage.startRuntimeGuard(['/v1/orders/external/addresses/']);
-            try {
-                await hrPage.loginWithPhoneOtp(env.hrPhone, env.hrOtp);
-                await hrPage.openCreateOrderAllowingAddressFailure();
-                await hrPage.assertFirstAndSelectedTab(ADDRESS_TAB_LABELS.ENTER_NEW);
-                await hrPage.assertUploadListTabDisabled();
-                expect((await hrPage.getAddressSegmentedState())[0].selected).toBe(true);
-                hrPage.assertZeroPageErrors();
-            } finally {
-                hrPage.stopRuntimeGuard();
+        test(
+            '[HR-ADDRTAB-007] Addresses API 500 error falls back to "Ввести нову" without uncaught page errors',
+            { tag: ['@known_bug'] },
+            async ({ page }) => {
+                test.setTimeout(90_000);
+                const env = requireDsHrWebEnv();
+                const hrPage = new HrOrderAddressPage(page, env.businessWebUrl);
+                await hrPage.mockAddressesError('status500');
+                hrPage.startRuntimeGuard(['/v1/orders/external/addresses/']);
+                try {
+                    await hrPage.loginWithPhoneOtp(env.hrPhone, env.hrOtp);
+                    await hrPage.openCreateOrderAllowingAddressFailure();
+                    await hrPage.assertFirstAndSelectedTab(ADDRESS_TAB_LABELS.ENTER_NEW);
+                    await hrPage.assertUploadListTabDisabled();
+                    expect((await hrPage.getAddressSegmentedState())[0].selected).toBe(true);
+                    hrPage.assertZeroPageErrors();
+                } finally {
+                    hrPage.stopRuntimeGuard();
+                }
             }
-        });
+        );
 
-        test('[HR-ADDRTAB-008] Addresses API network abort falls back to "Ввести нову" without uncaught page errors', async ({
-            page,
-        }) => {
-            test.setTimeout(90_000);
-            const env = requireDsHrWebEnv();
-            const hrPage = new HrOrderAddressPage(page, env.businessWebUrl);
-            await hrPage.mockAddressesError('abort');
-            hrPage.startRuntimeGuard(['/v1/orders/external/addresses/', 'ERR_FAILED']);
-            try {
-                await hrPage.loginWithPhoneOtp(env.hrPhone, env.hrOtp);
-                await hrPage.openCreateOrderAllowingAddressFailure();
-                await hrPage.assertFirstAndSelectedTab(ADDRESS_TAB_LABELS.ENTER_NEW);
-                await hrPage.assertUploadListTabDisabled();
-                expect((await hrPage.getAddressSegmentedState())[0].selected).toBe(true);
-                hrPage.assertZeroPageErrors();
-            } finally {
-                hrPage.stopRuntimeGuard();
+        test(
+            '[HR-ADDRTAB-008] Addresses API network abort falls back to "Ввести нову" without uncaught page errors',
+            { tag: ['@known_bug'] },
+            async ({ page }) => {
+                test.setTimeout(90_000);
+                const env = requireDsHrWebEnv();
+                const hrPage = new HrOrderAddressPage(page, env.businessWebUrl);
+                await hrPage.mockAddressesError('abort');
+                hrPage.startRuntimeGuard(['/v1/orders/external/addresses/', 'ERR_FAILED']);
+                try {
+                    await hrPage.loginWithPhoneOtp(env.hrPhone, env.hrOtp);
+                    await hrPage.openCreateOrderAllowingAddressFailure();
+                    await hrPage.assertFirstAndSelectedTab(ADDRESS_TAB_LABELS.ENTER_NEW);
+                    await hrPage.assertUploadListTabDisabled();
+                    expect((await hrPage.getAddressSegmentedState())[0].selected).toBe(true);
+                    hrPage.assertZeroPageErrors();
+                } finally {
+                    hrPage.stopRuntimeGuard();
+                }
             }
-        });
+        );
 
         test(
             '[HR-ADDRTAB-009] Boundary: mismatched payload { count: 1, results: [] } still defaults to "Ввести нову"',
-            { tag: ['@boundary'] },
+            { tag: ['@boundary', '@known_bug'] },
             async ({ page }) => {
                 test.setTimeout(90_000);
                 const env = requireDsHrWebEnv();

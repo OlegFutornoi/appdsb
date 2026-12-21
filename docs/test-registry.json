@@ -40,6 +40,7 @@
             "@dsb_crm": 42,
             "@e2e": 17,
             "@ds_hr": 15,
+            "@known_bug": 3,
             "@dsb_hr": 4
         }
     },
@@ -9754,7 +9755,8 @@
                 "@prod_safe",
                 "@regression",
                 "@negative",
-                "@orders"
+                "@orders",
+                "@known_bug"
             ],
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
@@ -9772,11 +9774,12 @@
                 "@prod_safe",
                 "@regression",
                 "@negative",
-                "@orders"
+                "@orders",
+                "@known_bug"
             ],
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
-            "line": 41
+            "line": 43
         },
         {
             "id": "HR-ADDRTAB-009",
@@ -9791,11 +9794,12 @@
                 "@regression",
                 "@negative",
                 "@orders",
-                "@boundary"
+                "@boundary",
+                "@known_bug"
             ],
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
-            "line": 61
+            "line": 65
         },
         {
             "id": "HR-ADDRTAB-010",
@@ -9814,7 +9818,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-address-tab/order-address-tab.negative.web.spec.ts",
-            "line": 83
+            "line": 87
         },
         {
             "id": "HR-CRITERIA-001",
