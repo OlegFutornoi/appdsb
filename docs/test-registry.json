@@ -1,14 +1,14 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 531,
+        "totalTests": 550,
         "byDomain": {
             "DS API": 218,
+            "DSB API": 144,
             "Infra": 16,
-            "DSB API": 132,
             "DS CRM Web": 27,
             "DS": 41,
-            "DSB": 19,
+            "DSB": 26,
             "DSB CRM Web": 42,
             "DS E2E": 17,
             "DS HR Web": 15,
@@ -16,25 +16,25 @@
         },
         "byTag": {
             "@ds_api": 204,
-            "@smoke": 149,
-            "@regression": 467,
-            "@positive": 310,
-            "@mutating": 397,
+            "@smoke": 153,
+            "@regression": 484,
+            "@positive": 319,
+            "@mutating": 416,
             "@orders": 403,
-            "@negative": 209,
-            "@boundary": 114,
-            "@security": 133,
+            "@negative": 217,
+            "@boundary": 118,
+            "@security": 134,
             "@auth": 43,
             "@ds_crm_api": 42,
             "@prod": 71,
             "@prod_safe": 134,
+            "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 27,
             "@ds": 58,
             "@launch": 9,
-            "@dsb_api": 55,
-            "@dsb": 19,
+            "@dsb": 26,
             "@dsb_crm_api": 71,
             "@profile": 24,
             "@dsb_crm": 42,
@@ -829,6 +829,215 @@
             "severity": "normal",
             "file": "tests/api/ds/order-deeplink/order-deeplink.negative.api.spec.ts",
             "line": 29
+        },
+        {
+            "id": "API-DSBORDERCARD-001",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB order cards, detail and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "returns the seeded order identity, rate and slots in the mobile feed and detail",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@smoke",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.positive.api.spec.ts",
+            "line": 17
+        },
+        {
+            "id": "API-DSBORDERCARD-002",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB order cards, detail and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "reapplies a withdrawn slot while preserving the neighboring application",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@smoke",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.positive.api.spec.ts",
+            "line": 49
+        },
+        {
+            "id": "API-DSBORDERCARD-003",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB order cards, detail and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "paginates two seeded address matches without duplicate orders",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.positive.api.spec.ts",
+            "line": 82
+        },
+        {
+            "id": "API-DSBORDERCARD-004",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "returns an empty address search and rejects an unknown order ID",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 22
+        },
+        {
+            "id": "API-DSBORDERCARD-005",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB order cards, detail and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "includes the overnight slot at both intersecting local dates",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.positive.api.spec.ts",
+            "line": 118
+        },
+        {
+            "id": "API-DSBORDERCARD-006",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "handles absent and invalid shift date filters without a server error",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 40
+        },
+        {
+            "id": "API-DSBORDERCARD-007",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "rejects malformed apply payloads and keeps an empty selection side-effect free",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 64
+        },
+        {
+            "id": "API-DSBORDERCARD-008",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "rejects mixed orders and mixed eligibility atomically",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 88
+        },
+        {
+            "id": "API-DSBORDERCARD-009",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "rejects a selection that became unavailable when the order was deactivated",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 115
+        },
+        {
+            "id": "API-DSBORDERCARD-010",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB order cards, detail and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "withdraws one application group and leaves another group intact",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.positive.api.spec.ts",
+            "line": 139
+        },
+        {
+            "id": "API-DSBORDERCARD-011",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "does not create duplicate active applications for repeated shift IDs",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 131
+        },
+        {
+            "id": "API-DSBORDERCARD-012",
+            "domain": "DSB API",
+            "runner": "playwright-api",
+            "feature": "order-card",
+            "suite": "DSB mobile order and shift API negatives — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "protects authenticated access and separates the two actors’ lists",
+            "tags": [
+                "@dsb_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/api/dsb/order-card/order-card.negative.api.spec.ts",
+            "line": 160
         },
         {
             "id": "API-FEED-001",
@@ -7449,6 +7658,125 @@
             "severity": "normal",
             "file": "tests/api/dsb/demo-tenant/demo-tenant-isolation.negative.api.spec.ts",
             "line": 672
+        },
+        {
+            "id": "DSB-ORDERCARD-001",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "shows the seeded order and weekly payout text in the feed",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@smoke",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 25
+        },
+        {
+            "id": "DSB-ORDERCARD-002",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "opens the seeded order and keeps its rate visible while scrolling",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 36
+        },
+        {
+            "id": "DSB-ORDERCARD-003",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "confirms the selected time and renders the one-shift count",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 44
+        },
+        {
+            "id": "DSB-ORDERCARD-004",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "submits exactly the shifts selected on two different days",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@smoke",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 58
+        },
+        {
+            "id": "DSB-ORDERCARD-005",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards with no selected shift — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "keeps calendar selection open and creates no application for an empty selection",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@negative"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.negative.spec.ts",
+            "line": 24
+        },
+        {
+            "id": "DSB-ORDERCARD-006",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "allows selecting and applying to the same slot after withdrawal",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 76
+        },
+        {
+            "id": "DSB-ORDERCARD-007",
+            "domain": "DSB",
+            "runner": "wdio-ios",
+            "feature": "order-card",
+            "suite": "DSB mobile order cards and shift selection — https://redmine.eco-n-tech.co.uk/issues/23703",
+            "title": "keeps the invitation and the Shift tab reachable",
+            "tags": [
+                "@dsb",
+                "@mutating",
+                "@regression",
+                "@positive"
+            ],
+            "severity": "normal",
+            "file": "tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts",
+            "line": 99
         },
         {
             "id": "DSB-PROMO-001",

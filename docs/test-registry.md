@@ -4,9 +4,9 @@
 
 ## Summary
 
-- **Total tests:** 531
-- **By domain:** DS API: 218 | Infra: 16 | DSB API: 132 | DS CRM Web: 27 | DS: 41 | DSB: 19 | DSB CRM Web: 42 | DS E2E: 17 | DS HR Web: 15 | DSB HR Web: 4
-- **By tag:** `@ds_api`: 204 | `@smoke`: 149 | `@regression`: 467 | `@positive`: 310 | `@mutating`: 397 | `@orders`: 403 | `@negative`: 209 | `@boundary`: 114 | `@security`: 133 | `@auth`: 43 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 134 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 58 | `@launch`: 9 | `@dsb_api`: 55 | `@dsb`: 19 | `@dsb_crm_api`: 71 | `@profile`: 24 | `@dsb_crm`: 42 | `@e2e`: 17 | `@ds_hr`: 15 | `@known_bug`: 3 | `@dsb_hr`: 4
+- **Total tests:** 550
+- **By domain:** DS API: 218 | DSB API: 144 | Infra: 16 | DS CRM Web: 27 | DS: 41 | DSB: 26 | DSB CRM Web: 42 | DS E2E: 17 | DS HR Web: 15 | DSB HR Web: 4
+- **By tag:** `@ds_api`: 204 | `@smoke`: 153 | `@regression`: 484 | `@positive`: 319 | `@mutating`: 416 | `@orders`: 403 | `@negative`: 217 | `@boundary`: 118 | `@security`: 134 | `@auth`: 43 | `@ds_crm_api`: 42 | `@prod`: 71 | `@prod_safe`: 134 | `@dsb_api`: 67 | `@dsb_hr_api`: 6 | `@registration`: 13 | `@ds_crm`: 27 | `@ds`: 58 | `@launch`: 9 | `@dsb`: 26 | `@dsb_crm_api`: 71 | `@profile`: 24 | `@dsb_crm`: 42 | `@e2e`: 17 | `@ds_hr`: 15 | `@known_bug`: 3 | `@dsb_hr`: 4
 
 ## DS (41)
 
@@ -54,7 +54,7 @@
 | `DS-SHIFTCAL-010` | `order-shift-calendar` | Stale-full race when Actor A fills a free shift between opening Order Details and tapping apply | `@ds` `@mutating` `@regression` `@negative` `@orders` | normal | [`tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts:120`](../tests/mobile/ds/specs/order-shift-calendar/order-shift-calendar.negative.spec.ts#L120) |
 | `DS-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@ds` `@prod` `@prod_safe` `@smoke` `@positive` `@launch` | blocker | [`tests/mobile/ds/specs/smoke/app-launch.spec.ts:17`](../tests/mobile/ds/specs/smoke/app-launch.spec.ts#L17) |
 
-## DSB (19)
+## DSB (26)
 
 | ID | Feature | Test Case | Tags | Severity | Spec |
 | --- | --- | --- | --- | --- | --- |
@@ -73,6 +73,13 @@
 | `DSB-INVUI-003` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Accept opens calendar picker, select day & shift -> confirm, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:254`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L254) |
 | `DSB-INVUI-004` | `crm-invites` | Multi-day invite (5 days, n+1..n+5): Decline flow ("Відмовитися" -> reason -> "Надіслати"), backend rejected, badges cleared | `@dsb` `@regression` `@positive` `@mutating` `@orders` | critical | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:328`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L328) |
 | `DSB-INVUI-005` | `crm-invites` | Pulsing orange badges lifecycle: appear on new invite and disappear when skipped/dismissed | `@dsb` `@regression` `@positive` `@mutating` `@orders` | normal | [`tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts:401`](../tests/mobile/dsb/specs/crm-invites/crm-invites.positive.spec.ts#L401) |
+| `DSB-ORDERCARD-001` | `order-card` | shows the seeded order and weekly payout text in the feed | `@dsb` `@mutating` `@smoke` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:25`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L25) |
+| `DSB-ORDERCARD-002` | `order-card` | opens the seeded order and keeps its rate visible while scrolling | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:36`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L36) |
+| `DSB-ORDERCARD-003` | `order-card` | confirms the selected time and renders the one-shift count | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:44`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L44) |
+| `DSB-ORDERCARD-004` | `order-card` | submits exactly the shifts selected on two different days | `@dsb` `@mutating` `@smoke` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:58`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L58) |
+| `DSB-ORDERCARD-005` | `order-card` | keeps calendar selection open and creates no application for an empty selection | `@dsb` `@mutating` `@regression` `@negative` | normal | [`tests/mobile/dsb/specs/order-card/order-card.negative.spec.ts:24`](../tests/mobile/dsb/specs/order-card/order-card.negative.spec.ts#L24) |
+| `DSB-ORDERCARD-006` | `order-card` | allows selecting and applying to the same slot after withdrawal | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:76`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L76) |
+| `DSB-ORDERCARD-007` | `order-card` | keeps the invitation and the Shift tab reachable | `@dsb` `@mutating` `@regression` `@positive` | normal | [`tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts:99`](../tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts#L99) |
 | `DSB-PUSH-009` | `app-update-push` | Sends ios app_version on login and re-syncs real app_version on cold relaunch | `@dsb` `@mutating` `@regression` `@positive` `@auth` | critical | [`tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts:46`](../tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts#L46) |
 | `DSB-PUSH-010` | `app-update-push` | Login creates exactly 1 device record (no duplicate) and logout deletes it from backend | `@dsb` `@mutating` `@regression` `@positive` `@auth` | critical | [`tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts:103`](../tests/mobile/dsb/specs/app-update-push/app-update-push.positive.spec.ts#L103) |
 | `DSB-SMOKE-001` | `smoke` | should launch the TestFlight app and render UI hierarchy | `@dsb` `@smoke` `@positive` `@prod_safe` `@launch` | blocker | [`tests/mobile/dsb/specs/smoke/app-launch.spec.ts:7`](../tests/mobile/dsb/specs/smoke/app-launch.spec.ts#L7) |

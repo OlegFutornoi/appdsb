@@ -8,6 +8,7 @@
 
 - [`app-update-push`](#app-update-push)
 - [`crm-invites`](#crm-invites)
+- [`order-card`](#order-card)
 - [`promo-badges`](#promo-badges)
 - [`smoke`](#smoke)
 
@@ -57,6 +58,24 @@
     - **`[DSB-INVUI-003]`** — Multi-day CRM invite (`n+1..n+5`): tapping `Прийняти` opens `Оберіть дату і час змін/и` calendar picker -> selecting day & shift -> `Відгукнутись` -> backend `status == "confirmed"` with selected shift -> pulsing dots disappear.
     - **`[DSB-INVUI-004]`** — Multi-day CRM invite (`n+1..n+5`) decline: tapping `Відмовитися` -> entering reason -> `Надіслати` -> backend `status == "rejected"` -> pulsing dots disappear.
     - **`[DSB-INVUI-005]`** — Pulsing orange badge lifecycle: verifies pulsing orange dots appear on both `Завдання` tab and `Пропозиції вам` segment when an invite arrives, and disappear on both after declining/skipping (`Пропустити`).
+
+---
+
+<a id="order-card"></a>
+
+## DSB iOS Order Card and Shift Selection (#23703)
+
+### Run Commands
+
+| Scenario         | DEV command                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Order card suite | `TEST_ENV=dev npm run test:dsb -- --spec ./tests/mobile/dsb/specs/order-card/order-card.positive.spec.ts --spec ./tests/mobile/dsb/specs/order-card/order-card.negative.spec.ts` |
+
+### Coverage Summary
+
+[Redmine #23703](https://redmine.eco-n-tech.co.uk/issues/23703)
+
+Tests check feed copy and order identity, the sticky rate, date and time selection, the counter, exact submitted shift IDs, empty selection, reselection after withdrawal, and invitation/Shift navigation. The iPhone 12 fallback for date controls is used only when the live build exposes those controls without accessibility labels.
 
 ---
 

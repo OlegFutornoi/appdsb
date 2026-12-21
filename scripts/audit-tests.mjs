@@ -290,6 +290,32 @@ function auditFile(filePath, sourceText, violations, specContentBaseline, remain
 
     const visit = (node) => {
         if (
+            rel.startsWith('tests/mobile/') &&
+            rel.includes('/screens/') &&
+            ts.isBinaryExpression(node) &&
+            node.operatorToken.kind === ts.SyntaxKind.BarBarToken &&
+            containsCallTo(
+                node.left,
+                ({ expression }) => ts.isPropertyAccessExpression(expression) && expression.name.text === 'includes'
+            ) &&
+            containsCallTo(
+                node.right,
+                ({ expression }) =>
+                    ts.isPropertyAccessExpression(expression) &&
+                    expression.expression.kind === ts.SyntaxKind.ThisKeyword &&
+                    expression.name.text === 'isDisplayed'
+            )
+        ) {
+            const method = ts.findAncestor(node, ts.isMethodDeclaration);
+            if (method && ts.isIdentifier(method.name) && method.name.text.startsWith('assert')) {
+                report(
+                    'NO_UNSCOPED_TEXT_FALLBACK',
+                    node,
+                    'Assert the text on the identified element or one of its descendants. A screen-wide visibility fallback can accept a sibling element (AP-023).'
+                );
+            }
+        }
+        if (
             (isSpec || rel.startsWith('shared/helpers/')) &&
             ts.isVariableDeclaration(node) &&
             /^\w*(night|daytime)\w*shiftids$/i.test(node.name.getText(sf)) &&
