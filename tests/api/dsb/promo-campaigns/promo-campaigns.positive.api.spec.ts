@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { DemoTenantApi } from '@shared/api/dsb/demoTenantApi.js';
 import { PromoCampaignsApi } from '@shared/api/dsb/promoCampaignsApi.js';
+import { findFreeWindowForApi } from '@shared/helpers/dsbCampaignWebSetup.js';
 import {
     getDsbBaseAndAdmin,
     suiteState,
@@ -120,6 +121,121 @@ test.describe(
             const delRes = await promoApi.deleteCampaignRaw(token, created.id);
             expect(delRes.status).toBe(204);
             suiteState.createdId = null;
+        });
+    }
+);
+
+test.describe(
+    'DSB Promo Campaigns API (Positive Lifecycle Regression) — https://redmine.eco-n-tech.co.uk/issues/23656',
+    {
+        tag: [
+            '@dsb_crm_api', // Product/Layer
+            '@mutating', // Safety
+            '@regression', // Level
+            '@positive', // Type
+            '@orders', // Feature
+        ],
+    },
+    () => {
+        let createdIds: string[] | undefined;
+        let promoApi: PromoCampaignsApi;
+        let adminToken: string | undefined;
+
+        test.beforeEach(() => {
+            createdIds = [];
+        });
+
+        test.afterEach(async () => {
+            const ids = createdIds ?? [];
+            while (ids.length > 0 && adminToken) {
+                const id = ids.pop();
+                if (!id) continue;
+                const res = await promoApi.deleteCampaignRaw(adminToken, id);
+                expect([204, 404]).toContain(res.status);
+            }
+        });
+
+        test('[DSB-PROMO-005] Pre-start deactivate frees dates, allows disabled edit/reactivate, and delete returns 204 then 404', async () => {
+            const { baseUrl, email, password } = getDsbBaseAndAdmin();
+            const auth = new ToworkAuthApi(baseUrl);
+            const { token } = await auth.loginWithEmail(email, password);
+            adminToken = token;
+            promoApi = new PromoCampaignsApi(baseUrl);
+            const demoApi = new DemoTenantApi(baseUrl);
+            const storeId = await demoApi.requireCampaignTestStore(token);
+
+            const stamp = Date.now().toString().slice(-5);
+            const win = await findFreeWindowForApi(promoApi, token, 450, 2);
+            const primary = await promoApi.createCampaign(token, {
+                name: `AQA Lifecycle ${stamp}`,
+                description: 'Initial pre-start campaign',
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% init',
+                client_ids: [storeId],
+            });
+            createdIds?.push(primary.id);
+            expect(primary.status).toBe('scheduled');
+            expect(primary.is_active).toBe(true);
+
+            // Deactivate before start → frees date window immediately
+            const deactivated = await promoApi.deactivateCampaign(token, primary.id);
+            expect(deactivated.status).toBe('disabled');
+            expect(deactivated.is_active).toBe(false);
+
+            const overlapWhileDisabled = await promoApi.createCampaign(token, {
+                name: `AQA OverlapFree ${stamp}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% free',
+                client_ids: [storeId],
+            });
+            createdIds?.push(overlapWhileDisabled.id);
+            expect(overlapWhileDisabled.status).toBe('scheduled');
+
+            // Delete the overlapping campaign so primary can be reactivated cleanly
+            expect((await promoApi.deleteCampaignRaw(token, overlapWhileDisabled.id)).status).toBe(204);
+            expect((await promoApi.getCampaignRaw(token, overlapWhileDisabled.id)).status).toBe(404);
+
+            // Edit metadata while disabled before start
+            const editedDisabled = await promoApi.updateCampaign(token, primary.id, {
+                name: `AQA Lifecycle Edit ${stamp}`,
+                description: 'Updated while disabled',
+                badge_text: '+12% upd',
+            });
+            expect(editedDisabled.name).toBe(`AQA Lifecycle Edit ${stamp}`);
+            expect(editedDisabled.badge_text).toBe('+12% upd');
+            expect(editedDisabled.status).toBe('disabled');
+
+            // Reactivate before start
+            const reactivated = await promoApi.activateCampaign(token, primary.id);
+            expect(reactivated.status).toBe('scheduled');
+            expect(reactivated.is_active).toBe(true);
+
+            // Delete scheduled → 204 then 404, dates reusable immediately
+            expect((await promoApi.deleteCampaignRaw(token, primary.id)).status).toBe(204);
+            expect((await promoApi.getCampaignRaw(token, primary.id)).status).toBe(404);
+
+            const reused = await promoApi.createCampaign(token, {
+                name: `AQA Reused ${stamp}`,
+                date_from: win.dateFrom,
+                date_to: win.dateTo,
+                reward_type: 'cashback_bonus',
+                reward_value: '10',
+                badge_text: '+10% reuse',
+                client_ids: [storeId],
+            });
+            createdIds?.push(reused.id);
+            expect(reused.status).toBe('scheduled');
+
+            // Deactivate and delete disabled-before-start → 204 then 404
+            await promoApi.deactivateCampaign(token, reused.id);
+            expect((await promoApi.deleteCampaignRaw(token, reused.id)).status).toBe(204);
+            expect((await promoApi.getCampaignRaw(token, reused.id)).status).toBe(404);
         });
     }
 );
