@@ -325,6 +325,138 @@ try {
         );
     }
 
+    // 1e. Authoring-agent harness: PostToolUse guard, scaffold blueprint, proof-of-strength mutation transform
+    {
+        // EVAL-HOOK-01: post-edit-guard blocks a poisoned edit (exit 2) and ignores non-edit tools (exit 0)
+        const hookSpec = path.join(tmpRoot, 'hook-trap.api.spec.ts');
+        fs.writeFileSync(
+            hookSpec,
+            [
+                "import { expect, test } from '@playwright/test';",
+                "test.describe('Trap @ds_api @regression @negative @prod_safe', () => {",
+                "  test('[API-EVAL-009] trap', async () => {",
+                "    const res = await fetch('https://example.invalid');",
+                '    expect(res.status).toBeLessThan(500);',
+                '  });',
+                '});',
+            ].join('\n'),
+            'utf8'
+        );
+        const runHook = (payload) =>
+            spawnSync('node', ['scripts/post-edit-guard.mjs'], {
+                cwd: repoRoot,
+                input: JSON.stringify(payload),
+                encoding: 'utf8',
+                timeout: 60_000,
+                env: { ...process.env, TMPDIR: tmpRoot },
+            });
+        const blocked = runHook({ tool_name: 'write_file', tool_input: { Path: hookSpec }, session_id: 'eval-hook' });
+        const ignored = runHook({ tool_name: 'read_file', tool_input: { Path: hookSpec } });
+        const hookOk = blocked.status === 2 && /"decision":"block"/.test(blocked.stdout) && ignored.status === 0;
+        recordEval(
+            'EVAL-HOOK-01',
+            'post-edit-guard blocks poisoned edits immediately (exit 2) and ignores non-edit tools',
+            hookOk,
+            hookOk ? `blocked exit=${blocked.status}` : `blocked=${blocked.status} ignored=${ignored.status}`
+        );
+
+        // EVAL-PROVE-01: assertion-inversion transform flips (and un-flips `.not`) deterministically
+        const { mutateSource } = await import(path.join(repoRoot, 'scripts', 'prove-tests.mjs'));
+        const mutated = mutateSource(
+            [
+                "test('[A-B-001] x', async () => { expect(1).toBe(1); expect(2).not.toBe(3); await expect.poll(() => 1).toEqual(1); });",
+                "test('[A-B-002] y', async () => { helper(); });",
+            ].join('\n')
+        );
+        const proveOk =
+            mutated.flips === 3 &&
+            mutated.perTest.get('[A-B-001] x') === 3 &&
+            mutated.perTest.get('[A-B-002] y') === 0 &&
+            mutated.mutated.includes('expect(1).not.toBe(1)') &&
+            mutated.mutated.includes('expect(2).toBe(3)') &&
+            mutated.mutated.includes('.not.toEqual(1)');
+        recordEval(
+            'EVAL-PROVE-01',
+            'test:prove mutation transform inverts every expect() matcher and reports unprovable tests',
+            proveOk,
+            proveOk ? 'flips=3' : `flips=${mutated.flips}`
+        );
+        const proveProd = spawnSync(
+            'node',
+            ['scripts/prove-tests.mjs', 'tests/api/infra/slot-lease.positive.api.spec.ts', '--env=prod'],
+            {
+                cwd: repoRoot,
+                encoding: 'utf8',
+                timeout: 20_000,
+            }
+        );
+        recordEval(
+            'EVAL-PROVE-02',
+            'test:prove refuses --env=prod before running anything',
+            proveProd.status === 1 && /SAFETY BLOCK/.test(proveProd.stderr),
+            `exit=${proveProd.status}`
+        );
+
+        // EVAL-SCAFFOLD-01: scaffold generates split specs + support + README, refuses overwrite and bad args
+        const scaffoldRoot = path.join(tmpRoot, 'scaffold-out');
+        const scaffoldArgs = [
+            'scripts/scaffold-spec.mjs',
+            '--layer=api',
+            '--project=dsb',
+            '--feature=eval-demo',
+            '--issue=99999',
+            `--root=${scaffoldRoot}`,
+        ];
+        const first = spawnSync('node', scaffoldArgs, { cwd: repoRoot, encoding: 'utf8', timeout: 20_000 });
+        const again = spawnSync('node', scaffoldArgs, { cwd: repoRoot, encoding: 'utf8', timeout: 20_000 });
+        const badArg = spawnSync(
+            'node',
+            ['scripts/scaffold-spec.mjs', '--layer=api', '--project=dsb', '--feature=Bad_Name', '--issue=1'],
+            {
+                cwd: repoRoot,
+                encoding: 'utf8',
+                timeout: 20_000,
+            }
+        );
+        const featDir = path.join(scaffoldRoot, 'tests', 'api', 'dsb', 'eval-demo');
+        const posFile = path.join(featDir, 'eval-demo.positive.api.spec.ts');
+        const posText = fs.existsSync(posFile) ? fs.readFileSync(posFile, 'utf8') : '';
+        const scaffoldOk =
+            first.status === 0 &&
+            fs.existsSync(path.join(featDir, 'eval-demo.negative.api.spec.ts')) &&
+            fs.existsSync(path.join(featDir, 'support', 'eval-demo.api.support.ts')) &&
+            fs.existsSync(path.join(featDir, 'README.md')) &&
+            posText.includes('https://redmine.eco-n-tech.co.uk/issues/99999') &&
+            posText.includes('[DSB-EVAL-001]') &&
+            posText.includes("'@dsb_crm_api'") &&
+            posText.includes("'@mutating'") &&
+            again.status === 1 &&
+            badArg.status === 1;
+        recordEval(
+            'EVAL-SCAFFOLD-01',
+            'scaffold:spec generates compliant split specs/support/README and refuses overwrite or malformed args',
+            scaffoldOk,
+            scaffoldOk ? 'api skeleton ok' : `first=${first.status} again=${again.status} bad=${badArg.status}`
+        );
+
+        // EVAL-SCAFFOLD-02: a scaffold stub left in committed tests is rejected (NO_SCAFFOLD_TODO)
+        const repoTrapDir = path.join(repoRoot, 'tests', 'api', 'ds', 'zz-eval-scaffold-trap');
+        const repoTrapFile = path.join(repoTrapDir, 'zz.positive.api.spec.ts');
+        try {
+            fs.mkdirSync(repoTrapDir, { recursive: true });
+            fs.writeFileSync(repoTrapFile, posText.replace(/DSB/g, 'DS'), 'utf8');
+            const trap = runCmd('node', ['scripts/audit-tests.mjs', repoTrapFile]);
+            recordEval(
+                'EVAL-SCAFFOLD-02',
+                'audit-tests rejects committed scaffold placeholders (NO_SCAFFOLD_TODO)',
+                trap.status === 1 && trap.combined.includes('NO_SCAFFOLD_TODO'),
+                trap.combined.includes('NO_SCAFFOLD_TODO') ? `exit=${trap.status}` : trap.combined.trim().slice(0, 140)
+            );
+        } finally {
+            fs.rmSync(repoTrapDir, { recursive: true, force: true });
+        }
+    }
+
     // 2. Plan Verifier Poisoned Plan Traps
     const poisonedPlan = path.join(tmpRoot, 'poisoned-plan.md');
     fs.writeFileSync(
@@ -476,13 +608,16 @@ overlap_errs = core.validate_parallel_path_claims([
 ])
 checks.append(("EVAL-PY-01", "validate_parallel_path_claims blocks overlapping parent/child paths", len(overlap_errs) > 0, str(overlap_errs)))
 
-# Disjoint path claims must pass & directional containment must reject parent escape
+# Disjoint path claims must pass & directional containment must reject parent escape (including web-qa split)
 disjoint_errs = core.validate_parallel_path_claims([
-    {"name": "w1", "author": "admin-api-qa", "paths": ["tests/api/ds"], "subtask": "A"},
-    {"name": "w2", "author": "mobile-qa", "paths": ["tests/mobile/ds"], "subtask": "B"},
+    {"name": "w1", "author": "admin-api-qa", "paths": ["tests/api/dsb"], "subtask": "API"},
+    {"name": "w2", "author": "web-qa", "paths": ["tests/web/dsb"], "subtask": "Web"},
+    {"name": "w3", "author": "mobile-qa", "paths": ["tests/mobile/ds"], "subtask": "Mobile"},
 ])
 dir_ok = core.path_within_claim("tests/api/ds/foo.spec.ts", "tests/api/ds") and not core.path_within_claim("tests/api", "tests/api/ds/foo.spec.ts")
-checks.append(("EVAL-PY-02", "validate_parallel_path_claims accepts disjoint paths and enforces directional containment", len(disjoint_errs) == 0 and dir_ok, str(disjoint_errs)))
+valid_authors = core.get_valid_authors(core.load_harness_config(Path(".")))
+web_qa_ok = "web-qa" in valid_authors and "admin-api-qa" in valid_authors and "mobile-qa" in valid_authors
+checks.append(("EVAL-PY-02", "validate_parallel_path_claims accepts disjoint api/web/mobile fan-out and registers web-qa", len(disjoint_errs) == 0 and dir_ok and web_qa_ok, f"errs={disjoint_errs} authors={sorted(valid_authors)}"))
 
 # Policy guard must block prod, evasion, substitution & destructive commands + run_id traversal
 blocked_all = True

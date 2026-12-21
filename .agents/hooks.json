@@ -12,6 +12,18 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "(?i)(write|edit|replace|create|patch)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/post-edit-guard.mjs",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "matcher": ".*",

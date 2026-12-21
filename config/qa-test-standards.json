@@ -1,7 +1,7 @@
 {
     "version": "1.0.0",
     "owner": "APPDS QA Automation",
-    "description": "Canonical Big Tech QA test coverage benchmark for APPDS (API & CRM/HR Web). Agents MUST consult this file during planning (qa-planner), authoring (admin-api-qa), and code review (qa-reviewer) so no test dimension is ever skipped.",
+    "description": "Canonical Big Tech QA test coverage benchmark for APPDS (API & CRM/HR Web). Agents MUST consult this file during planning (qa-planner), authoring (admin-api-qa, web-qa), and code review (qa-reviewer) so no test dimension is ever skipped.",
     "industryBenchmarks": [
         "Google Testing Standards (Contract-First, Hermetic/Deterministic Isolation, Zero Flake)",
         "Stripe API Reliability Standards (Idempotency, Strict Schema & Persistence Verification, Safe Retries)",

@@ -1,6 +1,6 @@
 # Coding Agent Guardrails — Zero-Defect QA Standards (APPDS)
 
-Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main agent) writing or editing tests, Screen Objects, API clients, helpers, or scripts in `APPDS`. These guardrails prevent recurring false-positives, PROD safety bypasses, WDA flakes, and silent failures.
+Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, `web-qa`, and main agent) writing or editing tests, Screen Objects, Page Objects, API clients, helpers, or scripts in `APPDS`. These guardrails prevent recurring false-positives, PROD safety bypasses, WDA flakes, and silent failures.
 
 ## Test file contents
 
@@ -61,8 +61,8 @@ Mandatory rules for every coding agent (`mobile-qa`, `admin-api-qa`, and main ag
 - **Shell-safe README commands**: Always quote globs in `README.md` CLI examples (e.g. `--spec="tests/.../*.spec.ts"`) so commands work in macOS `zsh`.
 
 ## 7. Mandatory Pre-Completion Verification
-Before claiming any code change is complete, run and confirm exit code `0` with **0 errors and 0 warnings** for all 6 gates:
+Before claiming any code change is complete, run the single Definition-of-Done gate and confirm exit code `0` with **0 errors and 0 warnings**:
 ```bash
-npm run registry:sync && npm run wiki:sync
-npm run typecheck && npm run lint && npm run imports:check && npm run registry:check && npm run wiki:check && npm run format:check
+npm run done -- --spec=<changed *.api|web.spec.ts> --env=dev
 ```
+It chains `format`, `registry:sync`, `wiki:sync`, `verify` (typecheck, lint, imports, AST audit, registry, wiki, repo-map), `test:infra` when `shared/`/`config/`/`scripts/` changed, and `test:prove` (flake gate + assertion-inversion mutation gate). Mobile specs are reported `NOT PROVEN` until you have run them yourself on the real iPhone (≥3×).

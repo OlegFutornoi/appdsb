@@ -1,6 +1,6 @@
 # APPDS — Master Rules (Single Source of Truth)
 
-> Always-loaded master reference for all APPDS agents (`qa-planner`, `mobile-qa`, `admin-api-qa`, `qa-reviewer`, and orchestrators). These rules override generic skill defaults (such as verbose chat summaries in `redmine-issue`).
+> Always-loaded master reference for all APPDS agents (`qa-planner`, `mobile-qa`, `admin-api-qa`, `web-qa`, `qa-reviewer`, and orchestrators). These rules override generic skill defaults (such as verbose chat summaries in `redmine-issue`).
 
 ---
 

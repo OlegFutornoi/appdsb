@@ -8,6 +8,7 @@ description: Author, inspect, and verify black-box iOS mobile E2E tests for До
 Use this skill whenever asked to create, update, debug, or inspect mobile UI tests for **До Справи (`DS`)** or **До Справи Бізнес (`DSB`)** without access to app source code.
 
 ## Phase 1 — Inspect the Live Screen (Black-Box Discovery)
+0. New feature? Scaffold first: `npm run scaffold:spec -- --layer=mobile --project=ds|dsb --feature=<kebab> --issue=<id>`, and copy the golden exemplar shape from `docs/golden/README.md`.
 1. Never guess iOS locators. Capture the live screen from the connected iPhone via `npm run dump:ds -- <screenName>` / `npm run dump:dsb -- <screenName>`.
 2. Read the generated `dumps/<app>-<screen>-*.xml` and view the matching `.png` screenshot.
 3. Extract stable locators strictly following `.agents/rules/mobile-aqa.md` priority (`~accessibilityId` → `-ios predicate string` → `-ios class chain`; avoid XPath).
@@ -42,7 +43,7 @@ Use this skill whenever asked to create, update, debug, or inspect mobile UI tes
    - **Test Independence (`beforeEach` Auth Guard + `afterEach` Cleanup)**: Never rely solely on `before()` for login state under `appium:noReset: true`. Every non-smoke mobile spec MUST reconcile auth state idempotently in `beforeEach` (`ensureLoggedIn(...)` for authenticated suites; `isGuest()` -> `logout()` for auth/registration suites) so any single `it(...)` passes via `--mochaOpts.grep`, and MUST clean up backend entities in `afterEach` via `CleanupRegistry`.
 
 ## Phase 4 — Verify on Real iPhone & Sync Registry
-1. Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check`.
-2. Execute the spec on the connected iPhone: `npx wdio run ./config/wdio.ds.conf.ts --spec ./tests/mobile/ds/specs/<feature>/<file>.spec.ts`.
+1. Run `npm run done -- --spec=<spec>` (format, registry/wiki sync, `verify`; reports the mobile spec as `NOT PROVEN` — it never runs on a simulator or without a device).
+2. Execute the spec on the connected iPhone **at least 3×** (flake check, no retries): `npx wdio run ./config/wdio.ds.conf.ts --spec ./tests/mobile/ds/specs/<feature>/<file>.spec.ts`. Record device model + iOS version in the plan.
 3. On failure, activate `systematic-debugging` and inspect Allure attachments (screenshot, XML, video) + `logs/wdio-appium.log`.
-4. Never use no-op `pollUntil(async () => true, ...)` as a settle window (`AP-015`) or ambiguous HTTP status arrays (`AP-014`).
+4. Never use no-op `pollUntil(async () => true, ...)` as a settle window (`AP-015`) or ambiguous HTTP status arrays (`AP-014`). Never claim a mobile test passes without a real-device run you actually executed.

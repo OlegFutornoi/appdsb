@@ -240,6 +240,17 @@ function auditFile(filePath, sourceText, violations, specContentBaseline, remain
         });
     }
 
+    // AP-22: scaffold stubs must never survive into committed tests (they are intentionally RED placeholders).
+    if (rel.startsWith('tests/') && /SCAFFOLD_TODO/.test(sourceText)) {
+        const idx = sourceText.indexOf('SCAFFOLD_TODO');
+        violations.push({
+            rule: 'NO_SCAFFOLD_TODO',
+            file: rel,
+            line: sf.getLineAndCharacterOfPosition(idx).line + 1,
+            message: 'Scaffold placeholder `SCAFFOLD_TODO` left in test code. Replace it with real assertions.',
+        });
+    }
+
     // Rule 1: @prod_safe must never coexist with fuzzing/SQLi/XSS probes (checked per describe block + whole file)
     const fuzzTokens = [
         'SECURITY_FUZZ_PAYLOADS',

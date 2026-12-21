@@ -33,7 +33,7 @@
     },
     "authors": {
         "default": "self",
-        "valid": ["admin-api-qa", "mobile-qa", "self"]
+        "valid": ["admin-api-qa", "web-qa", "mobile-qa", "self"]
     },
     "gates": {
         "playwright": {

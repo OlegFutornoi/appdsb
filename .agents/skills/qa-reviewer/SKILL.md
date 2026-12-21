@@ -48,8 +48,9 @@ Use this skill to audit any new or modified test files, Screen Objects, API cont
 ## Output Format
 Report findings using Conventional Comments (`blocker(<axis>):`, `issue(<axis>):`, `suggestion(<axis>):`, `nit:`) with exact `file:line`, concrete impact, and specific fix. Verify every finding against surrounding code before reporting; drop or downgrade unproven blockers.
 
-## Closed-Loop Anti-Pattern Promotion (Mandatory)
-Trigger promotion when a pattern occurs **>= 2 times**, OR **1 time** if it causes a secret leak, prod-data mutation, or false-green test:
-1. Check `config/qa-anti-patterns.json` for duplicates — if new, add a structured `AP-NNN` entry.
-2. Specify the exact update needed in the authoring agent/skill (`.agents/agents/*`, `.agents/skills/*`).
-3. Enforce mechanically in strict priority order: **existing ESLint rule → ESLint config (`eslint.config.mjs`) → custom AST rule in `scripts/audit-tests.mjs`** (verified via `npm run verify` & `npm run eval:harness`).
+## Closed-Loop Anti-Pattern Promotion, Author Coaching & MCP Refresh (Mandatory)
+Trigger promotion when a pattern occurs **>= 2 times**, OR **1 time** if it causes a secret leak, prod-data mutation, false-green test, or systemic architectural flaw:
+1. **Registry:** check `config/qa-anti-patterns.json` for duplicates — if new, add a structured `AP-NNN` entry.
+2. **Author Coaching:** update the responsible authoring agent/skill (`.agents/agents/{admin-api-qa,web-qa,mobile-qa}.md`, `.agents/skills/{api-test-author,web-test-author,mobile-test-author}/SKILL.md`, and `docs/golden/README.md` if cross-layer) so future runs do not repeat the mistake.
+3. **MCP Knowledge Refresh (when library/standard-related):** verify up-to-date official guidance via **`context7` MCP** (`resolve-library-id` → `query-docs`) or public Big Tech benchmarks via **`perplexity` MCP** (never include internal domains) before updating skills or `config/qa-test-standards.json`.
+4. **Mechanical Gate + Eval:** enforce in strict priority order: **existing ESLint rule → ESLint config (`eslint.config.mjs`) → custom AST rule in `scripts/audit-tests.mjs`**, and add a trap in `scripts/eval-harness.mjs` (verified via `npm run verify` & `npm run eval:harness`).

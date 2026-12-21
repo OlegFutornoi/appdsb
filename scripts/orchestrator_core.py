@@ -66,7 +66,7 @@ def _load_dangerous_cmd_patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
 
 DANGEROUS_CMD_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = _load_dangerous_cmd_patterns()
 
-DEFAULT_VALID_AUTHORS = {"admin-api-qa", "api-web-qa", "mobile-qa", "self"}
+DEFAULT_VALID_AUTHORS = {"admin-api-qa", "web-qa", "api-web-qa", "mobile-qa", "self"}
 VALID_AUTHORS = DEFAULT_VALID_AUTHORS
 SAFE_RUN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 

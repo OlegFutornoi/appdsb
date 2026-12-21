@@ -57,5 +57,5 @@ ALWAYS consult `config/qa-test-standards.json` (`api.categories`) AND `config/qa
 
 ## 3. Verification
 - Pin exact HTTP status codes verified in Phase 1 (never `[400, 409]` / `[200, 204]`, `AP-014`), never wrap calls in `.catch(() => ({ status: 400 }))` before asserting `< 500`, and never use no-op `pollUntil(async () => true, ...)` (`AP-015`).
-
-Run `npm run format && npm run registry:sync && npm run imports:check && npm run lint && npm run typecheck && npm run registry:check && npm run test:api` before finishing.
+- Start new features with `npm run scaffold:spec -- --layer=api --project=ds|dsb --feature=<kebab> --issue=<id>` and copy the shape of the golden exemplar in `docs/golden/README.md`.
+- **Finish with `npm run done -- --spec=<spec>.api.spec.ts --env=dev`** (format, registry/wiki sync, `verify`, `test:infra` when needed, `test:prove`: `--repeat-each=3` flake gate + assertion-inversion mutation gate). A test that still passes when its assertions are inverted is vacuous and must be strengthened. Never run `@mutating` specs on `prod`.
