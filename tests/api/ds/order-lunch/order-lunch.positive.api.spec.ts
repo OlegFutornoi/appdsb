@@ -11,7 +11,8 @@ import {
     buildPinnedSchedule,
 } from '@tests/api/ds/order-lunch/support/order-lunch.positive.api.support.js';
 
-test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23601', () => {
+test.describe
+    .serial('DS Order Paid Lunch API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23601 https://redmine.eco-n-tech.co.uk/issues/23602', () => {
     test.describe(
         'Smoke positive paid lunch flows',
         {
@@ -24,7 +25,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
             ],
         },
         () => {
-            test('[API-LUNCH-001] POST /v1/orders/external/ defaults is_lunch_paid=false, persists unpaid lunch_duration, and strips lunch_rate when unpaid', async () => {
+            test('[API-LUNCH-001] POST /v1/orders/external/ defaults is_lunch_paid=false and persists unpaid lunch_duration', async () => {
                 test.setTimeout(60_000);
                 const cleanup = new CleanupRegistry();
                 const ordersApi = new OrdersApi();
@@ -53,7 +54,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(defaultPost.is_lunch_paid).toBe(false);
                     expect(defaultPost.lunch_duration).toBeNull();
-                    expect(defaultPost.lunch_rate).toBeNull();
+                    expect(defaultPost).not.toHaveProperty('lunch_rate');
 
                     const defaultHrGet = assertSchema(
                         orderLunchFieldsSchema,
@@ -62,9 +63,9 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(defaultHrGet.is_lunch_paid).toBe(false);
                     expect(defaultHrGet.lunch_duration).toBeNull();
-                    expect(defaultHrGet.lunch_rate).toBeNull();
+                    expect(defaultHrGet).not.toHaveProperty('lunch_rate');
 
-                    // 2. Unpaid with explicit lunch_duration=30 and supplied lunch_rate="150.00" (must be stripped to null)
+                    // 2. Unpaid lunch retains its duration.
                     const { order: unpaidOrder } = await ordersApi.createVacancyAsHr({
                         categoryId: category.id,
                         categoryName: category.name,
@@ -73,7 +74,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: false,
                             lunch_duration: 30,
-                            lunch_rate: '150.00',
                         },
                     });
                     cleanup.register(`cleanup unpaid-strip order ${unpaidOrder.id}`, async () => {
@@ -87,7 +87,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(unpaidPost.is_lunch_paid).toBe(false);
                     expect(unpaidPost.lunch_duration).toBe(30);
-                    expect(unpaidPost.lunch_rate).toBeNull();
+                    expect(unpaidPost).not.toHaveProperty('lunch_rate');
 
                     const unpaidHrGet = assertSchema(
                         orderLunchFieldsSchema,
@@ -96,7 +96,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(unpaidHrGet.is_lunch_paid).toBe(false);
                     expect(unpaidHrGet.lunch_duration).toBe(30);
-                    expect(unpaidHrGet.lunch_rate).toBeNull();
+                    expect(unpaidHrGet).not.toHaveProperty('lunch_rate');
 
                     const unpaidCrmGet = assertSchema(
                         orderLunchFieldsSchema,
@@ -105,7 +105,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(unpaidCrmGet.is_lunch_paid).toBe(false);
                     expect(unpaidCrmGet.lunch_duration).toBe(30);
-                    expect(unpaidCrmGet.lunch_rate).toBeNull();
+                    expect(unpaidCrmGet).not.toHaveProperty('lunch_rate');
                 } finally {
                     await cleanup.runAll();
                 }
@@ -129,8 +129,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         explicitSchedule: schedule,
                         extraPayloadFields: {
                             is_lunch_paid: true,
-                            lunch_duration: 60,
-                            lunch_rate: '150.50',
+                            lunch_duration: 30,
                         },
                     });
                     cleanup.register(`cleanup paid order ${order.id}`, async () => {
@@ -140,8 +139,8 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     // 1. POST response
                     const postLunch = assertSchema(orderLunchFieldsSchema, order, 'POST paid order lunch fields');
                     expect(postLunch.is_lunch_paid).toBe(true);
-                    expect(postLunch.lunch_duration).toBe(60);
-                    assertDecimalEquals(postLunch.lunch_rate, '150.50', 'POST lunch_rate');
+                    expect(postLunch.lunch_duration).toBe(30);
+                    expect(postLunch).not.toHaveProperty('lunch_rate');
 
                     // 2. GET /v1/orders/external/{id}/
                     const hrDetail = assertSchema(
@@ -150,8 +149,8 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         'GET HR paid order lunch fields'
                     );
                     expect(hrDetail.is_lunch_paid).toBe(true);
-                    expect(hrDetail.lunch_duration).toBe(60);
-                    assertDecimalEquals(hrDetail.lunch_rate, '150.50', 'HR GET lunch_rate');
+                    expect(hrDetail.lunch_duration).toBe(30);
+                    expect(hrDetail).not.toHaveProperty('lunch_rate');
 
                     // 3. GET /v1/orders/order/{id}/
                     const crmDetail = assertSchema(
@@ -160,8 +159,8 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         'GET CRM paid order lunch fields'
                     );
                     expect(crmDetail.is_lunch_paid).toBe(true);
-                    expect(crmDetail.lunch_duration).toBe(60);
-                    assertDecimalEquals(crmDetail.lunch_rate, '150.50', 'CRM GET lunch_rate');
+                    expect(crmDetail.lunch_duration).toBe(30);
+                    expect(crmDetail).not.toHaveProperty('lunch_rate');
 
                     // 4. GET /v1/orders/order/?search=<name>&status=<status> (Recall + Precision)
                     const crmList = await ordersApi.listCrmOrders({
@@ -184,14 +183,14 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         'GET CRM list paid order lunch fields'
                     );
                     expect(listLunch.is_lunch_paid).toBe(true);
-                    expect(listLunch.lunch_duration).toBe(60);
-                    assertDecimalEquals(listLunch.lunch_rate, '150.50', 'CRM list lunch_rate');
+                    expect(listLunch.lunch_duration).toBe(30);
+                    expect(listLunch).not.toHaveProperty('lunch_rate');
                 } finally {
                     await cleanup.runAll();
                 }
             });
 
-            test('[API-LUNCH-004] PATCH /v1/orders/external/{id}/ enforces unpaid stripping, false->true, idempotent true, partial updates, and true->false across moderation and active statuses', async () => {
+            test('[API-LUNCH-004] PATCH /v1/orders/external/{id}/ persists lunch transitions, partial updates, and clearing across moderation and active statuses', async () => {
                 test.setTimeout(90_000);
                 const cleanup = new CleanupRegistry();
                 const ordersApi = new OrdersApi();
@@ -212,131 +211,110 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         await ordersApi.cleanupOrderAsCrm(order.id);
                     });
 
-                    // 1. R1 on PATCH: sending lunch_rate while is_lunch_paid=false keeps lunch_rate=null
-                    const patchUnpaidRateOnly = await ordersApi.patchExternalOrderRaw(
+                    const unpaid = await ordersApi.patchExternalOrderRaw(
                         order.id,
-                        { lunch_rate: '150.00' },
+                        { is_lunch_paid: false, lunch_duration: 45 },
                         'agent'
                     );
-                    expect(patchUnpaidRateOnly.status, 'PATCH lunch_rate while unpaid should return 200').toBe(200);
-                    const afterUnpaidRateOnly = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(order.id),
-                        'GET after unpaid PATCH lunch_rate'
-                    );
-                    expect(afterUnpaidRateOnly.is_lunch_paid).toBe(false);
-                    expect(afterUnpaidRateOnly.lunch_rate).toBeNull();
+                    expect(unpaid.status).toBe(200);
+                    const unpaidResponse = assertSchema(orderLunchFieldsSchema, unpaid.data, 'PATCH unpaid response');
+                    expect(unpaidResponse.is_lunch_paid).toBe(false);
+                    expect(unpaidResponse.lunch_duration).toBe(45);
+                    expect(unpaidResponse).not.toHaveProperty('lunch_rate');
+                    expect(unpaidResponse).toHaveProperty('id', order.id);
 
-                    // 2. R1 on PATCH: single-request { is_lunch_paid: false, lunch_rate: "150.00", lunch_duration: 20 }
-                    const patchUnpaidCombined = await ordersApi.patchExternalOrderRaw(
+                    const unpaidDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(unpaidDetail.is_lunch_paid).toBe(false);
+                    expect(unpaidDetail.lunch_duration).toBe(45);
+
+                    const paid = await ordersApi.patchExternalOrderRaw(
                         order.id,
-                        {
-                            is_lunch_paid: false,
-                            lunch_duration: 20,
-                            lunch_rate: '150.00',
-                        },
+                        { is_lunch_paid: true, lunch_duration: 30 },
                         'agent'
                     );
-                    expect(patchUnpaidCombined.status, 'PATCH combined unpaid+rate should return 200').toBe(200);
-                    const afterUnpaidCombined = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(order.id),
-                        'GET after combined unpaid PATCH'
-                    );
-                    expect(afterUnpaidCombined.is_lunch_paid).toBe(false);
-                    expect(afterUnpaidCombined.lunch_duration).toBe(20);
-                    expect(afterUnpaidCombined.lunch_rate).toBeNull();
+                    expect(paid.status).toBe(200);
+                    const paidResponse = assertSchema(orderLunchFieldsSchema, paid.data, 'PATCH paid response');
+                    expect(paidResponse.is_lunch_paid).toBe(true);
+                    expect(paidResponse.lunch_duration).toBe(30);
+                    expect(paidResponse).not.toHaveProperty('lunch_rate');
+                    expect(paidResponse).toHaveProperty('id', order.id);
 
-                    // 3. false -> true with lunch_rate & lunch_duration
-                    const patchToPaid = await ordersApi.patchExternalOrderRaw(
-                        order.id,
-                        {
-                            is_lunch_paid: true,
-                            lunch_duration: 45,
-                            lunch_rate: '175.25',
-                        },
-                        'agent'
-                    );
-                    expect(patchToPaid.status, 'PATCH false->true with rate should return 200').toBe(200);
-                    const paidPatchBody = assertSchema(
-                        orderLunchFieldsSchema,
-                        patchToPaid.data,
-                        'PATCH false->true body'
-                    );
-                    expect(paidPatchBody.is_lunch_paid).toBe(true);
-                    expect(paidPatchBody.lunch_duration).toBe(45);
-                    assertDecimalEquals(paidPatchBody.lunch_rate, '175.25', 'PATCH false->true lunch_rate');
+                    const paidDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(paidDetail.is_lunch_paid).toBe(true);
+                    expect(paidDetail.lunch_duration).toBe(30);
 
-                    // 4. R3 on PATCH: idempotent { is_lunch_paid: true } when rate already persisted preserves rate
-                    const patchIdempotentPaid = await ordersApi.patchExternalOrderRaw(
+                    const idempotent = await ordersApi.patchExternalOrderRaw(
                         order.id,
                         { is_lunch_paid: true },
                         'agent'
                     );
-                    expect(
-                        patchIdempotentPaid.status,
-                        'Idempotent PATCH { is_lunch_paid: true } should return 200'
-                    ).toBe(200);
-                    const afterIdempotent = assertSchema(
+                    expect(idempotent.status).toBe(200);
+                    const idempotentResponse = assertSchema(
                         orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(order.id),
-                        'GET after idempotent paid PATCH'
+                        idempotent.data,
+                        'PATCH idempotent response'
                     );
-                    expect(afterIdempotent.is_lunch_paid).toBe(true);
-                    expect(afterIdempotent.lunch_duration).toBe(45);
-                    assertDecimalEquals(afterIdempotent.lunch_rate, '175.25', 'after idempotent PATCH lunch_rate');
+                    expect(idempotentResponse.is_lunch_paid).toBe(true);
+                    expect(idempotentResponse.lunch_duration).toBe(30);
+                    expect(idempotentResponse).not.toHaveProperty('lunch_rate');
+                    expect(idempotentResponse).toHaveProperty('id', order.id);
 
-                    // 5. Partial PATCH: duration-only preserves lunch_rate
-                    const patchDurationOnly = await ordersApi.patchExternalOrderRaw(
-                        order.id,
-                        { lunch_duration: 90 },
-                        'agent'
-                    );
-                    expect(patchDurationOnly.status, 'Partial PATCH lunch_duration should return 200').toBe(200);
-                    const afterDurationOnly = assertSchema(
+                    const sameDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(sameDetail.is_lunch_paid).toBe(true);
+                    expect(sameDetail.lunch_duration).toBe(30);
+
+                    const duration = await ordersApi.patchExternalOrderRaw(order.id, { lunch_duration: 90 }, 'agent');
+                    expect(duration.status).toBe(200);
+                    const durationResponse = assertSchema(
                         orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(order.id),
-                        'GET after duration-only PATCH'
+                        duration.data,
+                        'PATCH duration response'
                     );
-                    expect(afterDurationOnly.is_lunch_paid).toBe(true);
-                    expect(afterDurationOnly.lunch_duration).toBe(90);
-                    assertDecimalEquals(afterDurationOnly.lunch_rate, '175.25', 'after duration-only PATCH lunch_rate');
+                    expect(durationResponse.is_lunch_paid).toBe(true);
+                    expect(durationResponse.lunch_duration).toBe(90);
+                    expect(durationResponse).not.toHaveProperty('lunch_rate');
+                    expect(durationResponse).toHaveProperty('id', order.id);
 
-                    // 6. Partial PATCH: rate-only preserves lunch_duration
-                    const patchRateOnly = await ordersApi.patchExternalOrderRaw(
-                        order.id,
-                        { lunch_rate: '210.00' },
-                        'agent'
-                    );
-                    expect(patchRateOnly.status, 'Partial PATCH lunch_rate should return 200').toBe(200);
-                    const afterRateOnly = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(order.id),
-                        'GET after rate-only PATCH'
-                    );
-                    expect(afterRateOnly.is_lunch_paid).toBe(true);
-                    expect(afterRateOnly.lunch_duration).toBe(90);
-                    assertDecimalEquals(afterRateOnly.lunch_rate, '210.00', 'after rate-only PATCH lunch_rate');
+                    const durationDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(durationDetail.is_lunch_paid).toBe(true);
+                    expect(durationDetail.lunch_duration).toBe(90);
 
-                    // 7. Promote to active and verify PATCH on active order (true -> false clears lunch_rate)
                     await ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
-                    const patchActiveToUnpaid = await ordersApi.patchExternalOrderRaw(
+                    const toUnpaid = await ordersApi.patchExternalOrderRaw(
                         order.id,
-                        {
-                            is_lunch_paid: false,
-                            lunch_duration: 30,
-                        },
+                        { is_lunch_paid: false, lunch_duration: 30 },
                         'agent'
                     );
-                    expect(patchActiveToUnpaid.status, 'PATCH active order true->false should return 200').toBe(200);
-                    const afterActiveUnpaid = assertSchema(
+                    expect(toUnpaid.status).toBe(200);
+                    const toUnpaidResponse = assertSchema(
                         orderLunchFieldsSchema,
-                        await ordersApi.getCrmOrderDetail(order.id),
-                        'GET CRM after active order true->false PATCH'
+                        toUnpaid.data,
+                        'PATCH toUnpaid response'
                     );
-                    expect(afterActiveUnpaid.is_lunch_paid).toBe(false);
-                    expect(afterActiveUnpaid.lunch_duration).toBe(30);
-                    expect(afterActiveUnpaid.lunch_rate).toBeNull();
+                    expect(toUnpaidResponse.is_lunch_paid).toBe(false);
+                    expect(toUnpaidResponse.lunch_duration).toBe(30);
+                    expect(toUnpaidResponse).not.toHaveProperty('lunch_rate');
+                    expect(toUnpaidResponse).toHaveProperty('id', order.id);
+
+                    const activeDetail = await ordersApi.getCrmOrderDetail(order.id);
+                    expect(activeDetail.is_lunch_paid).toBe(false);
+                    expect(activeDetail.lunch_duration).toBe(30);
+
+                    const clear = await ordersApi.patchExternalOrderRaw(
+                        order.id,
+                        { is_lunch_paid: false, lunch_duration: null },
+                        'agent'
+                    );
+                    expect(clear.status).toBe(200);
+                    const clearResponse = assertSchema(orderLunchFieldsSchema, clear.data, 'PATCH clear response');
+                    expect(clearResponse.is_lunch_paid).toBe(false);
+                    expect(clearResponse.lunch_duration).toBeNull();
+                    expect(clearResponse).not.toHaveProperty('lunch_rate');
+                    expect(clearResponse).toHaveProperty('id', order.id);
+
+                    const cleared = await ordersApi.getOrderAsHr(order.id);
+                    expect(cleared.is_lunch_paid).toBe(false);
+                    expect(cleared.lunch_duration).toBeNull();
                 } finally {
                     await cleanup.runAll();
                 }
@@ -399,7 +377,7 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         'Control order identical to active unpaid baseline must auto-activate'
                     ).toBe('active');
 
-                    // Diff 1: differs ONLY by is_lunch_paid (false -> true with valid lunch_rate) -> must stay moderation
+                    // Diff 1: differs ONLY by is_lunch_paid (false -> true) -> must stay moderation
                     const { order: diffPaid } = await ordersApi.createVacancyAsHr({
                         categoryId: category.id,
                         categoryName: category.name,
@@ -409,7 +387,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: 30,
-                            lunch_rate: '150.00',
                         },
                     });
                     cleanup.register(`cleanup diff-paid order ${diffPaid.id}`, async () => {
@@ -500,7 +477,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: null,
-                            lunch_rate: '120.00',
                         },
                     });
                     cleanup.register(`cleanup null-duration order ${nullDurationOrder.id}`, async () => {
@@ -514,7 +490,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(nullDurDetail.is_lunch_paid).toBe(true);
                     expect(nullDurDetail.lunch_duration).toBeNull();
-                    assertDecimalEquals(nullDurDetail.lunch_rate, '120.00', 'null-duration paid order lunch_rate');
 
                     // 2. Valid boundary durations: 0 and 32767
                     for (const boundaryDuration of LUNCH_DURATION_VALID_BOUNDARIES) {
@@ -526,7 +501,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                             extraPayloadFields: {
                                 is_lunch_paid: true,
                                 lunch_duration: boundaryDuration,
-                                lunch_rate: '135.00',
                             },
                         });
                         cleanup.register(`cleanup boundary-${boundaryDuration} order ${boundaryOrder.id}`, async () => {
@@ -540,11 +514,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         );
                         expect(boundaryDetail.is_lunch_paid).toBe(true);
                         expect(boundaryDetail.lunch_duration).toBe(boundaryDuration);
-                        assertDecimalEquals(
-                            boundaryDetail.lunch_rate,
-                            '135.00',
-                            `boundary ${boundaryDuration} lunch_rate`
-                        );
                     }
 
                     // 3. Clone paid lunch order and verify cloned order lunch fields
@@ -556,7 +525,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: 45,
-                            lunch_rate: '180.00',
                         },
                     });
                     cleanup.register(`cleanup clone source order ${sourceForClone.id}`, async () => {
@@ -575,13 +543,12 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                     );
                     expect(clonedDetail.is_lunch_paid, 'Cloned order should preserve is_lunch_paid=true').toBe(true);
                     expect(clonedDetail.lunch_duration, 'Cloned order should preserve lunch_duration=45').toBe(45);
-                    assertDecimalEquals(clonedDetail.lunch_rate, '180.00', 'cloned order lunch_rate');
                 } finally {
                     await cleanup.runAll();
                 }
             });
 
-            test('[API-LUNCH-006] Auto-activation (paid active baseline): identical paid order auto-activates while orders differing only by lunch_rate or mirror is_lunch_paid stay in moderation', async () => {
+            test('[API-LUNCH-006] Auto-activation (paid active baseline): identical paid order auto-activates while an unpaid order remains in moderation', async () => {
                 test.setTimeout(90_000);
                 const cleanup = new CleanupRegistry();
                 const ordersApi = new OrdersApi();
@@ -603,7 +570,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: 30,
-                            lunch_rate: '150.00',
                         },
                     });
                     cleanup.register(`cleanup paid baseline ${paidBaseline.id}`, async () => {
@@ -621,7 +587,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: 30,
-                            lunch_rate: '150.00',
                         },
                     });
                     cleanup.register(`cleanup identical paid control ${identicalPaidControl.id}`, async () => {
@@ -639,27 +604,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         resolvedControl.status,
                         'Control order identical to active paid baseline must auto-activate'
                     ).toBe('active');
-
-                    // Diff 1: differs ONLY by lunch_rate ("150.00" -> "200.00") -> must stay moderation
-                    const { order: diffRate } = await ordersApi.createVacancyAsHr({
-                        categoryId: category.id,
-                        categoryName: category.name,
-                        testId: perTestToken,
-                        explicitSchedule: pinnedSchedule,
-                        hourlyRate: '200',
-                        extraPayloadFields: {
-                            is_lunch_paid: true,
-                            lunch_duration: 30,
-                            lunch_rate: '200.00',
-                        },
-                    });
-                    cleanup.register(`cleanup diff-rate order ${diffRate.id}`, async () => {
-                        await ordersApi.cleanupOrderAsCrm(diffRate.id);
-                    });
-                    expect(diffRate.status, 'Order differing only by lunch_rate must NOT auto-activate').toBe(
-                        'moderation'
-                    );
-                    expect((await ordersApi.getOrderAsHr(diffRate.id)).status).toBe('moderation');
 
                     // Diff 2 (mirror): differs ONLY by is_lunch_paid (true -> false) -> must stay moderation
                     const { order: diffMirrorUnpaid } = await ordersApi.createVacancyAsHr({
@@ -721,7 +665,6 @@ test.describe.serial('DS Order Paid Lunch API (Positive) — https://redmine.eco
                         extraPayloadFields: {
                             is_lunch_paid: true,
                             lunch_duration: 60,
-                            lunch_rate: '300.00',
                         },
                     });
                     cleanup.register(`cleanup shift-cost paid order ${paidOrder.id}`, async () => {

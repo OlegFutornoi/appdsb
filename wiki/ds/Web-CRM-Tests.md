@@ -11,6 +11,7 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
 - [`order-cancel-guard`](#order-cancel-guard)
 - [`order-clone`](#order-clone)
 - [`order-deeplink`](#order-deeplink)
+- [`order-lunch`](#order-lunch)
 - [`order-search`](#order-search)
 - [`withdrawn-apply-requests`](#withdrawn-apply-requests)
 
@@ -138,6 +139,22 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
     - `[CRM-DEEPLINK-006]` BVA payloads (`""`, `"   "`, `null`, missing key, 1-char, 2048-char URL) render safely without runtime errors or overflow.
     - `[CRM-DEEPLINK-007]` XSS payload inside `deeplink` does not execute script; `navigator.clipboard.writeText` rejection causes zero uncaught page errors.
     - `[CRM-DEEPLINK-008]` Unauthenticated navigation to `/activeOrders` redirects to `/login` without exposing order data.
+
+---
+
+<a id="order-lunch"></a>
+
+## DS CRM Order Lunch
+
+### Run Commands
+
+| Scenario           | Command                                                                                                                                                   |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lunch details, dev | `TEST_ENV=dev npx playwright test --config=config/playwright.config.ts --project=crm tests/web/ds/crm/specs/order-lunch/order-lunch.positive.web.spec.ts` |
+
+### Coverage Summary
+
+CRM-LUNCH-001 edits a seeded order and checks the PATCH payload and stored fields. CRM-LUNCH-003 seeds three orders through API and checks lunch details on desktop and mobile viewports.
 
 ---
 
