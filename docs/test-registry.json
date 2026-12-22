@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 552,
+        "totalTests": 563,
         "byDomain": {
-            "DS API": 217,
+            "DS API": 227,
             "DSB API": 144,
             "Infra": 16,
-            "DS CRM Web": 29,
+            "DS CRM Web": 30,
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
@@ -16,22 +16,22 @@
         },
         "byTag": {
             "@ds_api": 203,
-            "@smoke": 153,
-            "@regression": 486,
-            "@positive": 322,
-            "@mutating": 417,
-            "@orders": 405,
-            "@negative": 215,
-            "@boundary": 119,
-            "@security": 134,
+            "@smoke": 159,
+            "@regression": 491,
+            "@positive": 329,
+            "@mutating": 427,
+            "@orders": 416,
+            "@negative": 219,
+            "@boundary": 123,
+            "@security": 137,
             "@auth": 43,
-            "@ds_crm_api": 42,
+            "@ds_crm_api": 52,
             "@prod": 71,
-            "@prod_safe": 135,
+            "@prod_safe": 136,
             "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 29,
+            "@ds_crm": 30,
             "@ds": 58,
             "@launch": 9,
             "@dsb": 26,
@@ -674,6 +674,193 @@
             "severity": "normal",
             "file": "tests/api/ds/crm-logic-v22/crm-logic-v22.negative.api.spec.ts",
             "line": 26
+        },
+        {
+            "id": "API-CRMQUEUE-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Smoke shift-queue filtering, FIFO detail & actions",
+            "title": "GET /shift-queue/ (agent & own HR) returns strictly assigned+apps > count_employees and v1 /shifts/ preserves accepted_contractor_shifts",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.positive.api.spec.ts",
+            "line": 30
+        },
+        {
+            "id": "API-CRMQUEUE-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Regression date/include_past filters & 2-step SB",
+            "title": "date_start/date_end filter shifts strictly by date range and include_past toggles started shifts",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.positive.api.spec.ts",
+            "line": 221
+        },
+        {
+            "id": "API-CRMQUEUE-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Smoke shift-queue filtering, FIFO detail & actions",
+            "title": "GET /shift-queue/{shift_id}/ (agent & own HR) returns FIFO order, is_first_job, attendance_percent, and accurate is_overlapped",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.positive.api.spec.ts",
+            "line": 91
+        },
+        {
+            "id": "API-CRMQUEUE-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Smoke shift-queue filtering, FIFO detail & actions",
+            "title": "PATCH /open-shift/ supports reasonless refuse (removes S_FULL_Q from queue) and open assign (keeps S_OPEN_Q as full)",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.positive.api.spec.ts",
+            "line": 157
+        },
+        {
+            "id": "API-CRMQUEUE-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Regression date/include_past filters & 2-step SB",
+            "title": "2-step SB flow in shift queue: security_check counts in applications_count, blocks assign (400), confirm->assign succeeds, reject transitions to refused",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.positive.api.spec.ts",
+            "line": 273
+        },
+        {
+            "id": "API-CRMQUEUE-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Smoke full-shift assign guard",
+            "title": "assigning a queued candidate to a full shift (is_full=true) returns 400 and leaves shift state intact",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@smoke",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.negative.api.spec.ts",
+            "line": 99
+        },
+        {
+            "id": "API-CRMQUEUE-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Read-only UUID boundary & auth checks",
+            "title": "GET /shift-queue/ & detail enforce 401/403/404 on nil and malformed UUIDs without 5xx or server leaks",
+            "tags": [
+                "@ds_crm_api",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.negative.api.spec.ts",
+            "line": 34
+        },
+        {
+            "id": "API-CRMQUEUE-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Regression date BVA, API8 fuzzing & real-ID RBAC/BOLA",
+            "title": "invalid date_start/date_end BVA and SQLi/XSS query fuzzing return exact 400/200[] with zero leaks",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.negative.api.spec.ts",
+            "line": 149
+        },
+        {
+            "id": "API-CRMQUEUE-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "Regression date BVA, API8 fuzzing & real-ID RBAC/BOLA",
+            "title": "OWASP API1/API5: contractor receives 403, cross-tenant HR receives 404 (list+detail), and cross-order shift_id returns 404",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.negative.api.spec.ts",
+            "line": 184
+        },
+        {
+            "id": "API-CRMQUEUE-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "crm-shift-queue",
+            "suite": "DS CRM Shift Queue Full API Flow (No UI) — https://redmine.eco-n-tech.co.uk/issues/23595",
+            "title": "End-to-end API flow in 2 isolated phases: Phase A (D2+D3 FIFO/overlap/full-guard/refuse/assign -> cleanup), Phase B (D4 SB confirm+assign & reject -> cleanup)",
+            "tags": [
+                "@ds_crm_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.flow.api.spec.ts",
+            "line": 32
         },
         {
             "id": "API-DEEPLINK-001",
@@ -5206,6 +5393,24 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-search/order-search.positive.web.spec.ts",
             "line": 400
+        },
+        {
+            "id": "CRM-QUEUE-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "shift-queue",
+            "suite": "DS CRM Shift Queue Demo E2E (Web UI) — https://redmine.eco-n-tech.co.uk/issues/23595",
+            "title": "Demo E2E: API seed first -> open browser & record -> disabled tab (D3) -> active 2/4 shifts (D2) -> full guard (1/1) -> overlap (0/1) -> confirm A -> refuse B",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/shift-queue/shift-queue.positive.web.spec.ts",
+            "line": 26
         },
         {
             "id": "CRM-SECCHECK-001",

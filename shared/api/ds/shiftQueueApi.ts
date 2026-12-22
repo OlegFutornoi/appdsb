@@ -3,9 +3,15 @@ import type { AuthManager } from '@shared/api/authManager.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
 import {
+    crmShiftQueueDetailSchema,
+    crmShiftQueueListSchema,
+    crmV1ShiftsListSchema,
     mobileShiftQueueListSchema,
     v1OrderDetailQueueShiftsSchema,
     v1ShiftQueueListSchema,
+    type CrmShiftQueueDetail,
+    type CrmShiftQueueItem,
+    type CrmV1ShiftWithAccepted,
     type MobileShiftQueueItem,
     type V1OrderDetailQueueShifts,
     type V1ShiftQueueItem,
@@ -18,7 +24,7 @@ import {
     type HttpResponse,
 } from '@shared/api/httpClient.js';
 
-export type ShiftQueueActor = 'contractor' | 'anon' | 'agent' | 'hr';
+export type ShiftQueueActor = 'contractor' | 'anon' | 'badJwt' | 'agent' | 'hr';
 
 export interface ShiftQueueActorOptions {
     actor?: ShiftQueueActor;
@@ -51,6 +57,9 @@ export class ShiftQueueApi {
         const actor = options.actor ?? 'anon';
         if (actor === 'anon') {
             return {};
+        }
+        if (actor === 'badJwt') {
+            return { Authorization: 'Bearer invalid.jwt.token' };
         }
         if (actor === 'agent') {
             return this.crmAuth.getAuthHeader();
@@ -124,6 +133,70 @@ export class ShiftQueueApi {
             '/v1/orders/contractor/shifts/apply/',
             { shifts: shiftIds },
             { headers: { Authorization: `Bearer ${contractorToken}` } }
+        );
+    }
+
+    async getCrmV1OrderShiftsWithAccepted(
+        orderId: string,
+        options: ShiftQueueActorOptions = {}
+    ): Promise<CrmV1ShiftWithAccepted[]> {
+        const res = await this.getV1OrderShiftsRaw(orderId, { actor: 'agent', ...options });
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/orders/order/${orderId}/shifts/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(crmV1ShiftsListSchema, res.data, `GET /v1/orders/order/${orderId}/shifts/`);
+    }
+
+    async getCrmShiftQueueRaw(orderId: string, options: ShiftQueueActorOptions = {}): Promise<HttpResponse<unknown>> {
+        const headers = await this.resolveHeaders({ actor: 'agent', ...options });
+        return this.client.get<unknown>(`/v1/orders/order/${orderId}/shift-queue/`, {
+            headers,
+            query: options.query,
+        });
+    }
+
+    async getCrmShiftQueue(
+        orderId: string,
+        options: ShiftQueueActorOptions = { actor: 'agent' }
+    ): Promise<CrmShiftQueueItem[]> {
+        const res = await this.getCrmShiftQueueRaw(orderId, options);
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/orders/order/${orderId}/shift-queue/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(crmShiftQueueListSchema, res.data, `GET /v1/orders/order/${orderId}/shift-queue/`);
+    }
+
+    async getCrmShiftQueueDetailRaw(
+        orderId: string,
+        shiftId: string,
+        options: ShiftQueueActorOptions = {}
+    ): Promise<HttpResponse<unknown>> {
+        const headers = await this.resolveHeaders({ actor: 'agent', ...options });
+        return this.client.get<unknown>(`/v1/orders/order/${orderId}/shift-queue/${shiftId}/`, {
+            headers,
+            query: options.query,
+        });
+    }
+
+    async getCrmShiftQueueDetail(
+        orderId: string,
+        shiftId: string,
+        options: ShiftQueueActorOptions = { actor: 'agent' }
+    ): Promise<CrmShiftQueueDetail> {
+        const res = await this.getCrmShiftQueueDetailRaw(orderId, shiftId, options);
+        if (!res.ok) {
+            throw new Error(
+                `GET /v1/orders/order/${orderId}/shift-queue/${shiftId}/ failed (${res.status}): ${safeErrorBody(res.data)}`
+            );
+        }
+        return assertSchema(
+            crmShiftQueueDetailSchema,
+            res.data,
+            `GET /v1/orders/order/${orderId}/shift-queue/${shiftId}/`
         );
     }
 }

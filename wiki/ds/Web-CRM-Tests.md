@@ -13,6 +13,7 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
 - [`order-deeplink`](#order-deeplink)
 - [`order-lunch`](#order-lunch)
 - [`order-search`](#order-search)
+- [`shift-queue`](#shift-queue)
 - [`withdrawn-apply-requests`](#withdrawn-apply-requests)
 
 ---
@@ -183,6 +184,26 @@ CRM-LUNCH-001 edits a seeded order and checks the PATCH payload and stored field
     - `[CRM-ORDERSEARCH-006]` (`@mutating`, non-`@prod`) Deterministic `Архівні` isolation + date-end cutoff: seeds `active` (ending today), `archived`, and `cancelled` orders with `is_open=true` and shared token; proves `Архівні` isolates only archived orders and `Активні` + `Завтра` cuts off active orders outside the selected end-date window.
 - **`order-search.negative.web.spec.ts`**:
     - `[CRM-ORDERSEARCH-004]` (`@prod @prod_safe`) Verifies unauthenticated `/activeOrders` redirect to `/login`, non-matching and special-character search inputs preserve `status=active`, return `0` items, and cause zero runtime errors.
+
+---
+
+<a id="shift-queue"></a>
+
+## DS CRM Shift Queue Demo E2E Tests (`#23595`)
+
+> **Source of Truth:** Redmine [#23595](https://redmine.eco-n-tech.co.uk/issues/23595).
+
+### Run Commands
+
+| Scope / Scenario                                        | Command                                                                                                                                              |
+| :------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headed Demo E2E with video (`dev`, `[CRM-QUEUE-001]`)   | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/ds/crm/specs/shift-queue/ --headed --repeat-each=1` |
+| Headless Demo E2E with video (`dev`, `[CRM-QUEUE-001]`) | `TEST_ENV=dev npx playwright test --config=./config/playwright.config.ts --project=crm tests/web/ds/crm/specs/shift-queue/ --repeat-each=1`          |
+
+### Coverage Summary
+
+- **`shift-queue.positive.web.spec.ts`** (`@ds_crm @mutating @smoke @positive @orders`, Hybrid API+UI, `video: 'on'`):
+    - `[CRM-QUEUE-001]` End-to-end recordable demo of the «Черга на зміну» tab: disabled tab on empty queue (`D3`), active tab showing exactly 2/4 shifts (`1/1` & `0/1`, excluding decoys) on `D2`, confirmed badge + disabled «Підтвердити» guard on full shift, real overlap warning icon on `B` (`D3`), confirming `A` on `0/1` (`PATCH` `200`, backend `assigned`), refusing `B` on `09:00–13:00` (`PATCH` `200`, shift leaves queue, backend `refused`), and zero runtime/console/API errors.
 
 ---
 
