@@ -287,6 +287,16 @@
                     "Plans and test suites MUST follow a strict 3-stage sequence: Stage A (Dataset Definition & Typed Data Builders/Factories) -> Stage B (API-Level Initial Setup: clean slate, create actors/users, seed interconnected entities/states, register in CleanupRegistry) -> Stage C (Test Execution, Dual UI+API Verification, and Guaranteed Teardown).",
                     "Never jump directly into writing test specs before defining what data must exist and which API-level setup creates it deterministically."
                 ]
+            },
+            {
+                "id": "FE_API_FIRST_FLOW_AND_UI_DEMO_VIDEO",
+                "name": "BE-Only vs FE+BE Phased Verification & Mandatory UI Walkthrough Demo Video",
+                "priority": "P0",
+                "rules": [
+                    "Backend-only tasks: cover API contracts, positive, negative, BVA, and OWASP security standards.",
+                    "Frontend / Full-Stack (FE+BE) tasks MUST follow 3 phases: (1) Backend API tests, (2) Full end-to-end API flow without UI proving requests, payloads, validation, responses, and status codes, and (3) UI Walkthrough Demo exercising all UI variations/scenarios for the QA report.",
+                    "Every FE task MUST produce a clean universal H.264 MP4 video (yuv420p, +faststart) in TaskVideo/<issue-id>/ by seeding ALL API data BEFORE opening the browser context and starting recording (zero dead/blank frames)."
+                ]
             }
         ]
     }
