@@ -1,6 +1,6 @@
 ---
 name: redmine-qa-report
-description: Publish a PM-friendly QA report comment to a Redmine issue, attach demo videos (or fallback screenshots) from TaskVideo/<issue-id>/, update the issue status, and assign completed tasks to Katerina Igolkina (PM, user_id=87). Use whenever a task is verified/completed and ready to report in Redmine.
+description: Publish a PM-friendly QA report comment to a Redmine issue, attach demo videos (or fallback screenshots) from TaskVideo/<issue-id>/, and update status/assignee (e.g. Katerina Igolkina, PM, user_id=87) strictly after explicit user confirmation. Use whenever a task is verified/completed and ready to report in Redmine.
 ---
 
 # Redmine QA Report (`redmine-qa-report`)
@@ -9,17 +9,17 @@ Standard post-verification reporting workflow for APPDS tasks in Redmine.
 
 ## Canonical Redmine Reference (DoSpravy - Marketplace)
 
-- **PM Assignee (when task passes/completes):** `Katerina Igolkina` (`assigned_to_id = 87`, `--assign-pm`)
+- **PM Assignee (suggested when task passes/completes):** `Katerina Igolkina` (`assigned_to_id = 87`, `--assign-pm`)
 - **Common QA Statuses:**
   - `8` — `QA`
-  - `9` — `Ready for Stage` (default after QA passes on `dev`)
+  - `9` — `Ready for Stage` (typical after QA passes on `dev`)
   - `10` — `Stage`
-  - `11` — `Ready for Prod` (default after QA passes on `staging`)
+  - `11` — `Ready for Prod` (typical after QA passes on `staging`)
   - `16` — `On Prod`
   - `4` — `Reopened` (if blocking bugs found)
   - `5` — `Closed`
 
-> Always verify exact `allowed_statuses` for the specific ticket via `--inspect` before changing status.
+> **Hard Safety Rule:** NEVER change Redmine status or reassign an issue automatically without explicit user confirmation, so the user never loses visibility of a ticket. Always inspect `allowed_statuses` via `--inspect` first, then ask.
 
 ## Step-by-Step Workflow
 
@@ -31,7 +31,7 @@ node .agents/skills/redmine-qa-report/scripts/post-redmine-qa-report.mjs --inspe
 ```
 
 Inspect the JSON output:
-- `current_status` and `allowed_statuses` (exact valid transitions for this ticket)
+- `current_status`, `assigned_to`, and `allowed_statuses` (exact valid transitions for this ticket)
 - `media.videos` and `media.screenshots` in `TaskVideo/<issue-id>/`
   - **Frontend / Full-Stack tasks:** attach `.mp4` video(s) from `media.recommended` (fallback to `.webm` if no `.mp4`; fallback to `media.screenshots` ONLY if no video exists).
   - **Backend-only tasks:** no media attachment required unless explicitly present in `TaskVideo/<issue-id>/`.
@@ -46,24 +46,29 @@ Write a concise, clear summary in **Ukrainian** aimed at the Product Manager (av
    - Key regression checks (if applicable).
 3. **Notes / Caveats (only if relevant):** mention any deferred items or non-blocking remarks concisely.
 
-### Step 3 — Confirm Target Status (If Not Already Specified)
+### Step 3 — Mandatory Confirmation of Status & Assignee (NEVER Auto-Mutate)
 
-- If the user already specified the target status, use it directly (verifying it is in `allowed_statuses`).
-- Otherwise, ask the user briefly (via `ask_question` using the live `allowed_statuses` from Step 1, recommending `Ready for Stage` for `dev` or `Ready for Prod` for `staging`, plus `Reopened` or `Leave status unchanged`).
-- **Auto-Assign PM Rule:** Whenever the chosen status marks QA as completed/passed (`Ready for Stage (9)`, `Ready for Prod (11)`, `On Prod (16)`, `Closed (5)`), ALWAYS pass `--assign-pm` (`assigned_to_id = 87`, Katerina Igolkina).
+Before running `--post`, ALWAYS ask the user (via `ask_question` with two questions, unless the user already explicitly stated both status AND assignee in their request):
+1. **Target status:** list the live `allowed_statuses` from Step 1 (putting the environment-appropriate default first as `(Recommended)` — e.g. `Ready for Stage` for `dev`, `Ready for Prod` for `staging`) plus `Залишити поточний статус без змін`.
+2. **Target assignee:** list:
+   - `Katerina Igolkina (PM, id=87)` (put `(Recommended)` when task passed QA)
+   - `Залишити поточного виконавця без змін` (show current assignee from `--inspect`)
+   - `Вказати іншого виконавця`
+
+Do NOT modify `status_id` or `assigned_to_id` until the user explicitly confirms both choices.
 
 ### Step 4 — Post Comment, Attachments, Status & Assignee
 
-Save the drafted note to a temporary scratch file and run:
+Save the drafted note to a temporary scratch file and run `--post` with ONLY the confirmed flags:
 ```bash
 node .agents/skills/redmine-qa-report/scripts/post-redmine-qa-report.mjs --post <issue-id> \
   --notes-file <temp-notes-path> \
-  --status-id <chosen-status-id> \
-  --assign-pm \
-  --attach TaskVideo/<issue-id>/<file>
+  [--status-id <confirmed-status-id>] \
+  [--assign-pm | --assigned-to-id <confirmed-user-id>] \
+  [--attach TaskVideo/<issue-id>/<file>]
 ```
-*(Omit `--status-id` if leaving status unchanged; omit `--assign-pm` if reopening/blocking; repeat `--attach` for multiple files.)*
+*(Omit `--status-id` if the user chose to keep the current status; omit `--assign-pm` / `--assigned-to-id` if the user chose to keep the current assignee; repeat `--attach` for multiple files.)*
 
 ### Step 5 — Report Back Concisely
 
-Reply in **1–2 brief Ukrainian sentences** with the clickable Redmine link, updated status, assignee, and list of attached files. Never print or log `REDMINE_API_KEY`.
+Reply in **1–2 brief Ukrainian sentences** with the clickable Redmine link, updated (or unchanged) status, assignee, and list of attached files. Never print or log `REDMINE_API_KEY`.
