@@ -12,7 +12,7 @@ export const orderShiftSchema = z.looseObject({
 export const orderLunchFieldsSchema = z.looseObject({
     is_lunch_paid: z.boolean(),
     lunch_duration: z.number().int().min(0).max(32767).nullable(),
-    lunch_rate: z.union([z.string(), z.number()]).nullable(),
+    lunch_rate: z.union([z.string(), z.number()]).nullable().optional(),
 });
 
 export type OrderLunchFields = z.infer<typeof orderLunchFieldsSchema>;

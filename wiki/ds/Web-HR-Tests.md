@@ -9,6 +9,7 @@ Playwright Web UI тести DS HR / Бізнес-порталу.
 - [`order-address-tab`](#order-address-tab)
 - [`order-cancel-guard`](#order-cancel-guard)
 - [`order-criteria`](#order-criteria)
+- [`order-lunch`](#order-lunch)
 - [`order-security`](#order-security)
 
 ---
@@ -86,6 +87,22 @@ Playwright Web UI тести DS HR / Бізнес-порталу.
     - `[HR-CRITERIA-001]` Logs into HR WorkSpace, captures live BE dictionaries (`order-advantages`, `key-requirements`, `expirience-requirements`), verifies Step 2 (`Переваги замовлення`) renders `З проживанням`, `З бронюванням`, `Нічні зміни`, `На вихідні`, `Робота для підлітків` and Step 3 renders `Своє авто` (`Ключові вимоги`) and `Без досвіду` (`Досвід`) with interactive selection and zero runtime/console/API errors.
 - **`order-criteria.negative.web.spec.ts`**:
     - `[HR-CRITERIA-002]` Verifies unauthenticated `/workspace` redirects to `/login` and never exposes criteria controls or dictionary responses.
+
+---
+
+<a id="order-lunch"></a>
+
+## DS HR Order Lunch
+
+### Run Commands
+
+| Scenario                  | Command                                                                                                                                                 |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Schedule selection on dev | `TEST_ENV=dev npx playwright test --config=config/playwright.config.ts --project=hr tests/web/ds/hr/specs/order-lunch/order-lunch.positive.web.spec.ts` |
+
+### Coverage Summary
+
+HR-LUNCH-007 checks the schedule lunch selector and paid-lunch label. The saved-address fixture supplies setup data for navigation. The form is not submitted.
 
 ---
 

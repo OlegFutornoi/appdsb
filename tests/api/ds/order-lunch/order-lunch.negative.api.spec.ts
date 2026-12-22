@@ -7,13 +7,10 @@ import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { getKyivDateOffset } from '@shared/helpers/feedCalendarCases.js';
 import {
-    assertDecimalEquals,
     buildBaseExternalOrderPayload,
     LUNCH_DURATION_INVALID_BVA_CASES,
     LUNCH_MASS_ASSIGNMENT_CASES,
     LUNCH_PAID_INVALID_BVA_CASES,
-    LUNCH_PAID_MISSING_RATE_CASES,
-    LUNCH_RATE_STRICT_INVALID_BVA_CASES,
     LUNCH_SECURITY_FUZZ_CASES,
     NON_EXISTENT_LUNCH_ORDER_ID,
 } from '@shared/helpers/orderLunchCases.js';
@@ -24,7 +21,7 @@ import {
     resolveTestCategory,
 } from '@tests/api/ds/order-lunch/support/order-lunch.negative.api.support.js';
 
-test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23601', () => {
+test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://redmine.eco-n-tech.co.uk/issues/23601 https://redmine.eco-n-tech.co.uk/issues/23602', () => {
     test.describe(
         'Unauthenticated access probes (OWASP API2)',
         {
@@ -45,7 +42,6 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
                     const minimalPayload = {
                         is_lunch_paid: true,
                         lunch_duration: 30,
-                        lunch_rate: '150.00',
                     };
 
                     const [postAnon, postMalformed, patchAnon, patchMalformed] = await Promise.all([
@@ -75,153 +71,6 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
     );
 
     test.describe(
-        'Validation, BVA & Security Probes (@mutating)',
-        {
-            tag: [
-                '@ds_api', // product
-                '@mutating', // safety
-                '@regression', // level
-                '@negative', // type
-                '@orders', // feature
-            ],
-        },
-        () => {
-            test('[API-LUNCH-008] POST /v1/orders/external/ rejects is_lunch_paid=true when lunch_rate is omitted, null, or empty with 400', async () => {
-                test.setTimeout(60_000);
-                const cleanup = new CleanupRegistry();
-                const ordersApi = new OrdersApi();
-                const contractorsApi = new ContractorsApi();
-
-                try {
-                    const [hrProfile, category] = await Promise.all([
-                        ordersApi.getHrProfile(),
-                        resolveTestCategory(contractorsApi),
-                    ]);
-                    const schedule = { dateStr: getKyivDateOffset(2), startTime: '10:00', endTime: '14:00' };
-
-                    for (const testCase of LUNCH_PAID_MISSING_RATE_CASES) {
-                        const payload = buildBaseExternalOrderPayload({
-                            clientId: hrProfile.company.id,
-                            categoryId: category.id,
-                            categoryName: category.name,
-                            testId: `API-LUNCH-008-${Date.now()}`,
-                            explicitSchedule: schedule,
-                            extraFields: testCase.fields,
-                        });
-                        const res = await ordersApi.createExternalOrderRaw(payload, 'hr');
-                        registerSafetyNetOrderCleanup(ordersApi, res.status, res.data, cleanup, testCase.label);
-                        assertNoServerInfoLeak(res.data);
-                        expect([400, 422], `${testCase.label} must return 400/422, got ${res.status}`).toContain(
-                            res.status
-                        );
-                    }
-                } finally {
-                    await cleanup.runAll();
-                }
-            });
-
-            test('[API-LUNCH-009] PATCH /v1/orders/external/{id}/ rejects paid lunch without lunch_rate (omitted/null/empty), clearing rate while paid, and true->false->true without rate', async () => {
-                test.setTimeout(90_000);
-                const cleanup = new CleanupRegistry();
-                const ordersApi = new OrdersApi();
-                const contractorsApi = new ContractorsApi();
-
-                try {
-                    const category = await resolveTestCategory(contractorsApi);
-                    const runTag = `API-LUNCH-009-${Date.now()}`;
-                    const schedule = { dateStr: getKyivDateOffset(2), startTime: '10:00', endTime: '14:00' };
-
-                    // Seed unpaid order D2
-                    const { order: unpaidOrder } = await ordersApi.createVacancyAsHr({
-                        categoryId: category.id,
-                        categoryName: category.name,
-                        testId: `${runTag}-unpaid`,
-                        explicitSchedule: schedule,
-                    });
-                    cleanup.register(`cleanup unpaid order ${unpaidOrder.id}`, async () => {
-                        await ordersApi.cleanupOrderAsCrm(unpaidOrder.id);
-                    });
-
-                    // 1. Toggle false -> true with omitted / null / "" lunch_rate
-                    for (const testCase of LUNCH_PAID_MISSING_RATE_CASES) {
-                        const res = await ordersApi.patchExternalOrderRaw(unpaidOrder.id, testCase.fields, 'agent');
-                        assertNoServerInfoLeak(res.data);
-                        expect([400, 422], `PATCH ${testCase.label} must return 400/422, got ${res.status}`).toContain(
-                            res.status
-                        );
-                    }
-                    const unchangedUnpaid = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(unpaidOrder.id),
-                        'GET unpaid order after rejected PATCHes'
-                    );
-                    expect(unchangedUnpaid.is_lunch_paid).toBe(false);
-                    expect(unchangedUnpaid.lunch_rate).toBeNull();
-
-                    // 2. Seed paid order D4, try nulling lunch_rate while paid -> 400
-                    const { order: paidOrder } = await ordersApi.createVacancyAsHr({
-                        categoryId: category.id,
-                        categoryName: category.name,
-                        testId: `${runTag}-paid`,
-                        explicitSchedule: schedule,
-                        extraPayloadFields: {
-                            is_lunch_paid: true,
-                            lunch_duration: 45,
-                            lunch_rate: '160.00',
-                        },
-                    });
-                    cleanup.register(`cleanup paid order ${paidOrder.id}`, async () => {
-                        await ordersApi.cleanupOrderAsCrm(paidOrder.id);
-                    });
-
-                    for (const invalidNullRate of [{ lunch_rate: null }, { lunch_rate: '' }]) {
-                        const res = await ordersApi.patchExternalOrderRaw(paidOrder.id, invalidNullRate, 'agent');
-                        assertNoServerInfoLeak(res.data);
-                        expect(
-                            [400, 422],
-                            `PATCH ${JSON.stringify(invalidNullRate)} on paid order must return 400/422, got ${res.status}`
-                        ).toContain(res.status);
-                    }
-                    const stillPaid = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(paidOrder.id),
-                        'GET paid order after rejected rate clear'
-                    );
-                    expect(stillPaid.is_lunch_paid).toBe(true);
-                    assertDecimalEquals(stillPaid.lunch_rate, '160.00', 'paid order rate preserved');
-
-                    // 3. Round-trip sequence: true (with rate) -> false (clears rate) -> true (without rate) => 400
-                    const toUnpaidRes = await ordersApi.patchExternalOrderRaw(
-                        paidOrder.id,
-                        { is_lunch_paid: false },
-                        'agent'
-                    );
-                    expect(toUnpaidRes.status, 'PATCH true->false must succeed').toBe(200);
-                    const cleared = assertSchema(
-                        orderLunchFieldsSchema,
-                        await ordersApi.getOrderAsHr(paidOrder.id),
-                        'GET after true->false'
-                    );
-                    expect(cleared.is_lunch_paid).toBe(false);
-                    expect(cleared.lunch_rate).toBeNull();
-
-                    const reEnableWithoutRate = await ordersApi.patchExternalOrderRaw(
-                        paidOrder.id,
-                        { is_lunch_paid: true },
-                        'agent'
-                    );
-                    assertNoServerInfoLeak(reEnableWithoutRate.data);
-                    expect([400, 422], 'Round-trip true->false->true without lunch_rate must return 400/422').toContain(
-                        reEnableWithoutRate.status
-                    );
-                } finally {
-                    await cleanup.runAll();
-                }
-            });
-        }
-    );
-
-    test.describe(
         'Boundary Value Analysis (BVA)',
         {
             tag: [
@@ -233,7 +82,77 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
             ],
         },
         () => {
-            test('[API-LUNCH-010] POST /v1/orders/external/ enforces BVA on lunch_duration, lunch_rate (strict & business bounds), and is_lunch_paid with zero 5xx leaks', async () => {
+            test('[API-LUNCH-008] PATCH rejects invalid lunch fields and preserves the stored order', async () => {
+                test.setTimeout(90_000);
+                const cleanup = new CleanupRegistry();
+                const ordersApi = new OrdersApi();
+                const contractorsApi = new ContractorsApi();
+                try {
+                    const category = await resolveTestCategory(contractorsApi);
+                    const { order } = await ordersApi.createVacancyAsHr({
+                        categoryId: category.id,
+                        categoryName: category.name,
+                        testId: `API-LUNCH-008-${Date.now()}`,
+                        explicitSchedule: { dateStr: getKyivDateOffset(2), startTime: '10:00', endTime: '14:00' },
+                        extraPayloadFields: { is_lunch_paid: true, lunch_duration: 30 },
+                    });
+                    cleanup.register(`cleanup lunch order ${order.id}`, async () => {
+                        await ordersApi.cleanupOrderAsCrm(order.id);
+                    });
+
+                    const below = await ordersApi.patchExternalOrderRaw(order.id, { lunch_duration: -1 }, 'agent');
+                    assertNoServerInfoLeak(below.data);
+                    expect(below.status).toBe(400);
+                    expect(below.data).toHaveProperty('lunch_duration');
+                    const belowDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(belowDetail.is_lunch_paid).toBe(true);
+                    expect(belowDetail.lunch_duration).toBe(30);
+
+                    const above = await ordersApi.patchExternalOrderRaw(order.id, { lunch_duration: 32768 }, 'agent');
+                    assertNoServerInfoLeak(above.data);
+                    expect(above.status).toBe(400);
+                    expect(above.data).toHaveProperty('lunch_duration');
+                    const aboveDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(aboveDetail.is_lunch_paid).toBe(true);
+                    expect(aboveDetail.lunch_duration).toBe(30);
+
+                    const large = await ordersApi.patchExternalOrderRaw(order.id, { lunch_duration: 999999 }, 'agent');
+                    assertNoServerInfoLeak(large.data);
+                    expect(large.status).toBe(400);
+                    expect(large.data).toHaveProperty('lunch_duration');
+                    const largeDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(largeDetail.is_lunch_paid).toBe(true);
+                    expect(largeDetail.lunch_duration).toBe(30);
+
+                    const invalidDuration = await ordersApi.patchExternalOrderRaw(
+                        order.id,
+                        { lunch_duration: 'abc' },
+                        'agent'
+                    );
+                    assertNoServerInfoLeak(invalidDuration.data);
+                    expect(invalidDuration.status).toBe(400);
+                    expect(invalidDuration.data).toHaveProperty('lunch_duration');
+                    const invalidDurationDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(invalidDurationDetail.is_lunch_paid).toBe(true);
+                    expect(invalidDurationDetail.lunch_duration).toBe(30);
+
+                    const invalidPaid = await ordersApi.patchExternalOrderRaw(
+                        order.id,
+                        { is_lunch_paid: 'notabool' },
+                        'agent'
+                    );
+                    assertNoServerInfoLeak(invalidPaid.data);
+                    expect(invalidPaid.status).toBe(400);
+                    expect(invalidPaid.data).toHaveProperty('is_lunch_paid');
+                    const invalidPaidDetail = await ordersApi.getOrderAsHr(order.id);
+                    expect(invalidPaidDetail.is_lunch_paid).toBe(true);
+                    expect(invalidPaidDetail.lunch_duration).toBe(30);
+                } finally {
+                    await cleanup.runAll();
+                }
+            });
+
+            test('[API-LUNCH-010] POST /v1/orders/external/ enforces BVA on lunch_duration and is_lunch_paid with zero 5xx leaks', async () => {
                 test.setTimeout(90_000);
                 const cleanup = new CleanupRegistry();
                 const ordersApi = new OrdersApi();
@@ -246,11 +165,7 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
                     ]);
                     const schedule = { dateStr: getKyivDateOffset(2), startTime: '10:00', endTime: '14:00' };
 
-                    const allBvaCases = [
-                        ...LUNCH_DURATION_INVALID_BVA_CASES,
-                        ...LUNCH_RATE_STRICT_INVALID_BVA_CASES,
-                        ...LUNCH_PAID_INVALID_BVA_CASES,
-                    ];
+                    const allBvaCases = [...LUNCH_DURATION_INVALID_BVA_CASES, ...LUNCH_PAID_INVALID_BVA_CASES];
 
                     for (const testCase of allBvaCases) {
                         const payload = buildBaseExternalOrderPayload({
@@ -322,7 +237,7 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
                         categoryName: category.name,
                         testId: `API-LUNCH-012-bfla-${Date.now()}`,
                         explicitSchedule: schedule,
-                        extraFields: { is_lunch_paid: true, lunch_duration: 30, lunch_rate: '150.00' },
+                        extraFields: { is_lunch_paid: true, lunch_duration: 30 },
                     });
 
                     const contractorPost = await ordersApi.createExternalOrderRaw(payload, {
@@ -343,7 +258,7 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
 
                     const contractorPatch = await ordersApi.patchExternalOrderRaw(
                         order.id,
-                        { is_lunch_paid: true, lunch_duration: 45, lunch_rate: '200.00' },
+                        { is_lunch_paid: true, lunch_duration: 45 },
                         { token: contractorSession.token }
                     );
                     assertNoServerInfoLeak(contractorPatch.data);
@@ -359,7 +274,7 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
                         'GET order after contractor BFLA PATCH'
                     );
                     expect(afterBfla.is_lunch_paid).toBe(false);
-                    expect(afterBfla.lunch_rate).toBeNull();
+                    expect(afterBfla).not.toHaveProperty('lunch_rate');
 
                     // Missing-object guard (nil UUID as CRM Agent)
                     const missingRes = await ordersApi.patchExternalOrderRaw(
@@ -414,7 +329,7 @@ test.describe('DS Order Paid Lunch API (Negative, BVA & Security) — https://re
                 }
             });
 
-            test('[API-LUNCH-014] OWASP API8 (Injection & XSS): SQLi and XSS payloads in lunch_rate and lunch_duration return 400 with zero server info leaks', async () => {
+            test('[API-LUNCH-014] OWASP API8 (Injection & XSS): SQLi and XSS payloads in lunch_duration return 400 with zero server info leaks', async () => {
                 test.setTimeout(60_000);
                 const cleanup = new CleanupRegistry();
                 const ordersApi = new OrdersApi();
