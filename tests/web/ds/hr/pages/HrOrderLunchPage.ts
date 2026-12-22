@@ -36,10 +36,13 @@ export class HrOrderLunchPage {
 
     async selectThirtyMinutes(): Promise<string> {
         const duration = this.page.getByRole('combobox', { name: 'Тривалість обідньої перерви' });
+        await duration.scrollIntoViewIfNeeded();
         await duration.click();
-        const option = this.page.locator('.ant-select-item-option:visible').getByText('30 хв', { exact: true });
-        await expect(option).toBeVisible();
-        await option.click();
+        await duration.press('Home');
+        for (let index = 0; index < 5; index += 1) {
+            await duration.press('ArrowDown');
+        }
+        await duration.press('Enter');
         await expect(this.page.locator('.ant-select-selector').filter({ has: duration })).toContainText('30 хв');
         const payment = this.page.getByText('Оплачується як робочий час', { exact: true });
         await expect(payment).toBeVisible();
