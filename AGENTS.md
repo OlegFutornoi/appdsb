@@ -11,6 +11,7 @@ This repository uses a stage-based QA workflow. Activate **only** the agent role
 | **3. Debug Failures**         | Active Author Agent                            | `systematic-debugging`, `verification-before-completion`                                                                                       | `logs/`, `dumps/`, `allure-results/`                       |
 | **4. Code Review**            | [qa-reviewer](.agents/agents/qa-reviewer.md)   | `zero-trust-review`, `qa-reviewer`, `playwright-best-practices`, `verification-before-completion`                                              | Changed code, architecture, correctness, and static checks |
 | **5. Commit**                 | Active Agent                                   | `git-commit`                                                                                                                                   | Secret scan, `lint`, `typecheck`, commit                   |
+| **6. Redmine QA Report**      | [qa-reporter](.agents/agents/qa-reporter.md)   | `redmine-qa-report`, `redmine-issue`                                                                                                           | PM summary, `TaskVideo/<id>/` media, status & PM assign    |
 
 ## Project Standards
 
