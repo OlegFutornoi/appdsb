@@ -10,6 +10,7 @@ Standard post-verification reporting workflow for APPDS tasks in Redmine.
 ## Canonical Redmine Reference (DoSpravy - Marketplace)
 
 - **PM Assignee (suggested when task passes/completes):** `Katerina Igolkina` (`assigned_to_id = 87`, `--assign-pm`)
+- **QA Time Tracking Activity:** `QA` (`activity_id = 13`, default for `--hours <float>`)
 - **Common QA Statuses:**
   - `8` — `QA`
   - `9` — `Ready for Stage` (typical after QA passes on `dev`)
@@ -46,18 +47,19 @@ Write a concise, clear summary in **Ukrainian** aimed at the Product Manager (av
    - Key regression checks (if applicable).
 3. **Notes / Caveats (only if relevant):** mention any deferred items or non-blocking remarks concisely.
 
-### Step 3 — Mandatory Confirmation of Status & Assignee (NEVER Auto-Mutate)
+### Step 3 — Mandatory Confirmation of Status, Assignee & Spent Time (NEVER Auto-Mutate)
 
-Before running `--post`, ALWAYS ask the user (via `ask_question` with two questions, unless the user already explicitly stated both status AND assignee in their request):
+Before running `--post`, ALWAYS ask the user (via `ask_question` with three questions, unless the user already explicitly stated them in their request):
 1. **Target status:** list the live `allowed_statuses` from Step 1 (putting the environment-appropriate default first as `(Recommended)` — e.g. `Ready for Stage` for `dev`, `Ready for Prod` for `staging`) plus `Залишити поточний статус без змін`.
 2. **Target assignee:** list:
    - `Katerina Igolkina (PM, id=87)` (put `(Recommended)` when task passed QA)
    - `Залишити поточного виконавця без змін` (show current assignee from `--inspect`)
    - `Вказати іншого виконавця`
+3. **Spent time (`--hours`, activity `QA` `id=13`):** ask how many hours to log on the ticket (e.g. `0.5 год`, `1 год`, `1.5 год`, `2 год`, `Не логувати час` — user can also enter a custom number via Other).
 
-Do NOT modify `status_id` or `assigned_to_id` until the user explicitly confirms both choices.
+Do NOT modify `status_id`, `assigned_to_id`, or log time until the user explicitly confirms.
 
-### Step 4 — Post Comment, Attachments, Status & Assignee
+### Step 4 — Post Comment, Attachments, Status, Assignee & Time Entry
 
 Save the drafted note to a temporary scratch file and run `--post` with ONLY the confirmed flags:
 ```bash
@@ -65,9 +67,10 @@ node .agents/skills/redmine-qa-report/scripts/post-redmine-qa-report.mjs --post 
   --notes-file <temp-notes-path> \
   [--status-id <confirmed-status-id>] \
   [--assign-pm | --assigned-to-id <confirmed-user-id>] \
+  [--hours <confirmed-hours> --activity-id 13] \
   [--attach TaskVideo/<issue-id>/<file>]
 ```
-*(Omit `--status-id` if the user chose to keep the current status; omit `--assign-pm` / `--assigned-to-id` if the user chose to keep the current assignee; repeat `--attach` for multiple files.)*
+*(Omit `--status-id` if leaving status unchanged; omit `--assign-pm` / `--assigned-to-id` if leaving assignee unchanged; omit `--hours` if not logging time; or use `--log-time <issue-id> --hours <float>` standalone.)*
 
 ### Step 5 — Report Back Concisely
 

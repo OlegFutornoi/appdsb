@@ -20,5 +20,6 @@ After a task is implemented and verified, prepare and publish a concise, PM-frie
 4. **Mandatory Confirmation Gate (NEVER skip):** ALWAYS ask the user explicitly before updating Redmine:
    - **Target status:** offer live `allowed_statuses` (recommending `Ready for Stage` for `dev` or `Ready for Prod` for `staging`, plus `Leave status unchanged`).
    - **Target assignee:** offer **Katerina Igolkina** (`id=87`, recommended when completing), **Leave current assignee unchanged**, or another person.
-   - Do **NOT** execute `--post` with `--status-id` or `--assign-pm` / `--assigned-to-id` until the user explicitly confirms both.
+   - **Spent time (`--hours`, activity `QA` `id=13`):** ask how many hours to log on the ticket (or skip time logging).
+   - Do **NOT** execute `--post` with `--status-id`, `--assign-pm`/`--assigned-to-id`, or `--hours` until the user explicitly confirms.
 5. After explicit confirmation, execute `--post` via `post-redmine-qa-report.mjs` and reply in 1–2 brief Ukrainian sentences with the Redmine URL, new status, assignee, and attached files.

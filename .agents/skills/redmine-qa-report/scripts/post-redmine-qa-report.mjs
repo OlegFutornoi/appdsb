@@ -17,6 +17,8 @@ import process from 'node:process';
 const DEFAULT_REDMINE_URL = 'https://redmine.eco-n-tech.co.uk';
 const PM_USER_ID = 87; // Katerina Igolkina (PM)
 const PM_USER_NAME = 'Katerina Igolkina';
+const QA_ACTIVITY_ID = 13; // QA time_entry activity
+const QA_ACTIVITY_NAME = 'QA';
 
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.webm']);
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -99,6 +101,9 @@ function parseArgs(argv) {
         statusId: null,
         assignedToId: null,
         assignPm: false,
+        hours: null,
+        activityId: QA_ACTIVITY_ID,
+        timeComments: '',
         attachments: [],
         dryRun: false,
     };
@@ -111,6 +116,9 @@ function parseArgs(argv) {
         } else if (arg === '--post') {
             opts.mode = 'post';
             opts.issueId = normalizeIssueId(argv[++i]);
+        } else if (arg === '--log-time') {
+            opts.mode = 'log-time';
+            opts.issueId = normalizeIssueId(argv[++i]);
         } else if (arg === '--notes-file') {
             opts.notesFile = argv[++i];
         } else if (arg === '--notes') {
@@ -121,6 +129,12 @@ function parseArgs(argv) {
             opts.assignedToId = Number(argv[++i]);
         } else if (arg === '--assign-pm') {
             opts.assignPm = true;
+        } else if (arg === '--hours') {
+            opts.hours = Number(argv[++i]);
+        } else if (arg === '--activity-id') {
+            opts.activityId = Number(argv[++i]);
+        } else if (arg === '--time-comments') {
+            opts.timeComments = argv[++i] ?? '';
         } else if (arg === '--attach') {
             opts.attachments.push(argv[++i]);
         } else if (arg === '--dry-run') {
@@ -131,7 +145,7 @@ function parseArgs(argv) {
     }
 
     if (!opts.mode || !opts.issueId) {
-        throw new Error('Specify --inspect <issue-id> or --post <issue-id>.');
+        throw new Error('Specify --inspect <issue-id>, --post <issue-id>, or --log-time <issue-id>.');
     }
     return opts;
 }
@@ -157,7 +171,9 @@ async function runInspect(issueId, config) {
                 assigned_to: issue.assigned_to || null,
                 author: issue.author || null,
                 allowed_statuses: issue.allowed_statuses || [],
+                spent_hours: issue.spent_hours ?? 0,
                 pm_default: { id: PM_USER_ID, name: PM_USER_NAME },
+                qa_activity: { id: QA_ACTIVITY_ID, name: QA_ACTIVITY_NAME },
                 media,
             },
             null,
@@ -200,6 +216,40 @@ async function uploadAttachment(filePath, config) {
     };
 }
 
+async function logTimeEntry(issueId, hours, activityId, comments, config, dryRun) {
+    if (!Number.isFinite(hours) || hours <= 0) {
+        throw new Error(`Invalid --hours value: "${hours}". Must be a positive number (e.g. 0.5, 1, 1.5).`);
+    }
+    const timeEntryPayload = {
+        issue_id: Number(issueId),
+        hours,
+        activity_id: Number.isInteger(activityId) && activityId > 0 ? activityId : QA_ACTIVITY_ID,
+        ...(comments ? { comments } : {}),
+    };
+    if (dryRun) {
+        return { dryRun: true, url: `${config.baseUrl}/time_entries.json`, time_entry: timeEntryPayload };
+    }
+    const res = await fetch(`${config.baseUrl}/time_entries.json`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Redmine-API-Key': config.apiKey,
+        },
+        body: JSON.stringify({ time_entry: timeEntryPayload }),
+        signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`POST /time_entries.json failed (${res.status}): ${err.slice(0, 300)}`);
+    }
+    const data = await res.json();
+    return {
+        id: data?.time_entry?.id ?? null,
+        hours: data?.time_entry?.hours ?? hours,
+        activity_id: timeEntryPayload.activity_id,
+    };
+}
+
 async function runPost(opts, config) {
     let notes = opts.notes ?? '';
     if (opts.notesFile) {
@@ -219,6 +269,10 @@ async function runPost(opts, config) {
     }
 
     if (opts.dryRun) {
+        const timeDryRun =
+            opts.hours !== null
+                ? await logTimeEntry(opts.issueId, opts.hours, opts.activityId, opts.timeComments, config, true)
+                : null;
         console.log(
             JSON.stringify(
                 {
@@ -226,6 +280,7 @@ async function runPost(opts, config) {
                     url: `${config.baseUrl}/issues/${opts.issueId}.json`,
                     issue: issuePayload,
                     attachments: opts.attachments.map((a) => path.resolve(a)),
+                    time_entry: timeDryRun,
                 },
                 null,
                 2
@@ -261,6 +316,11 @@ async function runPost(opts, config) {
         throw new Error(`PUT /issues/${opts.issueId}.json failed (${res.status}): ${err.slice(0, 300)}`);
     }
 
+    const loggedTime =
+        opts.hours !== null
+            ? await logTimeEntry(opts.issueId, opts.hours, opts.activityId, opts.timeComments, config, false)
+            : null;
+
     console.log(
         JSON.stringify(
             {
@@ -270,6 +330,7 @@ async function runPost(opts, config) {
                 status_id: issuePayload.status_id ?? null,
                 assigned_to_id: issuePayload.assigned_to_id ?? null,
                 attached: uploads.map((u) => u.filename),
+                time_entry: loggedTime,
             },
             null,
             2
@@ -282,6 +343,16 @@ const config = loadRedmineConfig();
 
 if (opts.mode === 'inspect') {
     await runInspect(opts.issueId, config);
+} else if (opts.mode === 'log-time') {
+    const result = await logTimeEntry(
+        opts.issueId,
+        opts.hours,
+        opts.activityId,
+        opts.timeComments,
+        config,
+        opts.dryRun
+    );
+    console.log(JSON.stringify({ ok: true, issue_id: Number(opts.issueId), time_entry: result }, null, 2));
 } else {
     await runPost(opts, config);
 }

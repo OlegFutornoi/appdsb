@@ -26,7 +26,7 @@ export const deviceUidSchema = z.looseObject({
     user: z.string().uuid(),
     device_id: z.string().min(1),
     device_type: z.enum(DEVICE_TYPES),
-    app_version: z.string().nullable(),
+    app_version: z.string().nullable().optional(),
 });
 
 export const deviceUidListResponseSchema = z.looseObject({

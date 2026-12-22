@@ -747,3 +747,78 @@ export async function waitForAppPush(params: {
         return result;
     });
 }
+
+export interface SoundPushSyslogResult {
+    totalLines: number;
+    soundRelatedLines: string[];
+    orderInviteCafLines: string[];
+    apsdToworkLines: string[];
+    error?: string;
+}
+
+const SOUND_PUSH_SYSLOG_REGEX =
+    /order_invite|\.caf\b|aps\.sound|hasSound|soundName|sound\b|tone|TLAlert|ToneLibrary|BulletinBoard|usernotifications|UNNotification|apsd|com\.towork|FirebaseMessaging|didReceiveRemoteNotification|AudioServices|SystemSound/i;
+
+const ORDER_INVITE_CAF_REGEX = /order_invite\.caf|order_invite/i;
+
+function sanitizeSyslogLine(line: string): string {
+    return line
+        .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [MASKED]')
+        .replace(/\+380\d{9}\b/g, '+380[MASKED]')
+        .replace(/(sessionid|csrfmiddlewaretoken|access_token|refresh_token)=[^;\s&]+/gi, '$1=[MASKED]')
+        .replace(/\b[A-Za-z0-9_-]{20,}:[A-Za-z0-9_-]{40,}\b/g, '[FCM_TOKEN_MASKED]')
+        .replace(/\b[0-9a-f]{64}\b/gi, '[APNS_TOKEN_MASKED]');
+}
+
+/**
+ * Captures sanitized iOS syslog lines related to APNs payload sound (`order_invite.caf`, `TLAlert`,
+ * `usernotifications`, `apsd`, `com.towork`) and persists a forensic dump in `logs/`.
+ */
+export async function captureIosSoundPushSyslog(testId: string, label: string): Promise<SoundPushSyslogResult> {
+    try {
+        const rawEntries = (await driver.getLogs('syslog')) as Array<{ message?: string; timestamp?: number } | string>;
+        const lines = rawEntries.map((entry) =>
+            sanitizeSyslogLine(
+                typeof entry === 'string' ? entry : `${entry.timestamp ?? ''} ${entry.message ?? ''}`.trim()
+            )
+        );
+        const soundRelatedLines = lines.filter((l) => SOUND_PUSH_SYSLOG_REGEX.test(l));
+        const orderInviteCafLines = lines.filter((l) => /com\.towork/i.test(l) && ORDER_INVITE_CAF_REGEX.test(l));
+        const apsdToworkLines = lines.filter(
+            (l) => /com\.towork/i.test(l) && /apsd|notif|push|sound|alert|tone|user|bulletin|deliver|receiv/i.test(l)
+        );
+
+        const report = [
+            `=== iOS Push Sound Forensic Syslog (${testId} / ${label}) ===`,
+            `Total raw syslog lines: ${lines.length}`,
+            `com.towork order_invite / .caf matched lines: ${orderInviteCafLines.length}`,
+            `com.towork APNs / UNServer / sound / alert lines: ${apsdToworkLines.length}`,
+            `All sound/push related lines: ${soundRelatedLines.length}`,
+            '',
+            '--- com.towork order_invite / .caf Lines ---',
+            ...(orderInviteCafLines.length > 0 ? orderInviteCafLines.slice(-100) : ['(NONE FOUND)']),
+            '',
+            '--- com.towork APNs / UNServer / Sound / Alert Lines (last 200) ---',
+            ...(apsdToworkLines.length > 0 ? apsdToworkLines.slice(-200) : ['(NONE FOUND)']),
+            '',
+            '--- Sound / UNNotification / apsd Lines (last 200) ---',
+            ...(soundRelatedLines.length > 0 ? soundRelatedLines.slice(-200) : ['(NONE FOUND)']),
+        ].join('\n');
+
+        const fileName = `${testId.toLowerCase()}-${label.toLowerCase()}-sound-syslog.txt`;
+        await allure.addAttachment(fileName, report, 'text/plain');
+        const logsDir = path.resolve(process.cwd(), 'logs');
+        fs.mkdirSync(logsDir, { recursive: true });
+        fs.writeFileSync(path.join(logsDir, fileName), report, 'utf8');
+
+        return {
+            totalLines: lines.length,
+            soundRelatedLines,
+            orderInviteCafLines,
+            apsdToworkLines,
+        };
+    } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        return { totalLines: 0, soundRelatedLines: [], orderInviteCafLines: [], apsdToworkLines: [], error: errorMsg };
+    }
+}

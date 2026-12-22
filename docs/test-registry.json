@@ -1,29 +1,29 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 563,
+        "totalTests": 567,
         "byDomain": {
-            "DS API": 227,
+            "DS API": 230,
             "DSB API": 144,
             "Infra": 16,
             "DS CRM Web": 30,
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
-            "DS E2E": 17,
+            "DS E2E": 18,
             "DS HR Web": 16,
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 203,
-            "@smoke": 159,
-            "@regression": 491,
-            "@positive": 329,
-            "@mutating": 427,
-            "@orders": 416,
-            "@negative": 219,
-            "@boundary": 123,
-            "@security": 137,
+            "@ds_api": 206,
+            "@smoke": 160,
+            "@regression": 495,
+            "@positive": 332,
+            "@mutating": 431,
+            "@orders": 420,
+            "@negative": 220,
+            "@boundary": 124,
+            "@security": 138,
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
@@ -32,13 +32,13 @@
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 30,
-            "@ds": 58,
+            "@ds": 59,
             "@launch": 9,
             "@dsb": 26,
             "@dsb_crm_api": 71,
             "@profile": 24,
             "@dsb_crm": 42,
-            "@e2e": 17,
+            "@e2e": 18,
             "@ds_hr": 16,
             "@known_bug": 3,
             "@dsb_hr": 4
@@ -2162,6 +2162,63 @@
             "severity": "normal",
             "file": "tests/api/ds/crm-invites/crm-invites.negative.api.spec.ts",
             "line": 332
+        },
+        {
+            "id": "API-INVPUSH-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-invite-push",
+            "suite": "DS Order Invite Push Dispatch API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23678",
+            "title": "order_invite dispatch succeeds across iOS legacy, Android legacy/current, dual iOS+Android, and pushless contractor without decoy leakage",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-invite-push/order-invite-push.positive.api.spec.ts",
+            "line": 13
+        },
+        {
+            "id": "API-INVPUSH-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-invite-push",
+            "suite": "DS Order Invite Push Dispatch API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23678",
+            "title": "Control non-order_invite flow (open vacancy activation new_job push) succeeds with active iOS+Android devices",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-invite-push/order-invite-push.positive.api.spec.ts",
+            "line": 88
+        },
+        {
+            "id": "API-INVPUSH-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "order-invite-push",
+            "suite": "DS Order Invite Push Dispatch API (Negative & Security) — https://redmine.eco-n-tech.co.uk/issues/23678",
+            "title": "Auth 401, Contractor BFLA 403, invalid/nil UUIDs, duplicate invite guard, and invalid device_uid payloads return 4xx without 500 or stack leaks",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/order-invite-push/order-invite-push.negative.api.spec.ts",
+            "line": 16
         },
         {
             "id": "API-LUNCH-001",
@@ -10123,6 +10180,25 @@
             "severity": "critical",
             "file": "tests/e2e/ds/milestone-push/shift-reminder-end-push.positive.e2e.spec.ts",
             "line": 32
+        },
+        {
+            "id": "E2E-PUSH-004",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Notifications — Personal Invite Sound & Delivery (order_invite) — https://redmine.eco-n-tech.co.uk/issues/23678",
+            "title": "should deliver order_invite push to DS iOS on real iPhone and capture un-drained APNs/sound forensic syslog",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@positive",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/milestone-push/order-invite-push.positive.e2e.spec.ts",
+            "line": 36
         },
         {
             "id": "E2E-RATE-001",
