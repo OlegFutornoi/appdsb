@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 588,
+        "totalTests": 592,
         "byDomain": {
             "DS API": 246,
             "DSB API": 144,
@@ -10,17 +10,17 @@
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
-            "DS E2E": 18,
+            "DS E2E": 22,
             "DS HR Web": 16,
             "DSB HR Web": 4
         },
         "byTag": {
             "@ds_api": 222,
             "@smoke": 166,
-            "@regression": 511,
+            "@regression": 515,
             "@positive": 345,
-            "@mutating": 452,
-            "@orders": 441,
+            "@mutating": 456,
+            "@orders": 445,
             "@negative": 228,
             "@boundary": 131,
             "@security": 144,
@@ -32,13 +32,13 @@
             "@dsb_hr_api": 6,
             "@registration": 13,
             "@ds_crm": 35,
-            "@ds": 59,
+            "@ds": 63,
             "@launch": 9,
             "@dsb": 26,
             "@dsb_crm_api": 71,
             "@profile": 24,
             "@dsb_crm": 42,
-            "@e2e": 18,
+            "@e2e": 22,
             "@ds_hr": 16,
             "@known_bug": 3,
             "@dsb_hr": 4
@@ -10591,6 +10591,78 @@
             "severity": "critical",
             "file": "tests/e2e/ds/milestone-push/order-invite-push.positive.e2e.spec.ts",
             "line": 36
+        },
+        {
+            "id": "E2E-PUSH23739-001",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Table Audit (#20, #21, #22, #4) — https://redmine.eco-n-tech.co.uk/issues/23739",
+            "title": "should trigger and inspect row #20 ASSIGNED_SHIFT push (is_open=false, Mykolaiv, 1 UAH)",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/milestone-push/push-table-23739.e2e.spec.ts",
+            "line": 83
+        },
+        {
+            "id": "E2E-PUSH23739-002",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Table Audit (#20, #21, #22, #4) — https://redmine.eco-n-tech.co.uk/issues/23739",
+            "title": "should trigger and inspect row #21 FIRST_FINISHED_SHIFT and negative row #22 SHIFT_CONFIRMED (Mykolaiv, 1 UAH)",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "critical",
+            "file": "tests/e2e/ds/milestone-push/push-table-23739.e2e.spec.ts",
+            "line": 157
+        },
+        {
+            "id": "E2E-PUSH23739-003",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Push Table Audit (#20, #21, #22, #4) — https://redmine.eco-n-tech.co.uk/issues/23739",
+            "title": "should verify row #4 docs verified has no separate FCM push vs control row #5 READY_FOR_SIGN_SERVICE_CONTRACT",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/e2e/ds/milestone-push/push-table-23739.e2e.spec.ts",
+            "line": 241
+        },
+        {
+            "id": "E2E-PUSH23739-004",
+            "domain": "DS E2E",
+            "runner": "wdio-e2e",
+            "feature": "milestone-push",
+            "suite": "E2E Seed Rows #3 & #7 on PROD (Keep Alive for 24h Beat) — https://redmine.eco-n-tech.co.uk/issues/23739",
+            "title": "should seed pending service_contract (#3) and agreed shift (#7) on PROD and keep contractor logged in on iPhone",
+            "tags": [
+                "@e2e",
+                "@ds",
+                "@regression",
+                "@mutating",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/e2e/ds/milestone-push/seed-rows-3-7-prod.e2e.spec.ts",
+            "line": 30
         },
         {
             "id": "E2E-RATE-001",
