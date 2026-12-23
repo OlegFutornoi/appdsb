@@ -1,37 +1,37 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 588,
+        "totalTests": 604,
         "byDomain": {
             "DS API": 246,
             "DSB API": 144,
             "Infra": 16,
-            "DS CRM Web": 35,
+            "DS CRM Web": 43,
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
             "DS E2E": 18,
-            "DS HR Web": 16,
+            "DS HR Web": 24,
             "DSB HR Web": 4
         },
         "byTag": {
             "@ds_api": 222,
-            "@smoke": 166,
-            "@regression": 511,
-            "@positive": 345,
-            "@mutating": 452,
-            "@orders": 441,
-            "@negative": 228,
-            "@boundary": 131,
-            "@security": 144,
+            "@smoke": 168,
+            "@regression": 527,
+            "@positive": 355,
+            "@mutating": 464,
+            "@orders": 457,
+            "@negative": 233,
+            "@boundary": 133,
+            "@security": 146,
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
-            "@prod_safe": 136,
+            "@prod_safe": 140,
             "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 35,
+            "@ds_crm": 43,
             "@ds": 59,
             "@launch": 9,
             "@dsb": 26,
@@ -39,7 +39,7 @@
             "@profile": 24,
             "@dsb_crm": 42,
             "@e2e": 18,
-            "@ds_hr": 16,
+            "@ds_hr": 24,
             "@known_bug": 3,
             "@dsb_hr": 4
         }
@@ -5919,6 +5919,152 @@
             "line": 100
         },
         {
+            "id": "CRM-SHIFTRATE-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM desktop 1440x900 renders per-interval rates for multi-rate D1 and single-rate D2",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.positive.web.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "CRM-SHIFTRATE-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM mobile 390x844 renders same interval rates without horizontal overflow",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.positive.web.spec.ts",
+            "line": 59
+        },
+        {
+            "id": "CRM-SHIFTRATE-003",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM edit updates interval rate, sends shift_cost in PATCH for all shifts of interval and persists",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.positive.web.spec.ts",
+            "line": 101
+        },
+        {
+            "id": "CRM-SHIFTRATE-004",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM edit: adding new shift time adds interval row and saves; Cancel reverts without PATCH",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.positive.web.spec.ts",
+            "line": 159
+        },
+        {
+            "id": "CRM-SHIFTRATE-005",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM Sidebar shows range for D1 & single rate for D2; Premoderation shows D5 rate without sorting",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.positive.web.spec.ts",
+            "line": 208
+        },
+        {
+            "id": "CRM-SHIFTRATE-006",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM rate BVA: 1 and 9999 succeed; 10000, 200.5, abc and 0 block save",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.negative.web.spec.ts",
+            "line": 23
+        },
+        {
+            "id": "CRM-SHIFTRATE-007",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "CRM edit blocks PATCH when newly added shift interval has empty rate and leaves DB unchanged",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.negative.web.spec.ts",
+            "line": 66
+        },
+        {
+            "id": "CRM-SHIFTRATE-008",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "order-shift-rates",
+            "suite": "DS CRM Order Shift Rates (Security & Route Guard) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Guest on CRM /activeOrders redirects to /login; XSS in search does not execute",
+            "tags": [
+                "@ds_crm",
+                "@prod_safe",
+                "@regression",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/order-shift-rates/crmShiftRates.negative.web.spec.ts",
+            "line": 112
+        },
+        {
             "id": "CRM-WITHDRAW-001",
             "domain": "DS CRM Web",
             "runner": "playwright-crm",
@@ -11023,6 +11169,153 @@
             "severity": "normal",
             "file": "tests/web/ds/hr/specs/order-security/order-security.negative.web.spec.ts",
             "line": 18
+        },
+        {
+            "id": "HR-SHIFTRATE-001",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Step 5 removes global rate, renders per-shift rate inputs and day/night icons",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.positive.web.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "HR-SHIFTRATE-002",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Review step edits shift rate, sends min hourly_rate + per-shift rates in POST and persists",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.positive.web.spec.ts",
+            "line": 46
+        },
+        {
+            "id": "HR-SHIFTRATE-003",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Same shift time with different rates stays separate on Repeat (no merging)",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.positive.web.spec.ts",
+            "line": 88
+        },
+        {
+            "id": "HR-SHIFTRATE-004",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "HR Order Details show per-shift rate & Night badge; Repeat preserves shift_cost and fallback on 0",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.positive.web.spec.ts",
+            "line": 114
+        },
+        {
+            "id": "HR-SHIFTRATE-005",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Positive) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "HR Workspace shows rate column without sorting and displays rates for D1 and D2",
+            "tags": [
+                "@ds_hr",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.positive.web.spec.ts",
+            "line": 156
+        },
+        {
+            "id": "HR-SHIFTRATE-006",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Step 5 enforces exact 03:00 night boundary (sun vs moon icons)",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@boundary"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.negative.web.spec.ts",
+            "line": 18
+        },
+        {
+            "id": "HR-SHIFTRATE-007",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Step 5 blocks advancing when shift rate is empty or invalid with zero runtime errors",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.negative.web.spec.ts",
+            "line": 48
+        },
+        {
+            "id": "HR-SHIFTRATE-008",
+            "domain": "DS HR Web",
+            "runner": "playwright-hr",
+            "feature": "order-shift-rates",
+            "suite": "DS HR Order Shift Rates (Negative & Boundary) — https://redmine.eco-n-tech.co.uk/issues/23603",
+            "title": "Unauthenticated guest on HR /workspace redirects to /login with zero data leak",
+            "tags": [
+                "@ds_hr",
+                "@prod_safe",
+                "@regression",
+                "@negative",
+                "@orders",
+                "@security"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/hr/specs/order-shift-rates/hrShiftRates.negative.web.spec.ts",
+            "line": 72
         }
     ]
 }
