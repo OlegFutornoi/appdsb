@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 570,
+        "totalTests": 584,
         "byDomain": {
-            "DS API": 233,
+            "DS API": 243,
             "DSB API": 144,
             "Infra": 16,
-            "DS CRM Web": 30,
+            "DS CRM Web": 34,
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
@@ -15,15 +15,15 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 209,
-            "@smoke": 161,
-            "@regression": 498,
-            "@positive": 334,
-            "@mutating": 434,
-            "@orders": 423,
-            "@negative": 221,
-            "@boundary": 125,
-            "@security": 139,
+            "@ds_api": 219,
+            "@smoke": 166,
+            "@regression": 507,
+            "@positive": 343,
+            "@mutating": 448,
+            "@orders": 437,
+            "@negative": 226,
+            "@boundary": 129,
+            "@security": 143,
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
@@ -31,7 +31,7 @@
             "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 30,
+            "@ds_crm": 34,
             "@ds": 59,
             "@launch": 9,
             "@dsb": 26,
@@ -918,6 +918,194 @@
             "severity": "normal",
             "file": "tests/api/ds/crm-shift-queue/crm-shift-queue.flow.api.spec.ts",
             "line": 32
+        },
+        {
+            "id": "API-CSB-001",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Smoke CRUD, transitions, and failed cascade",
+            "title": "Empty list for fresh contractor, POST passed without check_date defaults to today and is_valid=true",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 27
+        },
+        {
+            "id": "API-CSB-002",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Smoke CRUD, transitions, and failed cascade",
+            "title": "POST pending with date/comment then PATCH pending -> passed -> failed -> passed preserves id",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 70
+        },
+        {
+            "id": "API-CSB-003",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Regression comment handling, expiry, and auto-pending on apply",
+            "title": "PATCH comment/date preserves status; status+comment preserves comment; status without comment clears it",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 178
+        },
+        {
+            "id": "API-CSB-004",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Regression comment handling, expiry, and auto-pending on apply",
+            "title": "Expired check (passed + old check_date) and renewal to passed with today date",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 228
+        },
+        {
+            "id": "API-CSB-005",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Regression comment handling, expiry, and auto-pending on apply",
+            "title": "Applying to SB shift auto-sets security check status=pending and clears old comment",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 272
+        },
+        {
+            "id": "API-CSB-006",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Smoke CRUD, transitions, and failed cascade",
+            "title": "PATCH status=failed refuses SB shift (D4) while decoy non-SB shift (D5) stays applied",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 117
+        },
+        {
+            "id": "API-CSB-007",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Validation, boundary, method restrictions, and RBAC/BOLA",
+            "title": "Data-driven invalid POST payloads return 400 and create no record",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 29
+        },
+        {
+            "id": "API-CSB-008",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Validation, boundary, method restrictions, and RBAC/BOLA",
+            "title": "Data-driven invalid PATCH payloads return 400/404 and leave record unchanged",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 61
+        },
+        {
+            "id": "API-CSB-009",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Validation, boundary, method restrictions, and RBAC/BOLA",
+            "title": "RBAC/BOLA matrix: anon -> 401, contractor/hr -> 403 on GET/POST/PATCH without mutating state",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 104
+        },
+        {
+            "id": "API-CSB-010",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Validation, boundary, method restrictions, and RBAC/BOLA",
+            "title": "DELETE /security-checks/{check_id}/ returns 405 Method Not Allowed and keeps record",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 148
         },
         {
             "id": "API-DEEPLINK-001",
@@ -5085,6 +5273,78 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/order-clone/order-clone.negative.web.spec.ts",
             "line": 19
+        },
+        {
+            "id": "CRM-CSB-001",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "contractor-security-checks",
+            "suite": "Smoke add and edit-to-failed flows",
+            "title": "Add Passed security check via UI modal -> POST 2xx, card visible, persisted in API",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
+            "line": 25
+        },
+        {
+            "id": "CRM-CSB-002",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "contractor-security-checks",
+            "suite": "Smoke add and edit-to-failed flows",
+            "title": "Click card -> edit to Failed with confirmation dialog -> PATCH 200, comment preserved, SB shift refused",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@smoke",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
+            "line": 79
+        },
+        {
+            "id": "CRM-CSB-003",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "contractor-security-checks",
+            "suite": "Regression pending and expired badge rendering with renewal",
+            "title": "Displays На перевірці and Прострочено badges and renews check to Пройдено via API",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
+            "line": 157
+        },
+        {
+            "id": "CRM-CSB-004",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "contractor-security-checks",
+            "suite": "Guards: cancel failed dialog, no delete button, required company validation",
+            "title": "Cancel Failed confirmation sends no PATCH; edit modal has no delete button; add modal requires company",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.negative.web.spec.ts",
+            "line": 24
         },
         {
             "id": "CRM-DEEPLINK-001",

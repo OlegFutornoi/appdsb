@@ -1,6 +1,6 @@
 export const CRM_SHIFT_QUEUE_NIL_UUID = '00000000-0000-0000-0000-000000000000';
 export const CRM_SHIFT_QUEUE_FULL_ERROR_SUBSTRING = 'maximum number of employees already assigned';
-export const CRM_SHIFT_QUEUE_SB_BYPASS_ERROR_SUBSTRING = 'security check';
+export const CRM_SHIFT_QUEUE_SB_BYPASS_ERROR_SUBSTRING = 'security_check';
 
 export interface CrmShiftQueueUuidBvaCase {
     label: string;
