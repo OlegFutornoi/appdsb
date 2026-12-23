@@ -2,6 +2,7 @@ import { expect } from '@wdio/globals';
 import type { HomeScreen } from '@ds/screens/HomeScreen.js';
 import type { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import type { MyShiftsScreen } from '@ds/screens/MyShiftsScreen.js';
+import { pollUntil } from '@shared/helpers/polling.js';
 
 export async function loginAndOpenTasks(
     homeScreen: HomeScreen,
@@ -34,13 +35,33 @@ export async function loginSeededContractorAndOpenPlanned(
     await homeScreen.waitForLoaded();
     expect(await homeScreen.isAuthenticated()).toBe(true);
 
-    const bottomBadge = await myShiftsScreen.hasTasksTabBadge({ expectPresent: true });
+    const bottomBadge = await pollUntil(
+        async () => {
+            const sample = await myShiftsScreen.hasTasksTabBadge({ expectPresent: true });
+            return sample.detected ? sample : null;
+        },
+        {
+            timeoutMs: 8_000,
+            intervalMs: 800,
+            description: 'orange pulsing badge on bottom "Завдання" tab',
+        }
+    );
     expect(bottomBadge.detected).toBe(true);
 
     await homeScreen.openTasksTab();
     await myShiftsScreen.waitForLoaded();
 
-    const tabBadge = await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true });
+    const tabBadge = await pollUntil(
+        async () => {
+            const sample = await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true });
+            return sample.detected ? sample : null;
+        },
+        {
+            timeoutMs: 8_000,
+            intervalMs: 800,
+            description: 'orange pulsing badge on "Пропозиції вам" tab',
+        }
+    );
     expect(tabBadge.detected).toBe(true);
 }
 

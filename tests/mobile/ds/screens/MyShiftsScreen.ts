@@ -49,12 +49,12 @@ export class MyShiftsScreen extends BaseScreen {
 
     private get declineScreenHeaderSelector(): string {
         return this.byPredicate(
-            'name CONTAINS "Шкода, що ви відмовились" OR label CONTAINS "Шкода, що ви відмовились"'
+            'name CONTAINS "Шкода, що ви відмовились" OR label CONTAINS "Шкода, що ви відмовились" OR name CONTAINS "Шкода, що ти відмовився" OR label CONTAINS "Шкода, що ти відмовився" OR name CONTAINS "Чому ти відмовився" OR label CONTAINS "Чому ти відмовився"'
         );
     }
 
     private get declineReasonInputSelector(): string {
-        return this.byPredicate('type == "XCUIElementTypeTextField"');
+        return this.byPredicate('type == "XCUIElementTypeTextField" OR type == "XCUIElementTypeTextView"');
     }
 
     private get declineReasonChipSelector(): string {
@@ -398,11 +398,13 @@ export class MyShiftsScreen extends BaseScreen {
     }
 
     async dismissPostConfirmIfPresent(): Promise<void> {
-        if (await this.isDisplayed(this.plannedHeaderSelector, 1500)) {
+        if (await this.isDisplayed(this.viewMyTasksButtonSelector, 5000)) {
+            await this.tap(this.viewMyTasksButtonSelector, 'Dismiss confirmation screen');
+            await this.waitForLoaded(10_000);
             return;
         }
-        if (await this.isDisplayed(this.viewMyTasksButtonSelector, 4000)) {
-            await this.tap(this.viewMyTasksButtonSelector, 'Dismiss confirmation screen');
+        if (await this.isDisplayed(this.plannedHeaderSelector, 2000)) {
+            return;
         }
     }
 
