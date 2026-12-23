@@ -220,11 +220,12 @@ async function logTimeEntry(issueId, hours, activityId, comments, config, dryRun
     if (!Number.isFinite(hours) || hours <= 0) {
         throw new Error(`Invalid --hours value: "${hours}". Must be a positive number (e.g. 0.5, 1, 1.5).`);
     }
+    const resolvedComments = typeof comments === 'string' && comments.trim() ? comments.trim() : 'QA testing';
     const timeEntryPayload = {
         issue_id: Number(issueId),
         hours,
         activity_id: Number.isInteger(activityId) && activityId > 0 ? activityId : QA_ACTIVITY_ID,
-        ...(comments ? { comments } : {}),
+        comments: resolvedComments,
     };
     if (dryRun) {
         return { dryRun: true, url: `${config.baseUrl}/time_entries.json`, time_entry: timeEntryPayload };

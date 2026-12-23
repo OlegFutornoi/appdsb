@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 567,
+        "totalTests": 570,
         "byDomain": {
-            "DS API": 230,
+            "DS API": 233,
             "DSB API": 144,
             "Infra": 16,
             "DS CRM Web": 30,
@@ -15,15 +15,15 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 206,
-            "@smoke": 160,
-            "@regression": 495,
-            "@positive": 332,
-            "@mutating": 431,
-            "@orders": 420,
-            "@negative": 220,
-            "@boundary": 124,
-            "@security": 138,
+            "@ds_api": 209,
+            "@smoke": 161,
+            "@regression": 498,
+            "@positive": 334,
+            "@mutating": 434,
+            "@orders": 423,
+            "@negative": 221,
+            "@boundary": 125,
+            "@security": 139,
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
@@ -382,6 +382,63 @@
             "severity": "normal",
             "file": "tests/api/ds/analytics/product-events.negative.api.spec.ts",
             "line": 95
+        },
+        {
+            "id": "API-ANALYTICS-020",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics New Screens API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23713",
+            "title": "Accepts open flags >= 32, arbitrary type <= 32 chars, action_type >= 11, and data across all 5 updated tables with retry idempotency",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders",
+                "@smoke"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/session-analytics-new-screens.positive.api.spec.ts",
+            "line": 26
+        },
+        {
+            "id": "API-ANALYTICS-021",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics New Screens API (Positive) — https://redmine.eco-n-tech.co.uk/issues/23713",
+            "title": "Accepts session_jdp across SB <60h (D1), SB >=144h (D2), Non-SB <60h (D3), and unknown order_id while preserving MR !702 order-state preconditions",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/session-analytics-new-screens.positive.api.spec.ts",
+            "line": 53
+        },
+        {
+            "id": "API-ANALYTICS-022",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "analytics",
+            "suite": "DS Product Analytics New Screens API (Negative, Boundary & Security) — https://redmine.eco-n-tech.co.uk/issues/23713",
+            "title": "Rejects empty/>32 type, action_type <= 0 or non-integer, negative flags, and unchanged server-only/onboarding invalid events while handling SQLi/XSS safely",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/analytics/session-analytics-new-screens.negative.api.spec.ts",
+            "line": 26
         },
         {
             "id": "API-AUTH-001",
