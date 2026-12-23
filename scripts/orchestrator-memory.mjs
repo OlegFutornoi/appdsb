@@ -10,6 +10,7 @@
  *   node scripts/orchestrator-memory.mjs [--brief] [--json] [--ledger=...] [--flakes=...] [--out=...]
  */
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -17,9 +18,28 @@ import process from 'node:process';
 const repoRoot = process.cwd();
 const argv = process.argv.slice(2);
 
+const DEFAULT_FLAKE_PATH = path.join(repoRoot, 'logs/flake-history.json');
+const REGISTRY_PATH = path.join(repoRoot, 'docs/test-registry.json');
+const TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const MAX_ANALYZED_RUNS = 30;
+
+const BLOCKER_CODE_GUIDANCE = {
+    UNTESTED_AC: 'Cover 100% of Acceptance Criteria and plan requirements (verify-plan / AP-001).',
+    WEAK_ASSERTION: 'Pin exact HTTP statuses/counts and non-vacuous assertions (AP-001, AP-002, AP-012).',
+    LOCATOR_VIOLATION:
+        'Keep all selectors in Page/Screen Objects; zero XPath or raw locators in specs (AP-003, AP-005).',
+    FLAKY_TIMING: 'Use pollUntil() / web-first assertions; zero waitForTimeout/pause or timing races (AP-004, AP-007).',
+    CONTRACT_SECURITY:
+        'Enforce strict non-empty Zod schemas, assertNoServerInfoLeak, and @prod_safe boundaries (AP-010, AP-013).',
+    DOC_DRIFT: 'Keep feature README.md and active plan synced with actual spec tags and assertions.',
+    SCOPE_CREEP: 'Stay strictly within claimed paths and active plan scope.',
+};
+
 let ledgerPath = path.join(repoRoot, 'logs/orchestrator-runs.jsonl');
-let flakePath = path.join(repoRoot, 'logs/flake-history.json');
+let flakePath = DEFAULT_FLAKE_PATH;
 let outPath = path.join(repoRoot, 'logs/orchestrator-memory.json');
+let explicitOut = false;
+let layerFilter = '';
 let mode = 'sync';
 
 for (const arg of argv) {
@@ -29,19 +49,75 @@ for (const arg of argv) {
         mode = 'json';
     } else if (arg === '--help' || arg === '-h') {
         console.log(
-            'Usage: node scripts/orchestrator-memory.mjs [--brief|--json] [--ledger=...] [--flakes=...] [--out=...]'
+            'Usage: node scripts/orchestrator-memory.mjs [--brief|--json] [--layer=api|web|mobile|e2e] [--ledger=...] [--flakes=...] [--out=...]'
         );
         process.exit(0);
+    } else if (arg.startsWith('--layer=')) {
+        layerFilter = arg.slice('--layer='.length).trim().toLowerCase();
     } else if (arg.startsWith('--ledger=')) {
         ledgerPath = path.resolve(repoRoot, arg.slice('--ledger='.length));
     } else if (arg.startsWith('--flakes=')) {
         flakePath = path.resolve(repoRoot, arg.slice('--flakes='.length));
     } else if (arg.startsWith('--out=')) {
         outPath = path.resolve(repoRoot, arg.slice('--out='.length));
+        explicitOut = true;
     } else {
         console.error(`[orchestrator-memory] Unknown argument "${arg}".`);
         process.exit(1);
     }
+}
+
+function getModifiedRepoFiles() {
+    try {
+        const out = execFileSync('git', ['status', '--porcelain=v1'], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            timeout: 5000,
+        });
+        const files = new Set();
+        for (const line of out.split(/\r?\n/)) {
+            if (!line.trim()) continue;
+            let f = line.slice(3).trim();
+            if (f.includes(' -> ')) f = f.split(' -> ')[1].trim();
+            if (f.startsWith('"') && f.endsWith('"')) f = f.slice(1, -1);
+            files.add(f);
+        }
+        return files;
+    } catch {
+        return new Set();
+    }
+}
+
+function loadRegisteredTestIds() {
+    if (!fs.existsSync(REGISTRY_PATH)) return null;
+    try {
+        const raw = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+        const ids = new Set();
+        const items = Array.isArray(raw) ? raw : Array.isArray(raw?.tests) ? raw.tests : [];
+        for (const t of items) {
+            if (t?.id) ids.add(String(t.id));
+        }
+        return ids.size > 0 ? ids : null;
+    } catch {
+        return null;
+    }
+}
+
+function isWithinTtl(tsRaw, nowMs) {
+    if (!tsRaw) return true; // Keep synthetic test entries that omit timestamp
+    const parsed = Date.parse(String(tsRaw));
+    if (Number.isNaN(parsed)) return true;
+    return nowMs - parsed <= TTL_MS;
+}
+
+function matchesLayer(run, layer) {
+    if (!layer) return true;
+    const author = String(run?.author || '').toLowerCase();
+    if (!author || author === 'self') return true;
+    if (layer === 'api') return author.includes('api');
+    if (layer === 'web') return author.includes('web');
+    if (layer === 'mobile') return author.includes('mobile');
+    return true;
 }
 
 function readJsonl(filePath) {
@@ -61,24 +137,30 @@ function readJsonl(filePath) {
         .filter(Boolean);
 }
 
-function extractFlakyTests(filePath) {
+function extractFlakyTests(filePath, nowMs) {
     if (!fs.existsSync(filePath)) return [];
+    const useRegistryFilter = path.resolve(filePath) === path.resolve(DEFAULT_FLAKE_PATH);
+    const registeredIds = useRegistryFilter ? loadRegisteredTestIds() : null;
     try {
         const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
         const tests = data && typeof data.tests === 'object' ? data.tests : {};
         const flagged = [];
         for (const [id, entry] of Object.entries(tests)) {
-            const runs = Array.isArray(entry?.runs) ? entry.runs : [];
-            if (runs.length < 2) continue;
-            const badCount = runs.filter((h) => h.outcome === 'flaky' || h.outcome === 'failed').length;
-            const flakeRate = Number(((badCount / runs.length) * 100).toFixed(1));
+            if (registeredIds && !registeredIds.has(id)) continue;
+            const allRuns = Array.isArray(entry?.runs) ? entry.runs : [];
+            const recentRuns = allRuns.filter((r) => isWithinTtl(r?.ts, nowMs));
+            if (recentRuns.length < 2) continue;
+            const lastSeen = recentRuns[recentRuns.length - 1]?.ts || null;
+            if (!isWithinTtl(lastSeen, nowMs)) continue;
+            const badCount = recentRuns.filter((h) => h.outcome === 'flaky' || h.outcome === 'failed').length;
+            const flakeRate = Number(((badCount / recentRuns.length) * 100).toFixed(1));
             if (flakeRate >= 20) {
                 flagged.push({
                     id,
                     flakeRatePct: flakeRate,
-                    runs: runs.length,
-                    quarantined: runs.length >= 3 && flakeRate >= 40,
-                    lastSeen: runs[runs.length - 1]?.ts || null,
+                    runs: recentRuns.length,
+                    quarantined: recentRuns.length >= 3 && flakeRate >= 40,
+                    lastSeen,
                 });
             }
         }
@@ -88,7 +170,11 @@ function extractFlakyTests(filePath) {
     }
 }
 
-const runs = readJsonl(ledgerPath).slice(-100);
+const nowMs = Date.now();
+const modifiedRepoFiles = getModifiedRepoFiles();
+const runs = readJsonl(ledgerPath)
+    .filter((r) => isWithinTtl(r?.timestamp, nowMs) && matchesLayer(r, layerFilter))
+    .slice(-MAX_ANALYZED_RUNS);
 const blockerByCode = new Map();
 const gateFreq = new Map();
 
@@ -103,26 +189,37 @@ function parseBlocker(raw) {
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 140);
-        return { code, label: `${file}: ${reason || '(no reason)'}` };
+        return { code, file, reason, label: `${file}: ${reason || '(no reason)'}` };
     }
     const text = String(raw || '')
         .replace(/\s+/g, ' ')
         .trim();
     const m = text.match(/^\[([A-Z_]+)\]\s*(.*)$/);
     if (m) {
-        return { code: m[1], label: m[2].slice(0, 140) };
+        return { code: m[1], file: '(general)', reason: m[2].slice(0, 140), label: m[2].slice(0, 140) };
     }
-    return { code: 'OTHER', label: text.slice(0, 140) };
+    return { code: 'OTHER', file: '(general)', reason: text.slice(0, 140), label: text.slice(0, 140) };
 }
 
 for (const run of runs) {
     for (const b of Array.isArray(run.reviewer_blockers) ? run.reviewer_blockers : []) {
         const parsed = parseBlocker(b);
         if (!parsed.label) continue;
-        const entry = blockerByCode.get(parsed.code) || { code: parsed.code, count: 0, examples: [] };
+        const entry = blockerByCode.get(parsed.code) || {
+            code: parsed.code,
+            count: 0,
+            examples: [],
+            activeExamples: [],
+        };
         entry.count += 1;
         if (entry.examples.length < 2 && !entry.examples.includes(parsed.label)) {
             entry.examples.push(parsed.label);
+        }
+        const isFileSpecific = parsed.file !== '(general)' && /\.(?:ts|mjs|js|py|md)\b/.test(parsed.file);
+        if (!isFileSpecific || modifiedRepoFiles.has(parsed.file)) {
+            if (entry.activeExamples.length < 2 && !entry.activeExamples.includes(parsed.label)) {
+                entry.activeExamples.push(parsed.label);
+            }
         }
         blockerByCode.set(parsed.code, entry);
     }
@@ -135,19 +232,25 @@ for (const run of runs) {
 const recurringBlockers = [...blockerByCode.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, 6)
-    .map(({ code, count, examples }) => ({
-        code,
-        count,
-        pattern: `[${code}] ${examples[0] || ''}`.trim(),
-        examples,
-    }));
+    .map(({ code, count, examples, activeExamples }) => {
+        const generalized = BLOCKER_CODE_GUIDANCE[code]
+            ? `[${code}] ${BLOCKER_CODE_GUIDANCE[code]}`
+            : `[${code}] ${activeExamples[0] || examples[0] || ''}`.trim();
+        const pattern = activeExamples.length > 0 && code === 'OTHER' ? `[${code}] ${activeExamples[0]}` : generalized;
+        return {
+            code,
+            count,
+            pattern,
+            examples: activeExamples.length > 0 ? activeExamples : examples,
+        };
+    });
 
 const recurringGateFailures = [...gateFreq.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([pattern, count]) => ({ pattern, count }));
 
-const flakyTests = extractFlakyTests(flakePath);
+const flakyTests = extractFlakyTests(flakePath, nowMs);
 
 const memory = {
     schemaVersion: 1,
@@ -158,8 +261,11 @@ const memory = {
     flakyTests,
 };
 
-fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, JSON.stringify(memory, null, 2) + '\n', 'utf8');
+// Avoid overwriting the global memory file during layer-scoped read-only queries (`--brief`/`--json`)
+if (mode === 'sync' || explicitOut || !layerFilter) {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(memory, null, 2) + '\n', 'utf8');
+}
 
 if (mode === 'json') {
     console.log(JSON.stringify(memory, null, 2));

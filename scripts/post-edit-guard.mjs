@@ -5,7 +5,7 @@
  * Gives the authoring agent IMMEDIATE feedback after every file write/edit instead of at the end of the turn:
  *  - Runs the AST auditor (`scripts/audit-tests.mjs <file>`) on the edited `.ts`/`.mjs` file.
  *  - Runs ESLint on that single file when it lives inside the repo.
- *  - On violations returns `{ decision: "block", reason }` and exits `2` (stderr carries the reason) so the agent fixes it now.
+ *  - On violations emits Antigravity protojson `{ overwriteResult: "..." }` with exit `0` so the agent fixes it now.
  *  - Per-file retry circuit-breaker (`MAX_RETRIES`) prevents infinite loops; fails open on timeout/missing tooling.
  *
  * Model-independent by design: the harness, not the prompt, enforces quality.
@@ -17,8 +17,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_RETRIES = 3;
 const RETRY_TTL_MS = 10 * 60 * 1000;
 const TOOL_TIMEOUT_MS = 25_000;
@@ -26,15 +27,69 @@ const EDIT_TOOL_RE = /(write|edit|replace|create|patch|multi_?edit)/i;
 const SKIP_PATH_RE = /(^|\/)(node_modules|dist|\.agents|\.agent|\.husky|dumps|logs|allure-results|test-results)(\/|$)/;
 
 function extractToolName(payload) {
-    return String(payload?.tool_name || payload?.toolName || payload?.name || '');
+    return String(payload?.toolCall?.name || payload?.tool_name || payload?.toolName || payload?.name || '');
 }
 
 function extractFilePath(payload) {
-    const raw = payload?.tool_input ?? payload?.toolInput ?? payload?.input ?? payload?.arguments ?? {};
+    const raw =
+        payload?.toolCall?.args ??
+        payload?.toolCall?.arguments ??
+        payload?.tool_input ??
+        payload?.toolInput ??
+        payload?.input ??
+        payload?.arguments ??
+        {};
     const input = typeof raw === 'string' ? safeJson(raw) : raw;
     return String(
         input?.Path || input?.path || input?.file_path || input?.TargetFile || input?.AbsolutePath || ''
     ).trim();
+}
+
+function extractSessionId(payload) {
+    return String(payload?.conversationId || payload?.session_id || payload?.conversation_id || 'default');
+}
+
+function normalizeRepoRoot(candidate) {
+    const resolved = path.resolve(candidate);
+    if (path.basename(resolved) === '.agents') {
+        const parent = path.dirname(resolved);
+        if (fs.existsSync(path.join(parent, 'package.json')) || fs.existsSync(path.join(parent, 'scripts'))) {
+            return parent;
+        }
+    }
+    return resolved;
+}
+
+function resolveRepoRoot(payload, options = {}) {
+    if (options.repoRoot) return path.resolve(options.repoRoot);
+    if (typeof payload?.cwd === 'string' && payload.cwd.trim()) return normalizeRepoRoot(payload.cwd.trim());
+    if (
+        Array.isArray(payload?.workspacePaths) &&
+        typeof payload.workspacePaths[0] === 'string' &&
+        payload.workspacePaths[0].trim()
+    ) {
+        return normalizeRepoRoot(payload.workspacePaths[0].trim());
+    }
+    return path.resolve(__dirname, '..');
+}
+
+export function editedMarkerFor(repoRoot, sessionId) {
+    const key = crypto
+        .createHash('sha256')
+        .update(`${path.resolve(repoRoot)}::${sessionId || 'default'}`)
+        .digest('hex')
+        .slice(0, 14);
+    return path.join(os.tmpdir(), `appds-edited-${key}.json`);
+}
+
+function markSessionEdited(repoRoot, sessionId, relFile) {
+    try {
+        const marker = editedMarkerFor(repoRoot, sessionId);
+        fs.writeFileSync(marker, JSON.stringify({ updatedAt: Date.now(), lastFile: relFile }), 'utf8');
+    } catch (err) {
+        if (process.env.DEBUG_HOOKS)
+            process.stderr.write(`[post-edit-guard] markSessionEdited failed: ${String(err)}\n`);
+    }
 }
 
 function safeJson(text) {
@@ -77,7 +132,7 @@ function clearCount(file) {
 }
 
 export function evaluateEdit(payload = {}, options = {}) {
-    const repoRoot = options.repoRoot || process.cwd();
+    const repoRoot = resolveRepoRoot(payload, options);
     const toolName = extractToolName(payload);
     if (toolName && !EDIT_TOOL_RE.test(toolName)) return { decision: 'allow' };
 
@@ -91,10 +146,12 @@ export function evaluateEdit(payload = {}, options = {}) {
     const insideRepo = !relFile.startsWith('..');
     if (insideRepo && SKIP_PATH_RE.test(relFile)) return { decision: 'allow' };
 
+    const sessionId = extractSessionId(payload);
+    markSessionEdited(repoRoot, sessionId, relFile);
+
     const auditor = options.auditorPath || path.join(repoRoot, 'scripts', 'audit-tests.mjs');
     if (!fs.existsSync(auditor)) return { decision: 'allow' };
 
-    const sessionId = String(payload?.session_id || payload?.conversation_id || 'default');
     const stateFile = options.stateFile || stateFileFor(repoRoot, sessionId, relFile);
     const retries = readCount(stateFile);
 
@@ -150,11 +207,16 @@ function main() {
         if (process.env.DEBUG_HOOKS) process.stderr.write(`[post-edit-guard] non-JSON stdin: ${String(err)}\n`);
     }
     const result = evaluateEdit(payload);
-    process.stdout.write(`${JSON.stringify(result)}\n`);
+    // Antigravity PostToolUse protojson contract: strictly `{}` or `{ "overwriteResult": "..." }` with exit 0.
     if (result.decision === 'block') {
-        process.stderr.write(`${result.reason}\n`);
-        process.exit(2);
+        const msg = `POST-EDIT GUARD — fix NOW:\n${result.reason}`;
+        process.stdout.write(`${JSON.stringify({ overwriteResult: msg })}\n`);
+        process.exit(0);
     }
+    if (result.warning) {
+        process.stderr.write(`[post-edit-guard] ${result.warning}\n`);
+    }
+    process.stdout.write('{}\n');
     process.exit(0);
 }
 

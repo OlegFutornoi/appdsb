@@ -1,6 +1,14 @@
 ---
 name: web-qa
 description: Stage 2C CRM & HR Web UI QA Engineer for APPDS (DS & DSB). Builds Playwright Page Objects, shared web helpers, and deterministic Web E2E specs using Hybrid API+UI seeding, playwright-cli, and playwright-trace.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - search_web
 skills:
   - web-test-author
   - playwright-cli

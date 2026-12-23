@@ -4,7 +4,7 @@
 
 ## Summary
 
-- **Total `@prod` tests:** 71 / 592
+- **Total `@prod` tests:** 71 / 593
 - **Read-only (`@prod_safe`):** 44
 - **Mutating with company-scoped hard-delete (`@mutating`):** 27
 

@@ -20,6 +20,7 @@ For standalone code review, use the qa-reviewer role directly. This workflow imp
 
 import asyncio
 import importlib.util
+import inspect
 import json
 import os
 import random
@@ -33,6 +34,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     args: dict[str, Any]
 
+    class BudgetExceeded(Exception): ...
+
     def log(*values: object) -> None: ...
     def phase(name: str) -> None: ...
     def agent(
@@ -44,6 +47,13 @@ if TYPE_CHECKING:
         model: str | None = None,
     ) -> Any: ...
     def parallel(items: list[Any], fn: Any) -> Any: ...
+    def with_budget(
+        fn: Any,
+        *,
+        max_seconds: int | None = None,
+        max_agents: int | None = None,
+    ) -> Any: ...
+    def tokens_used(handle: Any = None) -> Any: ...
 
 
 # Load pure deterministic core module reliably regardless of sys.path
@@ -91,9 +101,12 @@ ARGS_MODELS = _as_dict(args.get("models"))
 
 author_type = str(args.get("author", DEFAULT_AUTHOR)).strip()
 max_rounds = int(args.get("max_rounds", 1 if mode == "lite" else 3))
-max_wall_seconds = int(args.get("max_wall_seconds", BUDGETS_CFG.get("maxWallSeconds", 1200)))
+max_wall_seconds = int(args.get("max_wall_seconds", BUDGETS_CFG.get("maxWallSeconds", 1800)))
 max_estimated_tokens = int(args.get("max_estimated_tokens", BUDGETS_CFG.get("maxEstimatedTokens", 0)))
 max_cost_usd = float(args.get("max_cost_usd", BUDGETS_CFG.get("maxCostUsd", 0.0)))
+GROUNDING_PHASE_BUDGET_S = int(args.get("grounding_budget_seconds", 240))
+AUTHOR_PHASE_BUDGET_S = int(args.get("author_budget_seconds", 600))
+REVIEW_PHASE_BUDGET_S = int(args.get("review_budget_seconds", 300))
 sandbox_mode = str(args.get("sandbox_mode", SANDBOX_CFG.get("mode", "local"))).strip().lower()
 if sandbox_mode not in ("local", "docker"):
     raise ValueError(f"Invalid sandbox_mode='{sandbox_mode}'. Expected 'local' or 'docker'.")
@@ -111,41 +124,10 @@ workspace_mode = str(args.get("workspace_mode", "inherit")).strip().lower()
 if workspace_mode not in ("inherit", "share", "branch"):
     raise ValueError(f"Invalid workspace_mode='{workspace_mode}'. Expected inherit, share, or branch.")
 
-# Validate configured model tiers upfront before spawning any agent, with optional 5-axis router
-def _resolve_with_router(phase_key: str, round_num: int = 1) -> tuple[str | None, dict[str, Any] | None]:
-    configured = core.resolve_phase_model(CONFIG, ARGS_MODELS, phase_key, round_num=round_num)
-    if configured is not None:
-        return configured, None
-    router_script = REPO_ROOT / "scripts" / "route-model.mjs"
-    if not router_script.exists():
-        return None, None
-    try:
-        proc = subprocess.run(
-            [
-                "node",
-                str(router_script),
-                f"--task={task[:500]}",
-                f"--phase={phase_key}",
-                f"--mode={mode}",
-                f"--parallel={len(args.get('parallel_tasks') or [])}",
-            ],
-            cwd=str(REPO_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            decision = json.loads(proc.stdout)
-            tier = decision.get("tier")
-            return (tier if tier in ("flash_lite", "flash", "pro") else None), decision
-    except Exception:
-        pass
-    return None, None
-
-
-GROUNDING_MODEL, _grounding_route = _resolve_with_router("grounding")
-REVIEWER_MODEL, _reviewer_route = _resolve_with_router("reviewer")
-_author_r1_model, _author_route = _resolve_with_router("author", round_num=1)
+# Resolve configured model tiers upfront before spawning any agent
+GROUNDING_MODEL = core.resolve_phase_model(CONFIG, ARGS_MODELS, "grounding")
+REVIEWER_MODEL = core.resolve_phase_model(CONFIG, ARGS_MODELS, "reviewer")
+_author_r1_model = core.resolve_phase_model(CONFIG, ARGS_MODELS, "author", round_num=1)
 _ = core.resolve_phase_model(CONFIG, ARGS_MODELS, "author", round_num=2)
 
 GATES_CFG = _as_dict(CONFIG.get("gates"))
@@ -188,8 +170,11 @@ run_id = resume_run_id or f"{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{uui
 run_dir = REPO_ROOT / "logs" / "orchestrator" / run_id
 tracer = core.TraceRecorder(run_id)
 
-init_tracked, init_untracked, _ = core.list_changed_and_untracked(REPO_ROOT)
-started_clean = len(init_tracked) == 0 and len(init_untracked) == 0
+init_digest = core.compute_workspace_digest(REPO_ROOT)
+init_tracked = init_digest["tracked"]
+init_untracked = init_digest["untracked"]
+init_dirty_files = set(init_tracked) | set(init_untracked)
+started_clean = len(init_dirty_files) == 0
 
 resumed_state: dict[str, Any] | None = None
 if resume_run_id:
@@ -197,7 +182,7 @@ if resume_run_id:
     log(f"Resumed verified checkpoint run_id={run_id} (last_round={resumed_state.get('last_completed_round', 0)}).")
 else:
     log(
-        f"[{PROJECT_NAME}] Orchestrator v2 run_id={run_id} | mode={mode.upper()} | workspace={workspace_mode} "
+        f"[{PROJECT_NAME}] Orchestrator v3 run_id={run_id} | mode={mode.upper()} | workspace={workspace_mode} "
         f"| plan={plan_path or '(none)'} | started_clean={started_clean} | rotate_context={rotate_context}"
     )
 
@@ -221,9 +206,7 @@ state: dict[str, Any] = resumed_state or {
     "playwright_summary": {"passed": 0, "failed": 0, "flaky": 0, "skipped": 0, "applicable": False},
     "reviewer_degraded": False,
     "model_failovers": [],
-    "routing_decisions": {
-        k: v for k, v in [("grounding", _grounding_route), ("author", _author_route), ("reviewer", _reviewer_route)] if v
-    },
+    "routing_decisions": {},
     "mutation_status": "NOT_RUN",
     "status": "RUNNING",
 }
@@ -252,11 +235,13 @@ GROUNDING_SCHEMA = {
 AUTHOR_SCHEMA = {
     "type": "object",
     "properties": {
+        "status": {"type": "string", "enum": ["DONE", "BLOCKED"]},
+        "blocker_reason": {"type": "string"},
         "summary": {"type": "string"},
         "changed_files": {"type": "array", "items": {"type": "string"}},
         "workspace_path": {"type": "string"},
     },
-    "required": ["summary", "changed_files"],
+    "required": ["status", "summary", "changed_files"],
 }
 
 REVIEW_SCHEMA = {
@@ -281,6 +266,90 @@ REVIEW_SCHEMA = {
 }
 
 
+def _is_budget_exceeded(exc: BaseException) -> bool:
+    return type(exc).__name__ == "BudgetExceeded"
+
+
+def _get_native_tokens(handle: Any = None) -> tuple[int, int, int] | None:
+    """Read exact token counts from Antigravity's native `tokens_used()` when available."""
+    fn = globals().get("tokens_used")
+    if not callable(fn):
+        return None
+    try:
+        raw = fn(handle) if handle is not None else fn()
+    except Exception:
+        return None
+    if raw is None:
+        return None
+    if isinstance(raw, dict):
+        in_tok = raw.get("input_tokens", raw.get("prompt_tokens", 0))
+        out_tok = raw.get("output_tokens", raw.get("completion_tokens", 0))
+        cache_tok = raw.get("cache_read_tokens", raw.get("cached_tokens", 0))
+    else:
+        in_tok = getattr(raw, "input_tokens", getattr(raw, "prompt_tokens", 0))
+        out_tok = getattr(raw, "output_tokens", getattr(raw, "completion_tokens", 0))
+        cache_tok = getattr(raw, "cache_read_tokens", getattr(raw, "cached_tokens", 0))
+    if isinstance(in_tok, (int, float)) and isinstance(out_tok, (int, float)):
+        return int(max(0, in_tok)), int(max(0, out_tok)), int(max(0, cache_tok if isinstance(cache_tok, (int, float)) else 0))
+    return None
+
+
+def _record_span_usage(
+    span_id: str,
+    model_tier: str | None,
+    agent_result: Any,
+    prompt_text: str,
+    before_native: tuple[int, int, int] | None = None,
+    handle_native: tuple[int, int, int] | None = None,
+) -> None:
+    if handle_native is not None:
+        tracer.record_llm_usage(
+            span_id,
+            model_tier,
+            handle_native[0],
+            handle_native[1],
+            source="exact",
+            cache_read_tokens=handle_native[2],
+        )
+        return
+    after_native = _get_native_tokens()
+    if before_native is not None and after_native is not None:
+        d_in = max(0, after_native[0] - before_native[0])
+        d_out = max(0, after_native[1] - before_native[1])
+        d_cache = max(0, after_native[2] - before_native[2])
+        if d_in > 0 or d_out > 0 or d_cache > 0:
+            tracer.record_llm_usage(span_id, model_tier, d_in, d_out, source="exact", cache_read_tokens=d_cache)
+            return
+    in_tok, out_tok, src = core.extract_token_usage(agent_result, prompt_text)
+    tracer.record_llm_usage(span_id, model_tier, in_tok, out_tok, source=src)
+
+
+async def _run_with_phase_budget(coro_factory: Any, phase_max_seconds: int, max_agents: int | None = None) -> Any:
+    remaining = max(1, int(max_wall_seconds - (time.monotonic() - run_start_ts)))
+    cap_seconds = min(phase_max_seconds, remaining)
+    wb = globals().get("with_budget")
+    if callable(wb):
+        kwargs: dict[str, Any] = {"max_seconds": cap_seconds}
+        if max_agents is not None:
+            kwargs["max_agents"] = max_agents
+        first_param = ""
+        try:
+            params = list(inspect.signature(wb).parameters.keys())
+            if params:
+                first_param = params[0].lower()
+        except (TypeError, ValueError):
+            first_param = ""
+        if first_param in ("coro", "coroutine", "awaitable", "task", "work"):
+            return await wb(coro_factory(), **kwargs)
+        try:
+            return await wb(coro_factory, **kwargs)
+        except TypeError as exc:
+            if "coroutine" in str(exc).lower() or "awaitable" in str(exc).lower():
+                return await wb(coro_factory(), **kwargs)
+            raise
+    return await coro_factory()
+
+
 async def invoke_agent_with_failover(
     *,
     phase_label: str,
@@ -290,22 +359,47 @@ async def invoke_agent_with_failover(
     type_name: str = "self",
     workspace: str = "inherit",
     preferred_model: str | None = None,
-) -> tuple[Any, str | None]:
-    """Invoke `agent()` with short exponential backoff + jitter, falling back across model tiers on 429/quota."""
+    system_prompt: str | None = None,
+    on_isolated_sync: Any = None,
+) -> tuple[Any, str | None, tuple[int, int, int] | None]:
+    """
+    Invoke `agent()` with short exponential backoff + jitter, falling back across model tiers on 429/quota.
+    For `workspace in ('share', 'branch')`, uses a live called-handle so `on_isolated_sync(res)` runs
+    BEFORE the isolated workspace is garbage-collected on `del worker`.
+    Never catches `BudgetExceeded`.
+    """
     chain = core.build_model_fallback_chain(preferred_model)
     last_exc: Exception | None = None
 
     for idx, candidate in enumerate(chain):
         for attempt in range(2):
             try:
-                res = await agent(
-                    prompt=prompt,
-                    schema=schema,
-                    role=role,
-                    type_name=type_name,
-                    workspace=workspace,
-                    model=candidate,
-                )
+                handle_tokens: tuple[int, int, int] | None = None
+                if workspace in ("share", "branch"):
+                    worker = agent(
+                        prompt=system_prompt or prompt,
+                        role=role,
+                        type_name=type_name,
+                        workspace=workspace,
+                        model=candidate,
+                    )
+                    try:
+                        turn_msg = prompt if system_prompt else "Execute the instructions above and return the structured JSON result."
+                        res = await worker(turn_msg, schema)
+                        handle_tokens = _get_native_tokens(worker)
+                        if callable(on_isolated_sync):
+                            on_isolated_sync(res)
+                    finally:
+                        del worker
+                else:
+                    res = await agent(
+                        prompt=prompt,
+                        schema=schema,
+                        role=role,
+                        type_name=type_name,
+                        workspace=workspace,
+                        model=candidate,
+                    )
                 if idx > 0:
                     state["model_failovers"].append(
                         {"phase": phase_label, "from": preferred_model or "inherit", "to": candidate or "inherit"}
@@ -313,8 +407,10 @@ async def invoke_agent_with_failover(
                     if phase_label == "reviewer" and preferred_model == "pro" and candidate in ("flash", "flash_lite"):
                         state["reviewer_degraded"] = True
                     log(f"[Quota Failover] {phase_label}: switched {preferred_model or 'inherit'} -> {candidate or 'inherit'}")
-                return res, candidate
+                return res, candidate, handle_tokens
             except Exception as exc:
+                if _is_budget_exceeded(exc):
+                    raise
                 last_exc = exc
                 if not core.is_quota_error(exc):
                     raise
@@ -327,13 +423,6 @@ async def invoke_agent_with_failover(
     if last_exc is not None:
         raise last_exc
     raise RuntimeError(f"Agent invocation failed for {phase_label}")
-
-
-def invalidate_ui_knowledge_if_selector_error(output_text: str) -> None:
-    cache_script = REPO_ROOT / "scripts" / "knowledge-cache.mjs"
-    if cache_script.exists() and core.is_selector_failure(output_text):
-        run_argv(["node", "scripts/knowledge-cache.mjs", "invalidate", "--atlas=ui"], timeout=15)
-        log("[Knowledge Cache] Invalidated ui-atlas due to Playwright selector failure.")
 
 
 def run_shell(cmd: str, timeout: int = 300, use_sandbox: bool = False) -> tuple[int, str]:
@@ -393,11 +482,26 @@ def check_openapi_freshness() -> str:
     return f"WARNING: OpenAPI cache {reason} and refresh failed (exit={rc}): {out[-400:]}"
 
 
+def _infer_memory_layer(role: str) -> str:
+    r = (role or "").lower()
+    if "web" in r:
+        return "web"
+    if "mobile" in r:
+        return "mobile"
+    if "api" in r:
+        return "api"
+    return ""
+
+
 def load_closed_loop_memory_brief() -> str:
     mem_script = REPO_ROOT / "scripts" / "orchestrator-memory.mjs"
     if not mem_script.exists():
         return ""
-    rc, stdout, _ = run_argv(["node", "scripts/orchestrator-memory.mjs", "--brief"], timeout=30)
+    cmd = ["node", "scripts/orchestrator-memory.mjs", "--brief"]
+    layer = _infer_memory_layer(author_type)
+    if layer:
+        cmd.append(f"--layer={layer}")
+    rc, stdout, _ = run_argv(cmd, timeout=30)
     if rc == 0 and stdout.strip():
         return core.wrap_untrusted("closed_loop_memory", stdout.strip()[:2500])
     return ""
@@ -510,6 +614,13 @@ def check_budget(context_label: str, rounds_used: int, openapi_status: str, auth
         raise RuntimeError(f"{msg} Evidence: {bundle['evidence_md']}")
 
 
+# ── Pre-Flight Validation (0 LLM tokens spent on invalid inputs) ─────────────
+extra_cmd_err = core.validate_extra_test_cmd(extra_test_cmd, REPO_ROOT)
+if extra_cmd_err:
+    log(f"PRE-FLIGHT VALIDATION FAILED: {extra_cmd_err}")
+    bundle = finalize_run("CONFIG_INPUT_ERROR", 0, "Skipped (pre-flight failed).", last_feedback=extra_cmd_err)
+    raise ValueError(f"{extra_cmd_err}\nEvidence: {bundle['evidence_md']}")
+
 # ── Phase 0: Pre-flight Grounding, Memory Injection & Hypothesis Check ───────
 phase("Phase 0 — Grounding, Memory & Hypothesis Check")
 sp0a = tracer.start_span("Phase 0A — OpenAPI & Memory Sync")
@@ -552,16 +663,28 @@ elif not skip_grounding:
         f"Task:\n{task}"
     )
 
-    grounding, _g_used = await invoke_agent_with_failover(
-        phase_label="grounding",
-        prompt=p0_prompt,
-        schema=GROUNDING_SCHEMA,
-        role="Grounding & Hypothesis Critic",
-        type_name="self",
-        preferred_model=GROUNDING_MODEL,
-    )
-    p0_in, p0_out, p0_src = core.extract_token_usage(grounding, p0_prompt)
-    tracer.record_llm_usage(sp0b, _g_used, p0_in, p0_out, source=p0_src)
+    before_p0_tok = _get_native_tokens()
+    try:
+        grounding, _g_used, _g_handle_tok = await _run_with_phase_budget(
+            lambda: invoke_agent_with_failover(
+                phase_label="grounding",
+                prompt=p0_prompt,
+                schema=GROUNDING_SCHEMA,
+                role="Grounding & Hypothesis Critic",
+                type_name="self",
+                preferred_model=GROUNDING_MODEL,
+            ),
+            phase_max_seconds=GROUNDING_PHASE_BUDGET_S,
+            max_agents=2,
+        )
+    except Exception as exc:
+        if _is_budget_exceeded(exc):
+            msg = f"PHASE_BUDGET_EXCEEDED during Phase 0B Grounding ({GROUNDING_PHASE_BUDGET_S}s): {exc}"
+            tracer.end_span(sp0b, "ERROR", {"error": msg})
+            bundle = finalize_run("TIMEOUT", 0, openapi_status, last_feedback=msg)
+            raise TimeoutError(f"{msg} Evidence: {bundle['evidence_md']}") from exc
+        raise
+    _record_span_usage(sp0b, _g_used, grounding, p0_prompt, before_native=before_p0_tok, handle_native=_g_handle_tok)
 
     after_p0 = core.compute_workspace_digest(REPO_ROOT)
     ro_ok, ro_msg = core.verify_readonly_unchanged(before_p0, after_p0, "Phase 0B Grounding")
@@ -607,21 +730,32 @@ elif memory_brief:
     grounded_context = f"{memory_brief}\n"
 
 # ── Phases 1–3: Author -> Deterministic Code Gate -> Adversarial Reviewer ────
-AUTHOR_SYSTEM_INSTRUCTIONS = (
-    f"You are a Senior AQA Automation Engineer for `{PROJECT_NAME}`. "
-    f"Strictly follow {RULES_TEXT} and `aqa-harness.config.json`. "
-    "Never weaken assertions, never add silent UI->API fallbacks, never invent unverified API fields, "
-    "never write vacuous empty-loop assertions (always assert rows.length > 0), never put raw selectors or XPath "
-    "in Web specs, never use hard sleeps (`waitForTimeout`/`pause`), never hardcode static year boundaries or secrets, "
-    "and keep feature READMEs synced with actual tags and assertions."
-)
+def _build_author_system_prompt(role_name: str) -> str:
+    persona = core.load_agent_persona(REPO_ROOT, role_name)
+    base = (
+        f"You are a Senior AQA Automation Engineer for `{PROJECT_NAME}` operating in role `{role_name}`. "
+        f"Strictly follow {RULES_TEXT} and `aqa-harness.config.json`. "
+        "Never weaken assertions, never add silent UI->API fallbacks, never invent unverified API fields, "
+        "never write vacuous empty-loop assertions (always assert rows.length > 0), never put raw selectors or XPath "
+        "in Web specs, never use hard sleeps (`waitForTimeout`/`pause`), never hardcode static year boundaries or secrets, "
+        "and keep feature READMEs synced with actual tags and assertions. "
+        "Return `status: 'DONE'` when edits are complete, or `status: 'BLOCKED'` with `blocker_reason` if blocked by missing tools/access."
+    )
+    if persona:
+        return f"{base}\n\n=== AGENT ROLE PERSONA ({role_name}) ===\n{persona}"
+    return base
 
+
+AUTHOR_SYSTEM_INSTRUCTIONS = _build_author_system_prompt(author_type)
+
+# Authoring agents always run via type_name="self" (full write/shell + all MCPs) with role persona injected.
+# Only qa-reviewer uses its dedicated read-only type_name="qa-reviewer".
 persistent_author = None
-if not rotate_context and not parallel_tasks:
+if not rotate_context and not parallel_tasks and workspace_mode == "inherit":
     persistent_author = agent(
         prompt=AUTHOR_SYSTEM_INSTRUCTIONS,
         role=f"Author ({author_type})",
-        type_name=author_type,
+        type_name="self",
         workspace=workspace_mode,
         model=core.resolve_phase_model(CONFIG, ARGS_MODELS, "author", round_num=1),
     )
@@ -644,71 +778,41 @@ for round_num in range(start_round, max_rounds + 1):
 
     # ── Phase 1: Author (Single or Parallel Fan-Out with Context Rotation) ───
     phase(f"Round {round_num}/{max_rounds} — Author")
-    author_model, _ = _resolve_with_router("author", round_num=round_num)
-    if author_model is None and round_num >= 2:
-        author_model = core.resolve_phase_model(CONFIG, ARGS_MODELS, "author", round_num=round_num)
+    author_model = core.resolve_phase_model(CONFIG, ARGS_MODELS, "author", round_num=round_num)
     sp_author = tracer.start_span(
         f"Round {round_num}/{max_rounds} — Author",
         {"round": round_num, "parallel": len(parallel_tasks), "model": author_model or "inherit"},
     )
     boundary_error = ""
+    author_blocked_reason: str | None = None
+    before_author_digest = core.compute_workspace_digest(REPO_ROOT)
 
     if parallel_tasks and round_num == 1:
         log(f"Fanning out {len(parallel_tasks)} parallel authors (workspace={workspace_mode}, path-claims verified).")
         worker_prompts: dict[str, str] = {}
+        par_sync_errors: list[str] = []
 
-        async def _run_parallel_worker(item: dict[str, Any]) -> dict[str, Any]:
+        async def _run_parallel_worker(item: dict[str, Any]) -> tuple[dict[str, Any], tuple[int, int, int] | None]:
             w_name = item["name"]
             w_author = item.get("author", author_type)
             w_paths = ", ".join(item["paths"])
+            w_sys = _build_author_system_prompt(w_author)
             w_prompt = (
-                f"{AUTHOR_SYSTEM_INSTRUCTIONS}\n\n"
+                f"{w_sys}\n\n"
                 f"PARALLEL WORKER '{w_name}' — STRICT PATH BOUNDARY:\n"
                 f"You may ONLY create/edit files inside: [{w_paths}]. Never touch files outside your claimed paths."
                 f"{ISOLATED_WS_HINT}\n\n"
                 f"Subtask:\n{item['subtask']}\n\n{grounded_context}"
             )
             worker_prompts[w_name] = w_prompt
-            res, _ = await invoke_agent_with_failover(
-                phase_label=f"author_{w_name}",
-                prompt=w_prompt,
-                schema=AUTHOR_SCHEMA,
-                role=f"Author [{w_name}]",
-                type_name=w_author,
-                workspace=workspace_mode,
-                preferred_model=author_model,
-            )
-            return res
 
-        before_par_digest = core.compute_workspace_digest(REPO_ROOT)
-        worker_results = await parallel(parallel_tasks, _run_parallel_worker)
-
-        in_tok_total = 0
-        out_tok_total = 0
-        par_sources: set[str] = set()
-        for p, r in zip(parallel_tasks, worker_results):
-            w_in, w_out, w_src = core.extract_token_usage(r, worker_prompts.get(p["name"], ""))
-            in_tok_total += w_in
-            out_tok_total += w_out
-            par_sources.add(w_src)
-        tracer.record_llm_usage(
-            sp_author,
-            author_model,
-            in_tok_total,
-            out_tok_total,
-            source="exact" if par_sources == {"exact"} else "estimated",
-        )
-
-        if workspace_mode in ("share", "branch"):
-            sync_errors: list[str] = []
-            for item, res in zip(parallel_tasks, worker_results):
-                w_name = item["name"]
-                ws_raw = str(res.get("workspace_path", "")).strip()
+            def _sync_worker(res_obj: dict[str, Any]) -> None:
+                ws_raw = str(res_obj.get("workspace_path", "")).strip()
                 if not ws_raw:
-                    sync_errors.append(
+                    par_sync_errors.append(
                         f"Worker '{w_name}' ran in workspace_mode='{workspace_mode}' but omitted `workspace_path`."
                     )
-                    continue
+                    return
                 sync_res = core.sync_worker_workspace(
                     Path(ws_raw),
                     REPO_ROOT,
@@ -716,13 +820,61 @@ for round_num in range(start_round, max_rounds + 1):
                     base_head=base_head,
                 )
                 if not sync_res.get("ok"):
-                    sync_errors.append(f"Worker '{w_name}': {sync_res.get('error')}")
-            if sync_errors:
-                boundary_error = "PARALLEL_BOUNDARY_VIOLATION:\n- " + "\n- ".join(sync_errors)
+                    par_sync_errors.append(f"Worker '{w_name}': {sync_res.get('error')}")
+
+            res, _, h_tok = await invoke_agent_with_failover(
+                phase_label=f"author_{w_name}",
+                prompt=w_prompt,
+                schema=AUTHOR_SCHEMA,
+                role=f"Author [{w_name}]",
+                type_name="self",
+                workspace=workspace_mode,
+                preferred_model=author_model,
+                system_prompt=w_sys if workspace_mode in ("share", "branch") else None,
+                on_isolated_sync=_sync_worker if workspace_mode in ("share", "branch") else None,
+            )
+            return res, h_tok
+
+        before_par_tok = _get_native_tokens()
+        try:
+            worker_pairs = await _run_with_phase_budget(
+                lambda: parallel(parallel_tasks, _run_parallel_worker),
+                phase_max_seconds=AUTHOR_PHASE_BUDGET_S,
+                max_agents=len(parallel_tasks) + 2,
+            )
+        except Exception as exc:
+            if _is_budget_exceeded(exc):
+                msg = f"PHASE_BUDGET_EXCEEDED during Round {round_num} Parallel Author ({AUTHOR_PHASE_BUDGET_S}s): {exc}"
+                tracer.end_span(sp_author, "ERROR", {"error": msg})
+                final_bundle = finalize_run("TIMEOUT", round_num, openapi_status, author_summary=last_author_summary, last_feedback=msg)
+                raise TimeoutError(f"{msg} Evidence: {final_bundle['evidence_md']}") from exc
+            raise
+
+        worker_results = [p[0] for p in worker_pairs]
+        worker_handle_toks = [p[1] for p in worker_pairs if p[1] is not None]
+        if worker_handle_toks and len(worker_handle_toks) == len(worker_pairs):
+            agg_tok = (
+                sum(t[0] for t in worker_handle_toks),
+                sum(t[1] for t in worker_handle_toks),
+                sum(t[2] for t in worker_handle_toks),
+            )
+            _record_span_usage(sp_author, author_model, worker_results, "", handle_native=agg_tok)
+        else:
+            _record_span_usage(
+                sp_author,
+                author_model,
+                worker_results,
+                "\n".join(worker_prompts.values()),
+                before_native=before_par_tok,
+            )
+
+        if workspace_mode in ("share", "branch"):
+            if par_sync_errors:
+                boundary_error = "PARALLEL_BOUNDARY_VIOLATION:\n- " + "\n- ".join(par_sync_errors)
                 log(boundary_error)
         else:
             after_par_digest = core.compute_workspace_digest(REPO_ROOT)
-            touched_by_parallel = core.diff_workspace_touched_files(before_par_digest, after_par_digest)
+            touched_by_parallel = core.diff_workspace_touched_files(before_author_digest, after_par_digest)
             all_claims = [p for item in parallel_tasks for p in item.get("paths", [])]
             boundary_violations = [
                 f for f in touched_by_parallel if not any(core.path_within_claim(f, claim) for claim in all_claims)
@@ -743,6 +895,15 @@ for round_num in range(start_round, max_rounds + 1):
                 boundary_error = "PARALLEL_BOUNDARY_VIOLATION: " + "; ".join(parts)
                 log(boundary_error)
 
+        after_author_digest = core.compute_workspace_digest(REPO_ROOT)
+        for item, res in zip(parallel_tasks, worker_results):
+            w_blk = core.detect_author_blocked(res, before_author_digest, after_author_digest, round_num=0)
+            if w_blk:
+                author_blocked_reason = f"Parallel worker '{item['name']}': {w_blk}"
+                break
+        if not author_blocked_reason and not boundary_error:
+            author_blocked_reason = core.detect_author_blocked(None, before_author_digest, after_author_digest, round_num)
+
         last_author_summary = "; ".join(f"{p['name']}: {r['summary']}" for p, r in zip(parallel_tasks, worker_results))
         log(f"Parallel authors finished: {last_author_summary}")
     else:
@@ -757,46 +918,101 @@ for round_num in range(start_round, max_rounds + 1):
                 f"{core.wrap_untrusted('previous_round_feedback', feedback)}"
             )
 
-        if persistent_author is not None:
-            full_prompt_for_est = turn_prompt
-            author_out = await persistent_author(turn_prompt, AUTHOR_SCHEMA)
-        else:
-            full_prompt_for_est = f"{AUTHOR_SYSTEM_INSTRUCTIONS}\n\n{turn_prompt}"
-            author_out, author_model = await invoke_agent_with_failover(
-                phase_label="author",
-                prompt=full_prompt_for_est,
-                schema=AUTHOR_SCHEMA,
-                role=f"Author ({author_type}) R{round_num}",
-                type_name=author_type,
-                workspace=workspace_mode,
-                preferred_model=author_model,
-            )
+        single_sync_err: list[str] = []
 
-        a_in, a_out, a_src = core.extract_token_usage(author_out, full_prompt_for_est)
-        tracer.record_llm_usage(sp_author, author_model, a_in, a_out, source=a_src)
-
-        if workspace_mode in ("share", "branch"):
-            ws_raw = str(author_out.get("workspace_path", "")).strip()
+        def _sync_single(res_obj: dict[str, Any]) -> None:
+            ws_raw = str(res_obj.get("workspace_path", "")).strip()
             if not ws_raw:
-                boundary_error = (
+                single_sync_err.append(
                     f"ISOLATED_WORKSPACE_SYNC_ERROR: Author ran in workspace_mode='{workspace_mode}' "
                     "but omitted `workspace_path`."
                 )
+                return
+            sync_res = core.sync_worker_workspace(Path(ws_raw), REPO_ROOT, claimed_paths=None, base_head=base_head)
+            if not sync_res.get("ok"):
+                single_sync_err.append(f"ISOLATED_WORKSPACE_SYNC_ERROR: {sync_res.get('error')}")
             else:
-                sync_res = core.sync_worker_workspace(Path(ws_raw), REPO_ROOT, claimed_paths=None, base_head=base_head)
-                if not sync_res.get("ok"):
-                    boundary_error = f"ISOLATED_WORKSPACE_SYNC_ERROR: {sync_res.get('error')}"
-                else:
-                    log(
-                        f"Synced isolated workspace ({workspace_mode}): "
-                        f"+{len(sync_res.get('synced_files', []))} files, -{len(sync_res.get('deleted_files', []))} deleted."
-                    )
+                log(
+                    f"Synced isolated workspace ({workspace_mode}): "
+                    f"+{len(sync_res.get('synced_files', []))} files, -{len(sync_res.get('deleted_files', []))} deleted."
+                )
+
+        before_a_tok = _get_native_tokens()
+        author_handle_tok: tuple[int, int, int] | None = None
+        try:
+            if persistent_author is not None:
+                full_prompt_for_est = turn_prompt
+                author_out = await _run_with_phase_budget(
+                    lambda: persistent_author(turn_prompt, AUTHOR_SCHEMA),
+                    phase_max_seconds=AUTHOR_PHASE_BUDGET_S,
+                    max_agents=2,
+                )
+                author_handle_tok = _get_native_tokens(persistent_author)
+            else:
+                full_prompt_for_est = f"{AUTHOR_SYSTEM_INSTRUCTIONS}\n\n{turn_prompt}"
+                author_out, author_model, author_handle_tok = await _run_with_phase_budget(
+                    lambda: invoke_agent_with_failover(
+                        phase_label="author",
+                        prompt=turn_prompt if workspace_mode in ("share", "branch") else full_prompt_for_est,
+                        schema=AUTHOR_SCHEMA,
+                        role=f"Author ({author_type}) R{round_num}",
+                        type_name="self",
+                        workspace=workspace_mode,
+                        preferred_model=author_model,
+                        system_prompt=AUTHOR_SYSTEM_INSTRUCTIONS if workspace_mode in ("share", "branch") else None,
+                        on_isolated_sync=_sync_single if workspace_mode in ("share", "branch") else None,
+                    ),
+                    phase_max_seconds=AUTHOR_PHASE_BUDGET_S,
+                    max_agents=2,
+                )
+        except Exception as exc:
+            if _is_budget_exceeded(exc):
+                msg = f"PHASE_BUDGET_EXCEEDED during Round {round_num} Author ({AUTHOR_PHASE_BUDGET_S}s): {exc}"
+                tracer.end_span(sp_author, "ERROR", {"error": msg})
+                final_bundle = finalize_run("TIMEOUT", round_num, openapi_status, author_summary=last_author_summary, last_feedback=msg)
+                if persistent_author is not None:
+                    del persistent_author
+                raise TimeoutError(f"{msg} Evidence: {final_bundle['evidence_md']}") from exc
+            raise
+
+        _record_span_usage(
+            sp_author,
+            author_model,
+            author_out,
+            full_prompt_for_est,
+            before_native=before_a_tok,
+            handle_native=author_handle_tok,
+        )
+
+        if single_sync_err:
+            boundary_error = single_sync_err[0]
+
+        after_author_digest = core.compute_workspace_digest(REPO_ROOT)
+        if not boundary_error:
+            author_blocked_reason = core.detect_author_blocked(
+                author_out, before_author_digest, after_author_digest, round_num
+            )
 
         last_author_summary = author_out["summary"]
         log(f"Author summary (R{round_num}): {last_author_summary}")
 
-    tracer.end_span(sp_author, "ERROR" if boundary_error else "OK")
+    tracer.end_span(sp_author, "ERROR" if (boundary_error or author_blocked_reason) else "OK")
     core.save_round_patch(run_dir, f"round-{round_num}-post-author", REPO_ROOT)
+
+    if author_blocked_reason:
+        log(f"FAST-FAIL [AUTHOR_BLOCKED]: {author_blocked_reason}")
+        final_bundle = finalize_run(
+            "AUTHOR_BLOCKED",
+            round_num,
+            openapi_status,
+            author_summary=last_author_summary,
+            last_feedback=author_blocked_reason,
+        )
+        if persistent_author is not None:
+            del persistent_author
+        raise RuntimeError(
+            f"Pipeline stopped (AUTHOR_BLOCKED): {author_blocked_reason} Evidence: {final_bundle['evidence_md']}"
+        )
 
     if boundary_error:
         sig = core.normalize_failure_signature("PARALLEL_BOUNDARY", boundary_error)
@@ -808,19 +1024,33 @@ for round_num in range(start_round, max_rounds + 1):
         feedback = boundary_error
         continue
 
-    # ── Phase 2: Deterministic Code Gate + Optional Mutation + Affected Tests
+    # ── Phase 2: Step-by-Step Code Gate + Scoped Prettier + Affected Tests ──
     check_budget(f"Round {round_num}/{max_rounds} Code Gate", round_num, openapi_status, last_author_summary)
     phase(f"Round {round_num}/{max_rounds} — Deterministic Code Gate")
     sp_gate = tracer.start_span(f"Round {round_num}/{max_rounds} — Code Gate", {"round": round_num})
 
-    gate_steps: list[str] = []
+    # Step 2.1: Scoped Prettier auto-fix ONLY on files touched during this run (+ active plan for this run)
+    run_touched_files = core.diff_workspace_touched_files(init_digest, after_author_digest)
+    if plan_path and (REPO_ROOT / plan_path).exists():
+        run_touched_files = sorted(set(run_touched_files) | {plan_path})
+    rc, gate_output = 0, ""
+    if run_touched_files:
+        rc_fmt, fmt_out = core.format_changed_files(REPO_ROOT, run_touched_files)
+        if rc_fmt != 0:
+            rc = rc_fmt
+            gate_output = f"SCOPED PRETTIER AUTO-FIX FAILED (exit={rc_fmt}):\n{fmt_out}"
+        else:
+            log(f"Scoped Prettier formatted {len(run_touched_files)} run-changed file(s).")
+
+    # Step 2.2..2.5: Execute each Code Gate command individually so failures isolate ONLY the failed step
+    ordered_gate_steps: list[tuple[str, str, bool]] = []
     for sync_cmd in COMMANDS_CFG.get("preGateSync") or []:
         if str(sync_cmd).strip():
-            gate_steps.append(str(sync_cmd).strip())
+            ordered_gate_steps.append((f"preGateSync ({sync_cmd})", str(sync_cmd).strip(), False))
 
     verify_cmd = str(COMMANDS_CFG.get("verify", "npm run verify")).strip()
     if verify_cmd:
-        gate_steps.append(verify_cmd)
+        ordered_gate_steps.append(("verify", verify_cmd, True))
 
     verify_diff_script = REPO_ROOT / ".agents" / "skills" / "zero-trust-review" / "scripts" / "verify-diff.mjs"
     if verify_diff_script.exists():
@@ -829,15 +1059,19 @@ for round_num in range(start_round, max_rounds + 1):
             verify_diff_cmd += f" --plan {shlex.quote(plan_path)}"
         if strict_diff:
             verify_diff_cmd += " --strict"
-        gate_steps.append(verify_diff_cmd)
+        ordered_gate_steps.append(("verify-diff", verify_diff_cmd, False))
 
     infra_cmd = str(COMMANDS_CFG.get("infraTests", "")).strip()
     if infra_cmd:
-        gate_steps.append(infra_cmd)
+        ordered_gate_steps.append(("infraTests", infra_cmd, True))
 
-    rc, gate_output = (
-        run_shell(" && ".join(gate_steps), use_sandbox=True) if gate_steps else (0, "No gate commands configured.")
-    )
+    if rc == 0:
+        for step_label, step_cmd, use_sbx in ordered_gate_steps:
+            rc_step, out_step = run_shell(step_cmd, use_sandbox=use_sbx)
+            if rc_step != 0:
+                rc = rc_step
+                gate_output = f"STEP [{step_label}] FAILED (exit={rc_step}):\n{out_step[-3500:]}"
+                break
 
     # Optional Schema Mutation Gate
     mutation_cmd = str(COMMANDS_CFG.get("mutationCheck", "")).strip()
@@ -879,7 +1113,7 @@ for round_num in range(start_round, max_rounds + 1):
                     if item.get("group") == "infra":
                         continue
                     test_cmd = item["cmd"]
-                    is_pw_group = item.get("group") in ("web", "api", "playwright")
+                    is_pw_group = item.get("group") in ("web", "api", "crm", "hr", "playwright")
                     if is_pw_group:
                         if PW_REPORT_PATH.exists():
                             PW_REPORT_PATH.unlink()
@@ -902,13 +1136,11 @@ for round_num in range(start_round, max_rounds + 1):
                                 f"PLAYWRIGHT JSON GATE FAILED (passed={pw_summary['passed']}, "
                                 f"failed={pw_summary['failed']}, flaky={pw_summary['flaky']}):\n{tail}"
                             )
-                            invalidate_ui_knowledge_if_selector_error(gate_output)
                             break
 
                     if rc_t != 0:
                         rc = rc_t
                         gate_output = f"AFFECTED {item['group'].upper()} SPEC RUN FAILED (exit={rc_t}):\n{out_t[-2048:]}"
-                        invalidate_ui_knowledge_if_selector_error(gate_output)
                         break
             except json.JSONDecodeError as exc:
                 rc = 1
@@ -1021,16 +1253,30 @@ for round_num in range(start_round, max_rounds + 1):
         f"{core.wrap_untrusted('workspace_diff', diff_pkg['payload'])}"
     )
 
-    review, _rev_used = await invoke_agent_with_failover(
-        phase_label="reviewer",
-        prompt=rev_prompt,
-        schema=REVIEW_SCHEMA,
-        role=f"Adversarial Reviewer (R{round_num})",
-        type_name="qa-reviewer",
-        preferred_model=REVIEWER_MODEL,
-    )
-    rev_in, rev_out, rev_src = core.extract_token_usage(review, rev_prompt)
-    tracer.record_llm_usage(sp_rev, _rev_used, rev_in, rev_out, source=rev_src)
+    before_rev_tok = _get_native_tokens()
+    try:
+        review, _rev_used, _rev_handle_tok = await _run_with_phase_budget(
+            lambda: invoke_agent_with_failover(
+                phase_label="reviewer",
+                prompt=rev_prompt,
+                schema=REVIEW_SCHEMA,
+                role=f"Adversarial Reviewer (R{round_num})",
+                type_name="qa-reviewer",
+                preferred_model=REVIEWER_MODEL,
+            ),
+            phase_max_seconds=REVIEW_PHASE_BUDGET_S,
+            max_agents=2,
+        )
+    except Exception as exc:
+        if _is_budget_exceeded(exc):
+            msg = f"PHASE_BUDGET_EXCEEDED during Round {round_num} Reviewer ({REVIEW_PHASE_BUDGET_S}s): {exc}"
+            tracer.end_span(sp_rev, "ERROR", {"error": msg})
+            final_bundle = finalize_run("TIMEOUT", round_num, openapi_status, author_summary=last_author_summary, last_feedback=msg)
+            if persistent_author is not None:
+                del persistent_author
+            raise TimeoutError(f"{msg} Evidence: {final_bundle['evidence_md']}") from exc
+        raise
+    _record_span_usage(sp_rev, _rev_used, review, rev_prompt, before_native=before_rev_tok, handle_native=_rev_handle_tok)
 
     after_rev = core.compute_workspace_digest(REPO_ROOT)
     ro_ok, ro_msg = core.verify_readonly_unchanged(before_rev, after_rev, f"Phase 3 Reviewer R{round_num}")

@@ -75,13 +75,20 @@ export function loadHooksConfig(repoRoot = process.cwd()) {
 }
 
 function normalizeToolName(payload) {
-    return String(payload?.tool_name || payload?.toolName || payload?.name || '')
+    return String(payload?.toolCall?.name || payload?.tool_name || payload?.toolName || payload?.name || '')
         .trim()
         .toLowerCase();
 }
 
 function extractToolInput(payload) {
-    const raw = payload?.tool_input ?? payload?.toolInput ?? payload?.input ?? payload?.arguments ?? {};
+    const raw =
+        payload?.toolCall?.args ??
+        payload?.toolCall?.arguments ??
+        payload?.tool_input ??
+        payload?.toolInput ??
+        payload?.input ??
+        payload?.arguments ??
+        {};
     if (typeof raw === 'string') {
         try {
             return JSON.parse(raw);
@@ -90,6 +97,30 @@ function extractToolInput(payload) {
         }
     }
     return raw && typeof raw === 'object' ? raw : {};
+}
+
+function normalizeRepoRoot(candidate) {
+    const resolved = path.resolve(candidate);
+    if (path.basename(resolved) === '.agents') {
+        const parent = path.dirname(resolved);
+        if (fs.existsSync(path.join(parent, 'package.json')) || fs.existsSync(path.join(parent, 'scripts'))) {
+            return parent;
+        }
+    }
+    return resolved;
+}
+
+function resolveRepoRoot(payload, options = {}) {
+    if (options.repoRoot) return path.resolve(options.repoRoot);
+    if (typeof payload?.cwd === 'string' && payload.cwd.trim()) return normalizeRepoRoot(payload.cwd.trim());
+    if (
+        Array.isArray(payload?.workspacePaths) &&
+        typeof payload.workspacePaths[0] === 'string' &&
+        payload.workspacePaths[0].trim()
+    ) {
+        return normalizeRepoRoot(payload.workspacePaths[0].trim());
+    }
+    return path.resolve(__dirname, '..');
 }
 
 function checkCommand(cmd, cfg, env = process.env, repoRoot = process.cwd()) {
@@ -236,7 +267,7 @@ function checkRead(input, cfg, repoRoot) {
 }
 
 export function evaluateToolCall(payload, options = {}) {
-    const repoRoot = options.repoRoot || process.cwd();
+    const repoRoot = resolveRepoRoot(payload, options);
     const env = options.env || process.env;
     const cfg = loadHooksConfig(repoRoot);
     const tool = normalizeToolName(payload);
@@ -286,7 +317,9 @@ function main() {
 
     const result = evaluateToolCall(payload);
     console.log(JSON.stringify(result));
-    process.exit(result.decision === 'deny' ? 2 : 0);
+    // Antigravity hooks contract: non-zero exit is treated as hook failure (fail-open).
+    // Always exit 0 with strictly valid protojson `{ "decision": "allow" | "deny", "reason"?: "..." }`.
+    process.exit(0);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

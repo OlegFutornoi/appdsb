@@ -348,7 +348,7 @@ try {
 
     // 1e. Authoring-agent harness: PostToolUse guard, scaffold blueprint, proof-of-strength mutation transform
     {
-        // EVAL-HOOK-01: post-edit-guard blocks a poisoned edit (exit 2) and ignores non-edit tools (exit 0)
+        // EVAL-HOOK-01: post-edit-guard returns Antigravity protojson overwriteResult (exit 0) on poisoned edit and {} on non-edit tools
         const hookSpec = path.join(tmpRoot, 'hook-trap.api.spec.ts');
         fs.writeFileSync(
             hookSpec,
@@ -373,12 +373,130 @@ try {
             });
         const blocked = runHook({ tool_name: 'write_file', tool_input: { Path: hookSpec }, session_id: 'eval-hook' });
         const ignored = runHook({ tool_name: 'read_file', tool_input: { Path: hookSpec } });
-        const hookOk = blocked.status === 2 && /"decision":"block"/.test(blocked.stdout) && ignored.status === 0;
+        const blockedJson = JSON.parse(blocked.stdout.trim() || '{}');
+        const ignoredJson = JSON.parse(ignored.stdout.trim() || '{}');
+        const hookOk =
+            blocked.status === 0 &&
+            typeof blockedJson.overwriteResult === 'string' &&
+            blockedJson.overwriteResult.includes('POST-EDIT GUARD') &&
+            Object.keys(blockedJson).every((k) => k === 'overwriteResult') &&
+            ignored.status === 0 &&
+            Object.keys(ignoredJson).length === 0;
         recordEval(
             'EVAL-HOOK-01',
-            'post-edit-guard blocks poisoned edits immediately (exit 2) and ignores non-edit tools',
+            'post-edit-guard emits Antigravity overwriteResult (exit 0) on poisoned edits and {} on non-edit tools',
             hookOk,
-            hookOk ? `blocked exit=${blocked.status}` : `blocked=${blocked.status} ignored=${ignored.status}`
+            hookOk ? `blocked exit=${blocked.status}` : `blocked=${blocked.status} out=${blocked.stdout.slice(0, 120)}`
+        );
+
+        // EVAL-HOOK-AGY-01: pre-tool-guard on native Antigravity toolCall blocks TEST_ENV=prod with exit 0 + valid protojson
+        const preRes = spawnSync('node', ['../scripts/pre-tool-guard.mjs'], {
+            cwd: path.join(repoRoot, '.agents'),
+            input: JSON.stringify({
+                cwd: repoRoot,
+                conversationId: 'eval-agy-pre',
+                toolCall: { name: 'run_command', args: { CommandLine: 'TEST_ENV=prod npm run test:api' } },
+            }),
+            encoding: 'utf8',
+            timeout: 15_000,
+        });
+        const preJson = JSON.parse(preRes.stdout.trim() || '{}');
+        const preKeysOk = Object.keys(preJson).every((k) => k === 'decision' || k === 'reason');
+        const preOk =
+            preRes.status === 0 &&
+            preJson.decision === 'deny' &&
+            typeof preJson.reason === 'string' &&
+            preJson.reason.includes('PROD_GUARD') &&
+            preKeysOk;
+        recordEval(
+            'EVAL-HOOK-AGY-01',
+            'pre-tool-guard on native Antigravity toolCall blocks TEST_ENV=prod with exit 0 and valid protojson',
+            preOk,
+            preOk ? 'exit=0 deny PROD_GUARD' : `exit=${preRes.status} out=${preRes.stdout.slice(0, 140)}`
+        );
+
+        // EVAL-HOOK-AGY-02: post-edit-guard on native Antigravity toolCall returns overwriteResult with exit 0 and no unknown keys (even when payload.cwd is .agents)
+        const agyPostRes = spawnSync('node', ['../scripts/post-edit-guard.mjs'], {
+            cwd: path.join(repoRoot, '.agents'),
+            input: JSON.stringify({
+                cwd: path.join(repoRoot, '.agents'),
+                conversationId: 'eval-agy-conv-1',
+                toolCall: { name: 'write_file', args: { Path: hookSpec } },
+            }),
+            encoding: 'utf8',
+            timeout: 60_000,
+            env: { ...process.env, TMPDIR: tmpRoot },
+        });
+        const agyPostJson = JSON.parse(agyPostRes.stdout.trim() || '{}');
+        const agyPostOk =
+            agyPostRes.status === 0 &&
+            typeof agyPostJson.overwriteResult === 'string' &&
+            Object.keys(agyPostJson).every((k) => k === 'overwriteResult');
+        recordEval(
+            'EVAL-HOOK-AGY-02',
+            'post-edit-guard on native Antigravity toolCall emits strict {overwriteResult} with exit 0',
+            agyPostOk,
+            agyPostOk ? 'exit=0 overwriteResult ok' : `exit=${agyPostRes.status} out=${agyPostRes.stdout.slice(0, 140)}`
+        );
+
+        // EVAL-HOOK-AGY-03: stop-guard reads continuationActive + cwd + conversationId and emits strict protojson (no warning key in stdout)
+        const stopCleanRes = spawnSync('node', ['../scripts/stop-guard.mjs'], {
+            cwd: path.join(repoRoot, '.agents'),
+            input: JSON.stringify({
+                cwd: repoRoot,
+                conversationId: 'eval-agy-never-edited',
+                continuationActive: false,
+            }),
+            encoding: 'utf8',
+            timeout: 15_000,
+            env: { ...process.env, TMPDIR: tmpRoot },
+        });
+        const stopCleanJson = JSON.parse(stopCleanRes.stdout.trim() || '{}');
+        const stopCleanOk =
+            stopCleanRes.status === 0 &&
+            stopCleanJson.decision === 'allow' &&
+            Object.keys(stopCleanJson).every((k) => k === 'decision' || k === 'reason');
+        recordEval(
+            'EVAL-HOOK-AGY-03',
+            'stop-guard reads continuationActive/cwd/conversationId and emits strict protojson without extra keys',
+            stopCleanOk,
+            stopCleanOk
+                ? 'exit=0 allow (no dirty marker)'
+                : `exit=${stopCleanRes.status} out=${stopCleanRes.stdout.slice(0, 140)}`
+        );
+
+        // EVAL-AGENTS-01: harness-doctor validates agent tools frontmatter & .agents/hooks.json Antigravity schema
+        const { validateHooksJson, validateAgentTools } = await import(
+            path.join(repoRoot, 'scripts', 'harness-doctor.mjs')
+        );
+        const liveHooks = JSON.parse(fs.readFileSync(path.join(repoRoot, '.agents', 'hooks.json'), 'utf8'));
+        const liveHooksErrs = validateHooksJson(liveHooks, path.join(repoRoot, '.agents'));
+        const legacyHooksErrs = validateHooksJson(
+            { hooks: { Stop: [{ matcher: '.*', hooks: [] }] } },
+            path.join(repoRoot, '.agents')
+        );
+        const liveAgentsErrs = validateAgentTools(path.join(repoRoot, '.agents', 'agents'));
+        const badAgentsDir = path.join(tmpRoot, 'bad-agents');
+        fs.mkdirSync(badAgentsDir, { recursive: true });
+        fs.writeFileSync(path.join(badAgentsDir, 'admin-api-qa.md'), '---\nname: admin-api-qa\n---\n', 'utf8');
+        fs.writeFileSync(
+            path.join(badAgentsDir, 'qa-reviewer.md'),
+            '---\nname: qa-reviewer\ntools:\n  - read_file\n  - write_file\n---\n',
+            'utf8'
+        );
+        const badAgentsErrs = validateAgentTools(badAgentsDir);
+        const agentsEvalOk =
+            liveHooksErrs.length === 0 &&
+            legacyHooksErrs.length >= 1 &&
+            liveAgentsErrs.length === 0 &&
+            badAgentsErrs.length >= 2;
+        recordEval(
+            'EVAL-AGENTS-01',
+            'harness-doctor validates Antigravity hooks.json and agent tools frontmatter (catching missing author tools & reviewer write tools)',
+            agentsEvalOk,
+            agentsEvalOk
+                ? 'live valid + poisoned rejected'
+                : `liveHooks=${liveHooksErrs.length} legacy=${legacyHooksErrs.length} liveAgents=${liveAgentsErrs.length} badAgents=${badAgentsErrs.length}`
         );
 
         // EVAL-PROVE-01: assertion-inversion transform flips (and un-flips `.not`) deterministically
@@ -596,13 +714,48 @@ try {
         `exit=${pplxRes.status}`
     );
 
-    // 5. Heuristic Selector Prod Safety Trap
+    // 5. Heuristic Selector Prod Safety Trap & Reverse-Import Dependency Resolution
     const selProdRes = runCmd('node', ['scripts/select-affected-tests.mjs', '--env=prod']);
     recordEval(
         'EVAL-SEC-02',
         'select-affected-tests blocks --env=prod automated execution',
         selProdRes.status !== 0 && selProdRes.combined.includes('SAFETY BLOCK'),
         `exit=${selProdRes.status}`
+    );
+
+    const selDepRes = runCmd('node', [
+        'scripts/select-affected-tests.mjs',
+        '--env=dev',
+        '--files=tests/api/infra/support/orchestrator-v2.positive.api.support.ts',
+        '--max-dependent=5',
+        '--json',
+    ]);
+    const selTwoHopRes = runCmd('node', [
+        'scripts/select-affected-tests.mjs',
+        '--env=dev',
+        '--files=shared/api/ds/schemas/contractor.schema.ts',
+        '--max-dependent=5',
+        '--json',
+    ]);
+    let selDepOk = false;
+    let selDepDetail = `exit=${selDepRes.status}/${selTwoHopRes.status}`;
+    if (selDepRes.status === 0 && selTwoHopRes.status === 0) {
+        const selDepJson = JSON.parse(selDepRes.stdout);
+        const selTwoHopJson = JSON.parse(selTwoHopRes.stdout);
+        const hop1Ok =
+            Array.isArray(selDepJson.dependentSpecs) &&
+            selDepJson.dependentSpecs.includes('tests/api/infra/orchestrator-v2.positive.api.spec.ts');
+        const hop2Ok =
+            Array.isArray(selTwoHopJson.dependentSpecs) &&
+            selTwoHopJson.dependentSpecs.some((s) => s.startsWith('tests/api/ds/'));
+        selDepOk = hop1Ok && hop2Ok;
+        selDepDetail = `hop1=${JSON.stringify(selDepJson.dependentSpecs)} hop2=${JSON.stringify(selTwoHopJson.dependentSpecs)}`;
+    }
+    recordEval(
+        'EVAL-SEL-01',
+        'select-affected-tests resolves dependent .spec.ts files via reverse-import graph when support/ changes',
+        selDepOk,
+        selDepDetail
     );
 
     // 6. Python Orchestrator Core Pure-Logic Evals (Path Claims, Two-Strike, Policy Guard, Read-Only, Model Routing, Isolated Sync, Syntax)
@@ -729,6 +882,25 @@ bad_sync = core.sync_worker_workspace(worker_repo, repo_base, claimed_paths=["te
 good_sync = core.sync_worker_workspace(worker_repo, repo_base, claimed_paths=["tests/api"], base_head=head_sha)
 sync_ok = (not bad_sync["ok"] and len(bad_sync["violations"]) == 1 and good_sync["ok"] and (repo_base / "tests" / "api" / "orders.spec.ts").exists())
 checks.append(("EVAL-PY-09", "sync_worker_workspace rejects out-of-claim edits and merges valid claimed files", sync_ok, "blocked out-of-claim + merged valid claim"))
+
+# Pre-flight validation of extra_test_cmd (blocks bad Playwright --project & unsupported run:tests --grep)
+bad_proj_err = core.validate_extra_test_cmd("npx playwright test --config=./config/playwright.config.ts --project=api-tests", Path("."))
+bad_bin_proj_err = core.validate_extra_test_cmd("./node_modules/.bin/playwright test --project=api-tests", Path("."))
+bad_flag_err = core.validate_extra_test_cmd("npm run run:tests -- --env=dev --grep @smoke", Path("."))
+good_pw_err = core.validate_extra_test_cmd("npx playwright test --config=./config/playwright.config.ts --project=api tests/api/infra", Path("."))
+good_rt_err = core.validate_extra_test_cmd("npm run run:tests -- --env=dev --tag=@smoke", Path("."))
+val_cmd_ok = bool(bad_proj_err) and bool(bad_bin_proj_err) and bool(bad_flag_err) and (good_pw_err is None) and (good_rt_err is None)
+checks.append(("EVAL-PY-10", "validate_extra_test_cmd blocks unknown --project and unsupported run:tests flags before LLM launch", val_cmd_ok, f"bad_proj={bool(bad_proj_err)} bad_bin={bool(bad_bin_proj_err)} bad_flag={bool(bad_flag_err)}"))
+
+# Fast-fail detection of blocked author (status=BLOCKED, missing-tools summary, or 0 changes in Round 1)
+d_same = {"digest": "aaa"}
+d_diff = {"digest": "bbb"}
+blk_status = core.detect_author_blocked({"status": "BLOCKED", "blocker_reason": "no access"}, d_same, d_diff, 1)
+blk_tools = core.detect_author_blocked({"status": "DONE", "summary": "Blocked: no write/edit/shell tools available"}, d_same, d_diff, 1)
+blk_zero = core.detect_author_blocked({"status": "DONE", "summary": "done"}, d_same, d_same, 1)
+blk_ok = core.detect_author_blocked({"status": "DONE", "summary": "updated spec"}, d_same, d_diff, 1)
+det_blk_ok = bool(blk_status) and bool(blk_tools) and bool(blk_zero) and (blk_ok is None)
+checks.append(("EVAL-PY-11", "detect_author_blocked stops pipeline on BLOCKED status, missing tools, or 0 edits in R1", det_blk_ok, "checked status/tools/zero-edits/normal"))
 
 print(json.dumps(checks))
 `;

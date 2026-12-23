@@ -438,13 +438,191 @@ _PRODUCT_BUG_500_RE = re.compile(
 )
 
 
+_CONFIG_INPUT_ERROR_RE = re.compile(
+    r"(?:Project\s*\([^)]+\)\s*not\s+found|Unknown\s+project\b|"
+    r"\[run:tests\]\s*Unknown\s+argument|unknown\s+option\s+['\"]--|"
+    r"CONFIG_INPUT_ERROR)",
+    re.IGNORECASE,
+)
+
+_RUN_TESTS_ALLOWED_FLAGS: set[str] = {
+    "--env",
+    "--target",
+    "--tag",
+    "--exclude",
+    "--spec",
+    "--repeat-each",
+    "--cleanup",
+    "--allow-prod-mutations",
+    "--help",
+    "-h",
+}
+
+_AUTHOR_MISSING_TOOLS_RE = re.compile(
+    r"(?:no\s+write(?:/edit)?(?:/shell)?\s+tools|cannot\s+(?:write|edit|modify)\s+files|"
+    r"read-only\s+(?:mode|environment|sandbox)|missing\s+write_file|do\s+not\s+have\s+(?:write|edit|shell)\s+(?:access|tools))",
+    re.IGNORECASE,
+)
+
+_FORMATTABLE_EXTS: set[str] = {".ts", ".tsx", ".mjs", ".js", ".cjs", ".json", ".md"}
+_FORMAT_SKIP_PREFIXES: tuple[str, ...] = ("node_modules/", "logs/", "dumps/", "allure-results/", "test-results/", "dist/")
+
+
+def load_agent_persona(repo_root: Path, author_type: str, max_chars: int = 6000) -> str:
+    """Load markdown instructions from `.agents/agents/<author_type>.md`, stripping YAML frontmatter."""
+    role = (author_type or "").strip()
+    if not role or role == "self":
+        return ""
+    agent_file = repo_root / ".agents" / "agents" / f"{role}.md"
+    if not agent_file.exists() or not agent_file.is_file():
+        return ""
+    text = agent_file.read_text(encoding="utf-8", errors="replace").strip()
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) == 3:
+            text = parts[2].strip()
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n...[persona truncated]"
+    return text
+
+
+def _discover_playwright_projects(repo_root: Path) -> set[str]:
+    cfg_path = repo_root / "config" / "playwright.config.ts"
+    if not cfg_path.exists():
+        return {"api", "crm", "hr"}
+    try:
+        content = cfg_path.read_text(encoding="utf-8", errors="replace")
+        found = set(re.findall(r"\bname\s*:\s*['\"]([A-Za-z0-9_-]+)['\"]", content))
+        return found if found else {"api", "crm", "hr"}
+    except OSError:
+        return {"api", "crm", "hr"}
+
+
+def validate_extra_test_cmd(cmd: str, repo_root: Path | None = None) -> str | None:
+    """
+    Pre-flight validate `extra_test_cmd` before spending any LLM tokens.
+    Catches unknown Playwright `--project` names and unsupported `run:tests` / `run-tests.mjs` flags.
+    Returns an error message string if invalid, or None when valid/empty.
+    """
+    text = (cmd or "").strip()
+    if not text:
+        return None
+    root = repo_root or Path.cwd()
+    try:
+        segments = _split_and_chain(text)
+    except ValueError as exc:
+        return str(exc)
+
+    known_projects = _discover_playwright_projects(root)
+
+    for seg in segments:
+        try:
+            tokens = shlex.split(seg)
+        except ValueError as exc:
+            return f"CONFIG_INPUT_ERROR: Malformed extra_test_cmd segment ({exc}): {seg}"
+
+        # 1. Validate Playwright `--project`
+        if any(tok == "playwright" or tok.endswith("/playwright") for tok in tokens):
+            for idx, tok in enumerate(tokens):
+                proj_val = ""
+                if tok.startswith("--project="):
+                    proj_val = tok.split("=", 1)[1].strip()
+                elif tok == "--project" and idx + 1 < len(tokens):
+                    proj_val = tokens[idx + 1].strip()
+                if proj_val and proj_val not in known_projects:
+                    return (
+                        f"CONFIG_INPUT_ERROR: Unknown Playwright --project='{proj_val}' in extra_test_cmd. "
+                        f"Available projects in config/playwright.config.ts: {sorted(known_projects)}."
+                    )
+
+        # 2. Validate `run:tests` / `scripts/run-tests.mjs` CLI flags
+        run_tests_idx = -1
+        for idx, tok in enumerate(tokens):
+            if tok == "run:tests" or tok.endswith("run-tests.mjs"):
+                run_tests_idx = idx
+                break
+        if run_tests_idx >= 0:
+            for tok in tokens[run_tests_idx + 1 :]:
+                if tok == "--":
+                    continue
+                if tok.startswith("-"):
+                    flag_name = tok.split("=", 1)[0]
+                    if flag_name not in _RUN_TESTS_ALLOWED_FLAGS:
+                        return (
+                            f"CONFIG_INPUT_ERROR: Unsupported flag '{flag_name}' for run:tests/run-tests.mjs in extra_test_cmd. "
+                            f"Allowed flags: {sorted(_RUN_TESTS_ALLOWED_FLAGS)}."
+                        )
+
+    return None
+
+
+def detect_author_blocked(
+    author_out: Any,
+    before_digest: dict[str, Any],
+    after_digest: dict[str, Any],
+    round_num: int,
+) -> str | None:
+    """
+    Detect when an Author is blocked (explicit status='BLOCKED', missing write/shell tools,
+    or 0 repository changes in Round 1) so the orchestrator fails fast instead of wasting Round 2.
+    """
+    if isinstance(author_out, dict):
+        status = str(author_out.get("status", "")).strip().upper()
+        if status == "BLOCKED":
+            reason = str(author_out.get("blocker_reason") or author_out.get("summary") or "").strip()
+            return f"Author reported status=BLOCKED: {reason or 'no reason provided'}"
+        summary = str(author_out.get("summary", "")).strip()
+        if summary and _AUTHOR_MISSING_TOOLS_RE.search(summary):
+            return f"Author reported missing write/edit/shell capabilities: {summary[:240]}"
+
+    if round_num == 1 and before_digest.get("digest") == after_digest.get("digest"):
+        return "Author made 0 repository file changes in Round 1 (workspace digest unchanged)."
+
+    return None
+
+
+def format_changed_files(repo_root: Path, files: list[str], timeout: int = 60) -> tuple[int, str]:
+    """Run scoped `npx --no-install prettier --write` ONLY on existing formattable files changed in this run."""
+    root = repo_root.resolve()
+    targets: list[str] = []
+    for raw in files:
+        rel = normalize_claim_path(str(raw))
+        if not rel or rel.startswith("..") or rel.startswith(_FORMAT_SKIP_PREFIXES):
+            continue
+        full = root / rel
+        if full.exists() and full.is_file() and full.suffix.lower() in _FORMATTABLE_EXTS:
+            targets.append(rel)
+
+    targets = sorted(set(targets))
+    if not targets:
+        return 0, "No formattable changed files."
+
+    proc = subprocess.run(
+        ["npx", "--no-install", "prettier", "--write", *targets],
+        cwd=str(root),
+        shell=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    combined = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+    return proc.returncode, combined[-4000:]
+
+
 def classify_gate_failure(output_text: str) -> dict[str, Any]:
     """
     Classify a Phase 2 test/gate failure so the orchestrator never asks an Author
-    to weaken tests when the target environment is down or returning backend 500s.
+    to weaken tests when the target environment is down, returning backend 500s,
+    or failing due to invalid CLI flags/projects.
     Returns `{category, should_stop_immediately, reason}`.
     """
     text = output_text or ""
+    if _CONFIG_INPUT_ERROR_RE.search(text):
+        return {
+            "category": "CONFIG_INPUT_ERROR",
+            "should_stop_immediately": True,
+            "reason": "Invalid CLI flag or non-existent Playwright project in test command — stopping instead of mutating tests.",
+        }
     if _INFRA_ENV_ERROR_RE.search(text):
         return {
             "category": "INFRA_ENV_ERROR",
@@ -1117,6 +1295,7 @@ class TraceRecorder:
         self._active: dict[str, tuple[str, int, dict[str, Any]]] = {}
         self.total_input_tokens: int = 0
         self.total_output_tokens: int = 0
+        self.total_cache_read_tokens: int = 0
         self.total_estimated_cost_usd: float = 0.0
         self._usage_sources: set[str] = set()
 
@@ -1132,14 +1311,17 @@ class TraceRecorder:
         input_tokens: int,
         output_tokens: int,
         source: str = "estimated",
+        cache_read_tokens: int = 0,
     ) -> dict[str, Any]:
         in_tok = max(0, input_tokens)
         out_tok = max(0, output_tokens)
+        cache_tok = max(0, cache_read_tokens)
         tier = (model_tier or "inherit").strip().lower()
         src = "exact" if source == "exact" else "estimated"
         cost = estimate_cost_usd(in_tok, out_tok, tier)
         self.total_input_tokens += in_tok
         self.total_output_tokens += out_tok
+        self.total_cache_read_tokens += cache_tok
         self.total_estimated_cost_usd = round(self.total_estimated_cost_usd + cost, 6)
         self._usage_sources.add(src)
 
@@ -1147,6 +1329,7 @@ class TraceRecorder:
             "gen_ai.request.model": tier,
             "gen_ai.usage.input_tokens": in_tok,
             "gen_ai.usage.output_tokens": out_tok,
+            "gen_ai.usage.cache_read_tokens": cache_tok,
             "gen_ai.usage.total_tokens": in_tok + out_tok,
             "gen_ai.usage.estimated_cost_usd": cost,
             "gen_ai.usage.source": src,
@@ -1166,6 +1349,7 @@ class TraceRecorder:
         return {
             "input_tokens": self.total_input_tokens,
             "output_tokens": self.total_output_tokens,
+            "cache_read_tokens": self.total_cache_read_tokens,
             "total_tokens": self.total_input_tokens + self.total_output_tokens,
             "estimated_cost_usd": round(self.total_estimated_cost_usd, 6),
             "source": source,

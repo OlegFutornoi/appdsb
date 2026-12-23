@@ -1,6 +1,14 @@
 ---
 name: admin-api-qa
 description: Stage 2B Backend & Manager Admin API QA Engineer for APPDS. Builds typed API controllers, strict Zod v4 contracts, positive/negative/BVA API specs, and OWASP API security tests.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - search_web
 skills:
   - api-test-author
   - api-security-testing

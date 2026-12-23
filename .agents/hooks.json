@@ -1,12 +1,12 @@
 {
-  "hooks": {
+  "appds-harness": {
     "PreToolUse": [
       {
-        "matcher": ".*",
+        "matcher": "run_command|write_file|edit_file|read_file",
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/pre-tool-guard.mjs",
+            "command": "node ../scripts/pre-tool-guard.mjs",
             "timeout": 5
           }
         ]
@@ -14,11 +14,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "(?i)(write|edit|replace|create|patch)",
+        "matcher": "write_file|edit_file",
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/post-edit-guard.mjs",
+            "command": "node ../scripts/post-edit-guard.mjs",
             "timeout": 60
           }
         ]
@@ -26,14 +26,9 @@
     ],
     "Stop": [
       {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node scripts/stop-guard.mjs",
-            "timeout": 8
-          }
-        ]
+        "type": "command",
+        "command": "node ../scripts/stop-guard.mjs",
+        "timeout": 8
       }
     ]
   }

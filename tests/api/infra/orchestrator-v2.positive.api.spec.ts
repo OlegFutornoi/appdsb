@@ -491,4 +491,62 @@ print("OK")
             fs.rmSync(tmpDir, { recursive: true, force: true });
         }
     });
+
+    test('[API-INFRA-017] Reverse-import affected selector and v3 metrics failure breakdown work deterministically', () => {
+        const depRes = spawnSync(
+            'node',
+            [
+                'scripts/select-affected-tests.mjs',
+                '--env=dev',
+                '--files=tests/api/infra/support/orchestrator-v2.positive.api.support.ts',
+                '--max-dependent=5',
+                '--json',
+            ],
+            { cwd: REPO_ROOT, encoding: 'utf8', timeout: 15_000 }
+        );
+        expect(depRes.status, depRes.stderr).toBe(0);
+        const depParsed = JSON.parse(depRes.stdout) as AffectedSelectionJson;
+        expect(depParsed.dependentSpecs).toContain('tests/api/infra/orchestrator-v2.positive.api.spec.ts');
+
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'appds-orch-v3-metrics-'));
+        try {
+            const ledgerFile = path.join(tmpDir, 'runs.jsonl');
+            const runs = [
+                {
+                    run_id: 'm1',
+                    status: 'PASSED',
+                    rounds_used: 1,
+                    total_duration_ms: 10000,
+                    token_usage: {
+                        total_tokens: 5000,
+                        cache_read_tokens: 2000,
+                        estimated_cost_usd: 0.01,
+                        source: 'exact',
+                    },
+                },
+                { run_id: 'm2', status: 'AUTHOR_BLOCKED', rounds_used: 1, total_duration_ms: 3000 },
+                { run_id: 'm3', status: 'CONFIG_INPUT_ERROR', rounds_used: 0, total_duration_ms: 100 },
+                { run_id: 'm4', status: 'PRODUCT_BUG_SUSPECTED', rounds_used: 1, total_duration_ms: 8000 },
+                { run_id: 'm5', status: 'TIMEOUT', rounds_used: 1, total_duration_ms: 180000 },
+            ];
+            fs.writeFileSync(ledgerFile, runs.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+
+            const metRes = spawnSync('node', ['scripts/orchestrator-metrics.mjs', `--ledger=${ledgerFile}`, '--json'], {
+                cwd: REPO_ROOT,
+                encoding: 'utf8',
+                timeout: 15_000,
+            });
+            expect(metRes.status, metRes.stderr).toBe(0);
+            const metrics = JSON.parse(metRes.stdout) as OrchestratorMetricsJson;
+            expect(metrics.failureBreakdown?.harnessSetupErrors).toBe(2);
+            expect(metrics.failureBreakdown?.productBugs).toBe(1);
+            expect(metrics.failureBreakdown?.agentQualityFailures).toBe(1);
+            expect(metrics.effectiveTotalRuns).toBe(2);
+            expect(metrics.effectivePassRatePct).toBe(50);
+            expect(metrics.tokenUsage?.exactUsageRuns).toBe(1);
+            expect(metrics.tokenUsage?.totalCacheReadTokens).toBe(2000);
+        } finally {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
 });
