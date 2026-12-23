@@ -4,9 +4,11 @@ import { requireMobileEnv } from '@config/env.js';
 import { HomeScreen } from '@ds/screens/HomeScreen.js';
 import { LoginModalScreen } from '@ds/screens/LoginModalScreen.js';
 import { MyShiftsScreen } from '@ds/screens/MyShiftsScreen.js';
+import { VacancyDetailsScreen } from '@ds/screens/VacancyDetailsScreen.js';
 import { ToworkAuthApi } from '@shared/api/common/authApi.js';
 import { InvitesApi } from '@shared/api/common/invitesApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
+import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
 import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { generateContractorData } from '@shared/helpers/contractorDataFactory.js';
@@ -15,7 +17,9 @@ import {
     assertInviteSnapshotMatchesStatus,
     cleanupStaleTestCompanyOrders,
     computeFutureKyivDate,
+    computeSafeTodayShiftWindow,
     fetchCrmAndMobileInviteSnapshot,
+    seedRegularScheduledOrder,
 } from '@shared/helpers/dsCrmInvitesCases.js';
 import { loginAndOpenTasks } from '@tests/mobile/ds/specs/crm-invites/support/crm-invites.helpers.js';
 
@@ -23,6 +27,7 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
     let homeScreen: HomeScreen;
     let loginModal: LoginModalScreen;
     let myShiftsScreen: MyShiftsScreen;
+    let vacancyDetails: VacancyDetailsScreen;
 
     let bundleId: string;
     let contractorPhone: string;
@@ -31,17 +36,21 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
     let contractorsApi: ContractorsApi;
     let ordersApi: OrdersApi;
     let invitesApi: InvitesApi;
+    let shiftsApi: ShiftsApi;
 
     let contractorId: string;
     let contractorToken: string;
     let categoryId: string;
     let categoryName: string;
+    let regularCategoryId: string;
+    let regularCategoryName: string;
     let cleanup: CleanupRegistry;
 
     before(async () => {
         homeScreen = new HomeScreen();
         loginModal = new LoginModalScreen();
         myShiftsScreen = new MyShiftsScreen();
+        vacancyDetails = new VacancyDetailsScreen();
         cleanup = new CleanupRegistry();
         const env = requireMobileEnv();
         if (!env.DS_BUNDLE_ID || !env.ADMIN_API_URL || !env.DS_CONTRACTOR_2_PHONE || !env.DS_CONTRACTOR_2_OTP) {
@@ -55,6 +64,7 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
         contractorsApi = new ContractorsApi(env.ADMIN_API_URL);
         ordersApi = new OrdersApi(env.ADMIN_API_URL);
         invitesApi = new InvitesApi(env.ADMIN_API_URL);
+        shiftsApi = new ShiftsApi(env.ADMIN_API_URL);
 
         await cleanupStaleTestCompanyOrders(ordersApi);
     });
@@ -64,10 +74,13 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
         await ensureGuestBaseline(bundleId);
         await contractorsApi.deleteByPhoneIfExists(contractorPhone);
 
-        const picked = await contractorsApi.getRandomLeafCategories(1);
+        const picked = await contractorsApi.getRandomLeafCategories(2);
         const cat = picked[0]!;
+        const regCat = picked[1] ?? cat;
         categoryId = cat.id;
         categoryName = cat.name;
+        regularCategoryId = regCat.id;
+        regularCategoryName = regCat.name;
 
         const generated = generateContractorData({ cityDesired: 'Київ' });
         const [firstName, ...rest] = generated.fullName.split(' ');
@@ -76,7 +89,7 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
             first_name: firstName || 'AQA',
             last_name: rest.join(' ') || 'NegInvite',
             city_desired: 'Київ',
-            categories: [categoryId],
+            categories: Array.from(new Set([categoryId, regularCategoryId])),
         });
         contractorId = contractor.id;
         const auth = await authApi.loginContractorWithOtp(contractorPhone, contractorOtp);
@@ -124,12 +137,28 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
         assertInviteSnapshotMatchesStatus(snapshot, 'invited', { expectedShiftIds: [] });
     });
 
-    it('[DS-INVUI-010] Dismissing multi-shift picker without confirming keeps invite "invited", slot visible, and pulsing badges active @ds @mutating @regression @negative @orders', async () => {
+    it('[DS-INVUI-010] Multi-day invite absent from calendar; leaving Vacancy Details from "Пропозиції вам" without confirming keeps invite "invited" and badges active (#126201, #126474) @ds @mutating @regression @negative @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('normal');
 
+        const todayWin = computeSafeTodayShiftWindow();
         const startDate = computeFutureKyivDate(1);
         const endDate = computeFutureKyivDate(4);
+
+        await seedRegularScheduledOrder({
+            ordersApi,
+            shiftsApi,
+            cleanup,
+            contractorId,
+            contractorToken,
+            categoryId: regularCategoryId,
+            categoryName: regularCategoryName,
+            testId: 'DS-INVUI-010-REG-TODAY',
+            dateStr: todayWin.date.dateStr,
+            startTime: todayWin.regularStart,
+            endTime: todayWin.regularEnd,
+        });
+
         const { order } = await ordersApi.createVacancyAsHr({
             categoryId,
             categoryName,
@@ -152,14 +181,24 @@ describe('DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://re
         const created = await invitesApi.createInviteAsCrm(order.id, contractorId);
 
         await loginAndOpenTasks(homeScreen, loginModal, myShiftsScreen, contractorPhone, contractorOtp, bundleId);
-        await myShiftsScreen.tapAcceptOnCalendarSlot(categoryName);
-        expect(await myShiftsScreen.isMultiShiftPickerVisible(10_000)).toBe(true);
+        // Regular order proves calendar is loaded; multi-day invite MUST NOT appear as a calendar slot
+        expect(await myShiftsScreen.hasShiftCardDisplayed(regularCategoryName)).toBe(true);
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(categoryName);
 
-        await myShiftsScreen.dismissMultiShiftPickerWithoutConfirming();
-
-        await myShiftsScreen.assertCalendarInviteSlotVisible(categoryName);
         expect((await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true })).detected).toBe(true);
         expect((await myShiftsScreen.hasTasksTabBadge({ expectPresent: true })).detected).toBe(true);
+
+        await myShiftsScreen.selectInvitedTab();
+        await myShiftsScreen.openOfferCardDetailsFromOffersTab(categoryName);
+        await vacancyDetails.waitForLoaded();
+        await vacancyDetails.goBack();
+
+        await myShiftsScreen.waitForLoaded();
+        expect((await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true })).detected).toBe(true);
+        expect((await myShiftsScreen.hasTasksTabBadge({ expectPresent: true })).detected).toBe(true);
+
+        await myShiftsScreen.selectPlannedTab();
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(categoryName);
 
         const snapshot = await fetchCrmAndMobileInviteSnapshot(
             invitesApi,

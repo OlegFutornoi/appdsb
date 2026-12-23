@@ -1,6 +1,7 @@
 import { InvitesApi } from '@shared/api/common/invitesApi.js';
 import { OrdersApi } from '@shared/api/common/ordersApi.js';
 import { ShiftsApi } from '@shared/api/common/shiftsApi.js';
+import { ContractorSecurityChecksApi } from '@shared/api/ds/contractorSecurityChecksApi.js';
 import type { CrmOrderInvite, InviteStatus, MobileInviteDetail } from '@shared/api/common/schemas/invite.schema.js';
 import type { OrderEntity } from '@shared/api/common/schemas/order.schema.js';
 import type { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
@@ -174,11 +175,23 @@ export async function seedRegularScheduledOrder(
     });
     await params.ordersApi.changeOrderStatusAsCrm(order.id, 'active', true);
 
-    const contractorShiftId = await params.shiftsApi.applyToShiftAsContractor(
-        params.contractorToken,
-        shiftId,
-        order.id
-    );
+    let contractorShiftId: string;
+    try {
+        contractorShiftId = await params.shiftsApi.applyToShiftAsContractor(params.contractorToken, shiftId, order.id);
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!/Security check required/i.test(msg)) {
+            throw err;
+        }
+        const hrProfile = await params.ordersApi.getHrProfile();
+        const securityChecksApi = new ContractorSecurityChecksApi();
+        await securityChecksApi.create(params.contractorId, {
+            client: hrProfile.company.id,
+            status: 'passed',
+            comment: 'AQA seedRegularScheduledOrder decoy bypass',
+        });
+        contractorShiftId = await params.shiftsApi.applyToShiftAsContractor(params.contractorToken, shiftId, order.id);
+    }
     await params.shiftsApi.resolveSecurityCheckIfNeeded(params.contractorToken, contractorShiftId);
     const assignRes = await params.shiftsApi.patchOpenShiftRaw(
         params.contractorId,

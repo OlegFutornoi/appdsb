@@ -85,26 +85,40 @@ export class VacancyDetailsScreen extends BaseScreen {
             if (dayCount === 0) {
                 throw new Error('No day chip buttons found under "Оберіть зміну/и"');
             }
-            const dayButton = dayButtons[0];
-            // The Flutter day chip spans "Сб" (top) + bordered number "28" (bottom ~72% height); tap the number box directly
-            const loc = await dayButton.getLocation();
-            const size = await dayButton.getSize();
-            await driver.execute('mobile: tap', {
-                x: Math.round(loc.x + size.width / 2),
-                y: Math.round(loc.y + size.height * 0.72),
-            });
-
-            // Wait for shift time slot button (contains ":" e.g. "16:00 - 20:00") and tap it
             const shiftTimeSelector = this.byPredicate(
                 'type == "XCUIElementTypeButton" AND (label CONTAINS ":" OR name CONTAINS ":")'
             );
-            await this.waitForDisplayed(shiftTimeSelector, 8000);
+            let foundShiftTime = false;
+            for (let i = 0; i < dayCount; i++) {
+                const dayButton = dayButtons[i];
+                const enabled = await dayButton.isEnabled().catch(() => true);
+                if (!enabled) {
+                    continue;
+                }
+                // The Flutter day chip spans "Сб" (top) + bordered number "28" (bottom ~72% height); tap the number box directly
+                const loc = await dayButton.getLocation();
+                const size = await dayButton.getSize();
+                await driver.execute('mobile: tap', {
+                    x: Math.round(loc.x + size.width / 2),
+                    y: Math.round(loc.y + size.height * 0.72),
+                });
+                if (await this.isDisplayed(shiftTimeSelector, 2500)) {
+                    foundShiftTime = true;
+                    break;
+                }
+            }
+            if (!foundShiftTime) {
+                await this.waitForDisplayed(shiftTimeSelector, 8000);
+            }
             await this.tap(shiftTimeSelector, 'Select shift time slot');
+            await this.confirmSelectedShiftTimes();
 
             await this.tap(this.applyButtonSelector, 'Tap "Відгукнутись"');
 
-            // Verify success confirmation screen ("Ваш запит успішно відправлено") and continue to My Shifts
-            const successBanner = this.byPredicate('label CONTAINS "Ваш запит успішно відправлено"');
+            // Verify success confirmation screen ("Ваш запит успішно відправлено" or "Зміну підтверджено!") and continue to My Shifts
+            const successBanner = this.byPredicate(
+                'label CONTAINS "Ваш запит успішно відправлено" OR label CONTAINS "Зміну підтверджено"'
+            );
             await this.waitForDisplayed(successBanner, 15000);
             const viewMyTasksBtn = this.byPredicate(
                 'type == "XCUIElementTypeButton" AND label CONTAINS "Переглянути свої завдання"'

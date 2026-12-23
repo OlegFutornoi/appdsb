@@ -232,7 +232,7 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
         await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-002] 4-shift same-day CRM invite alongside regular orders: calendar slot accept opens shift picker, CRM confirmed, badges cleared @ds @mutating @regression @positive @orders', async () => {
+    it('[DS-INVUI-002] 4-shift same-day CRM invite alongside regular orders: absent from calendar, available in "Пропозиції вам", confirms via Vacancy Details, badges cleared (#126201, #126474) @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
@@ -296,10 +296,15 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
             contractorOtp,
             bundleId
         );
-        await myShiftsScreen.tapAcceptOnCalendarSlot(secondInviteCategoryName);
+        // Regular order must be visible in "Заплановані", while multi-shift invite slot MUST be absent (#126201, #126474)
+        expect(await myShiftsScreen.hasShiftCardDisplayed(regularCategoryName)).toBe(true);
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(secondInviteCategoryName);
 
-        expect(await myShiftsScreen.isMultiShiftPickerVisible(10_000)).toBe(true);
-        await myShiftsScreen.selectShiftAndConfirmInDetails(0);
+        await myShiftsScreen.selectInvitedTab();
+        await myShiftsScreen.openOfferCardDetailsFromOffersTab(secondInviteCategoryName);
+
+        await vacancyDetails.waitForLoaded();
+        await vacancyDetails.selectFirstDayAndShiftAndApply();
 
         const snapshot = await pollUntil(
             async () => {
@@ -391,7 +396,7 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
         await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-004] Multi-day CRM invite (5 days) alongside regular orders: calendar slot accept opens shift picker (#125272), CRM confirmed, badges cleared @ds @mutating @regression @positive @orders', async () => {
+    it('[DS-INVUI-004] Multi-day CRM invite (5 days) alongside regular orders: absent from calendar, confirms via "Пропозиції вам" -> Vacancy Details, badges cleared (#126201, #126474) @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
@@ -459,10 +464,15 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
             contractorOtp,
             bundleId
         );
-        await myShiftsScreen.tapAcceptOnCalendarSlot(secondInviteCategoryName);
+        // Regular order must be visible in "Заплановані", while multi-day invite slot MUST be absent (#126201, #126474)
+        expect(await myShiftsScreen.hasShiftCardDisplayed(regularCategoryName)).toBe(true);
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(secondInviteCategoryName);
 
-        expect(await myShiftsScreen.isMultiShiftPickerVisible(10_000)).toBe(true);
-        await myShiftsScreen.selectDayAndShiftAndConfirmInDetails(startDate.dayOfMonth, 0);
+        await myShiftsScreen.selectInvitedTab();
+        await myShiftsScreen.openOfferCardDetailsFromOffersTab(secondInviteCategoryName);
+
+        await vacancyDetails.waitForLoaded();
+        await vacancyDetails.selectFirstDayAndShiftAndApply();
 
         const snapshot = await pollUntil(
             async () => {
@@ -481,7 +491,7 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
         await assertAllBadgesCleared(myShiftsScreen);
     });
 
-    it('[DS-INVUI-005] Multi-day CRM invite (5 days) alongside regular orders: decline from calendar slot removes ALL day slots, CRM rejected, badges cleared @ds @mutating @regression @positive @orders', async () => {
+    it('[DS-INVUI-005] Multi-day CRM invite (5 days) alongside regular orders: NO calendar slots in "Заплановані", card stays in "Пропозиції вам" with pulsing badges (#126201, #126474) @ds @mutating @regression @positive @orders', async () => {
         await allure.addFeature('DS CRM Invites');
         await allure.addSeverity('critical');
 
@@ -533,30 +543,24 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
             bundleId
         );
 
-        const reason = 'AQATEST DS multi-day calendar decline';
-        await myShiftsScreen.tapDeclineOnCalendarSlot(inviteCategoryName);
-        await myShiftsScreen.completeDeclineFlow(reason);
+        // Regular order proves calendar is loaded; multi-day invite must produce ZERO "Обране для тебе" slots
+        expect(await myShiftsScreen.hasShiftCardDisplayed(regularCategoryName)).toBe(true);
+        await myShiftsScreen.assertCalendarInviteSlotAbsent(inviteCategoryName);
 
-        const snapshot = await pollUntil(
-            async () => {
-                const snap = await fetchCrmAndMobileInviteSnapshot(
-                    invitesApi,
-                    order.id,
-                    created.invite_id,
-                    contractorToken
-                );
-                return snap.crmInvite.status === 'rejected' ? snap : null;
-            },
-            { timeoutMs: 20_000, intervalMs: 1000, description: `DS multi-day invite ${created.invite_id} rejected` }
+        await myShiftsScreen.selectInvitedTab();
+        await myShiftsScreen.assertOfferCardVisible(inviteCategoryName);
+
+        const snapshot = await fetchCrmAndMobileInviteSnapshot(
+            invitesApi,
+            order.id,
+            created.invite_id,
+            contractorToken
         );
-        assertInviteSnapshotMatchesStatus(snapshot, 'rejected', {
-            expectedShiftIds: [],
-            expectedRejectReason: reason,
-        });
+        assertInviteSnapshotMatchesStatus(snapshot, 'invited', { expectedShiftIds: [] });
         expect(await shiftsApi.listMyShiftsForOrder(contractorToken, order.id)).toEqual([]);
 
-        await myShiftsScreen.assertCalendarInviteSlotAbsent(inviteCategoryName);
-        await assertAllBadgesCleared(myShiftsScreen);
+        expect((await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true })).detected).toBe(true);
+        expect((await myShiftsScreen.hasTasksTabBadge({ expectPresent: true })).detected).toBe(true);
     });
 
     it('[DS-INVUI-006] Decline via quick chip / skip & pulsing badge clearance @ds @mutating @regression @positive @orders', async () => {
@@ -671,8 +675,22 @@ describe('DS CRM Invites ("Заплановані" Calendar Slots & "Пропо�
         assertInviteSnapshotMatchesStatus(snap1, 'confirmed', { expectedShiftIds: [shift1] });
 
         await myShiftsScreen.waitForLoaded();
-        expect((await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true })).detected).toBe(true);
-        expect((await myShiftsScreen.hasTasksTabBadge({ expectPresent: true })).detected).toBe(true);
+        const tabBadgeMid = await pollUntil(
+            async () => {
+                const sample = await myShiftsScreen.hasInvitedTabBadge({ expectPresent: true });
+                return sample.detected ? sample : null;
+            },
+            { timeoutMs: 8_000, intervalMs: 800, description: 'orange pulsing badge on "Пропозиції вам" tab' }
+        );
+        expect(tabBadgeMid.detected).toBe(true);
+        const tasksBadgeMid = await pollUntil(
+            async () => {
+                const sample = await myShiftsScreen.hasTasksTabBadge({ expectPresent: true });
+                return sample.detected ? sample : null;
+            },
+            { timeoutMs: 8_000, intervalMs: 800, description: 'orange pulsing badge on bottom "Завдання" tab' }
+        );
+        expect(tasksBadgeMid.detected).toBe(true);
 
         // Decline 2nd invite -> NOW all badges must disappear
         await myShiftsScreen.tapDeclineOnCalendarSlot(secondInviteCategoryName);

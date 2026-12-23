@@ -6148,7 +6148,7 @@
             "runner": "wdio-ios",
             "feature": "crm-invites",
             "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "4-shift same-day CRM invite alongside regular orders: calendar slot accept opens shift picker, CRM confirmed, badges cleared",
+            "title": "4-shift same-day CRM invite alongside regular orders: absent from calendar, available in \"Пропозиції вам\", confirms via Vacancy Details, badges cleared (#126201, #126474)",
             "tags": [
                 "@ds",
                 "@mutating",
@@ -6176,7 +6176,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 321
+            "line": 326
         },
         {
             "id": "DS-INVUI-004",
@@ -6184,7 +6184,7 @@
             "runner": "wdio-ios",
             "feature": "crm-invites",
             "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Multi-day CRM invite (5 days) alongside regular orders: calendar slot accept opens shift picker (#125272), CRM confirmed, badges cleared",
+            "title": "Multi-day CRM invite (5 days) alongside regular orders: absent from calendar, confirms via \"Пропозиції вам\" -> Vacancy Details, badges cleared (#126201, #126474)",
             "tags": [
                 "@ds",
                 "@mutating",
@@ -6194,7 +6194,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 394
+            "line": 399
         },
         {
             "id": "DS-INVUI-005",
@@ -6202,7 +6202,7 @@
             "runner": "wdio-ios",
             "feature": "crm-invites",
             "suite": "DS CRM Invites (\"Заплановані\" Calendar Slots & \"Пропозиції вам\") (Positive) — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Multi-day CRM invite (5 days) alongside regular orders: decline from calendar slot removes ALL day slots, CRM rejected, badges cleared",
+            "title": "Multi-day CRM invite (5 days) alongside regular orders: NO calendar slots in \"Заплановані\", card stays in \"Пропозиції вам\" with pulsing badges (#126201, #126474)",
             "tags": [
                 "@ds",
                 "@mutating",
@@ -6212,7 +6212,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 484
+            "line": 494
         },
         {
             "id": "DS-INVUI-006",
@@ -6230,7 +6230,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 562
+            "line": 566
         },
         {
             "id": "DS-INVUI-007",
@@ -6248,7 +6248,7 @@
             ],
             "severity": "critical",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 611
+            "line": 615
         },
         {
             "id": "DS-INVUI-008",
@@ -6266,7 +6266,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.positive.spec.ts",
-            "line": 697
+            "line": 715
         },
         {
             "id": "DS-INVUI-009",
@@ -6284,7 +6284,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.negative.spec.ts",
-            "line": 95
+            "line": 108
         },
         {
             "id": "DS-INVUI-010",
@@ -6292,7 +6292,7 @@
             "runner": "wdio-ios",
             "feature": "crm-invites",
             "suite": "DS CRM Invites UI Constraints & Cancel Flows (Negative) — https://redmine.eco-n-tech.co.uk/issues/23535",
-            "title": "Dismissing multi-shift picker without confirming keeps invite \"invited\", slot visible, and pulsing badges active",
+            "title": "Multi-day invite absent from calendar; leaving Vacancy Details from \"Пропозиції вам\" without confirming keeps invite \"invited\" and badges active (#126201, #126474)",
             "tags": [
                 "@ds",
                 "@mutating",
@@ -6302,7 +6302,7 @@
             ],
             "severity": "normal",
             "file": "tests/mobile/ds/specs/crm-invites/crm-invites.negative.spec.ts",
-            "line": 127
+            "line": 140
         },
         {
             "id": "DS-QUEUE-001",
