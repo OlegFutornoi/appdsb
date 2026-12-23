@@ -1,7 +1,9 @@
+import { z } from 'zod';
 import { getEnv } from '@config/env.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import { assertSchema } from '@shared/api/common/schemas/core.schema.js';
+import { ContractorsApi } from '@shared/api/ds/contractorsApi.js';
 import {
     contractorSecurityCheckItemSchema,
     contractorSecurityCheckListSchema,
@@ -10,6 +12,21 @@ import {
     type ContractorSecurityCheckStatus,
 } from '@shared/api/ds/schemas/contractorSecurityChecks.schema.js';
 import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
+
+const companySummarySchema = z.looseObject({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+});
+
+const companySummaryListSchema = z.union([
+    z.array(companySummarySchema),
+    z.looseObject({ results: z.array(companySummarySchema) }),
+]);
+
+export interface CompanySummary {
+    id: string;
+    name: string;
+}
 
 export type SecurityChecksActor = 'agent' | 'hr' | 'contractor' | 'anon';
 
@@ -40,6 +57,9 @@ function safeErrorBody(data: unknown): string {
  * Supports agent, hr, contractor, and anonymous actors for RBAC/BOLA verification.
  */
 export class ContractorSecurityChecksApi {
+    private readonly apiUrl: string;
+    private readonly onLog?: HttpLogHook;
+    private readonly authOverrides?: ApiAuthOverrides;
     private readonly client: HttpClient;
     private readonly hrAuth: AuthManager;
     private readonly crmAuth: AuthManager;
@@ -50,6 +70,9 @@ export class ContractorSecurityChecksApi {
         if (!apiUrl) {
             throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${env.TEST_ENV}`);
         }
+        this.apiUrl = apiUrl;
+        this.onLog = onLog;
+        this.authOverrides = authOverrides;
         const authApi = new ToworkAuthApi(apiUrl, onLog);
         this.client = new HttpClient(apiUrl, { onLog });
         this.hrAuth = authApi.createHrAuthManager(authOverrides?.hr);
@@ -161,5 +184,49 @@ export class ContractorSecurityChecksApi {
         return this.client.delete<unknown>(`/v1/users/crm/contractors/${contractorId}/security-checks/${checkId}/`, {
             headers,
         });
+    }
+
+    /**
+     * Read-only lookup returning the first existing company whose UUID differs from `excludeCompanyId`.
+     * Used for multi-company isolation tests without hardcoding environment-specific UUIDs.
+     */
+    async findSecondCompany(excludeCompanyId: string): Promise<CompanySummary> {
+        const headers = await this.crmAuth.getAuthHeader();
+        const res = await this.client.get<unknown>('/v1/companies/company/', {
+            headers,
+            query: { limit: 20, offset: 0 },
+        });
+        if (!res.ok) {
+            throw new Error(`GET /v1/companies/company/ failed (${res.status}): ${safeErrorBody(res.data)}`);
+        }
+        const parsed = assertSchema(companySummaryListSchema, res.data, 'GET /v1/companies/company/');
+        const companies = Array.isArray(parsed) ? parsed : parsed.results;
+        const second = companies.find((company) => company.id !== excludeCompanyId);
+        if (!second) {
+            throw new Error(`Could not find a second company distinct from ${excludeCompanyId}`);
+        }
+        return { id: second.id, name: second.name };
+    }
+
+    /**
+     * Strictly read-only lookup of an existing contractor UUID by phone (for negative cross-contractor BOLA tests).
+     * Never modifies or deletes the target contractor.
+     */
+    async findContractorIdByPhone(phone: string): Promise<string> {
+        const targetDigits = phone.replace(/\D/g, '');
+        if (targetDigits.length < 9) {
+            throw new Error(`Invalid phone for read-only lookup (expected >= 9 digits, got ${targetDigits.length})`);
+        }
+        const contractorsApi = new ContractorsApi(this.apiUrl, this.onLog, this.authOverrides);
+        const check = await contractorsApi.checkPhone(phone);
+        if (check.exists && check.contractor_id) {
+            return String(check.contractor_id);
+        }
+        const search = await contractorsApi.findByPhone(phone);
+        const matched = search.results.find((c) => c.phone.replace(/\D/g, '') === targetDigits);
+        if (!matched) {
+            throw new Error(`Read-only lookup failed: contractor ***${targetDigits.slice(-4)} not found`);
+        }
+        return matched.id;
     }
 }

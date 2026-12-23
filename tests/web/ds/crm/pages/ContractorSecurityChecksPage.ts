@@ -114,6 +114,26 @@ export class ContractorSecurityChecksPage {
         await dropdownOption.click();
     }
 
+    async fillDate(ddMmYyyy: string): Promise<void> {
+        const normalizedDisplay = ddMmYyyy.replace(/\//g, '.');
+        const [day, month, year] = normalizedDisplay.split('.');
+        await expect(this.dateInput).toBeVisible({ timeout: 10_000 });
+        await this.dateInput.click();
+        const pickerDropdown = this.page.locator('.ant-picker-dropdown:visible');
+        await expect(pickerDropdown).toBeVisible({ timeout: 5_000 });
+        const isoCell = pickerDropdown.locator(`td.ant-picker-cell-in-view[title="${year}-${month}-${day}"]`);
+        if (await isoCell.isVisible().catch(() => false)) {
+            await isoCell.click();
+        } else {
+            await this.dateInput.press('ControlOrMeta+a');
+            await this.dateInput.press('Backspace');
+            await this.dateInput.fill(normalizedDisplay);
+            await this.dateInput.press('Enter');
+        }
+        await expect(pickerDropdown).toBeHidden({ timeout: 5_000 });
+        await expect(this.dateInput).toHaveValue(normalizedDisplay, { timeout: 5_000 });
+    }
+
     async fillComment(comment: string): Promise<void> {
         await expect(this.commentInput).toBeVisible({ timeout: 10_000 });
         await this.commentInput.fill(comment);
@@ -147,6 +167,26 @@ export class ContractorSecurityChecksPage {
         return res.status();
     }
 
+    async submitSaveCapturePatchPayload(
+        contractorId: string
+    ): Promise<{ status: number; payload: Record<string, unknown> }> {
+        const patchPromise = this.page.waitForResponse(
+            (res) =>
+                res.url().includes(`/v1/users/crm/contractors/${contractorId}/security-checks/`) &&
+                res.request().method() === 'PATCH',
+            { timeout: 15_000 }
+        );
+        await this.submitSaveButton.click();
+        const res = await patchPromise;
+        await expect(this.confirmDialog, 'Confirm dialog must not appear for direct PATCH').toHaveCount(0);
+        const rawBody = res.request().postData();
+        expect(rawBody, 'PATCH request must include a JSON body').toBeTruthy();
+        const payload = JSON.parse(rawBody!) as Record<string, unknown>;
+        expect(res.status(), 'PATCH security-check must return 200').toBe(200);
+        await expect(this.editModalTitle).toBeHidden({ timeout: 10_000 });
+        return { status: res.status(), payload };
+    }
+
     async clickSaveExpectConfirmDialog(): Promise<void> {
         await this.submitSaveButton.click();
         await expect(this.confirmDialog).toBeVisible({ timeout: 10_000 });
@@ -175,7 +215,12 @@ export class ContractorSecurityChecksPage {
         await expect(this.editModalTitle).toBeVisible({ timeout: 10_000 });
     }
 
-    async assertCardVisible(options: { companyName: string; badgeText: string; comment?: string }): Promise<void> {
+    async assertCardVisible(options: {
+        companyName: string;
+        badgeText: string;
+        comment?: string;
+        dateText?: string;
+    }): Promise<void> {
         await expect(this.page.getByText(options.companyName, { exact: true }).first()).toBeVisible({
             timeout: 10_000,
         });
@@ -184,6 +229,11 @@ export class ContractorSecurityChecksPage {
         });
         if (options.comment) {
             await expect(this.page.getByText(options.comment, { exact: false }).first()).toBeVisible({
+                timeout: 10_000,
+            });
+        }
+        if (options.dateText) {
+            await expect(this.page.getByText(options.dateText, { exact: false }).first()).toBeVisible({
                 timeout: 10_000,
             });
         }

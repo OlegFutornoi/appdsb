@@ -121,24 +121,12 @@ export const CSB_RBAC_CASES: readonly CsbRbacCase[] = [
     { id: 'hr-patch', actor: 'hr', method: 'PATCH', expectedStatus: 403 },
 ] as const;
 
-export function getKyivTodayIsoDate(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Kyiv',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-export function getKyivOffsetIsoDate(daysOffset: number): string {
-    const dt = new Date(Date.now() + daysOffset * 24 * 60 * 60 * 1000);
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Kyiv',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(dt);
-}
+export {
+    formatUiDisplayDate,
+    getKyivOffsetIsoDate,
+    getKyivTodayIsoDate,
+    isoToUiDate,
+} from '@shared/helpers/kyivDate.js';
 
 export async function executeCsbRbacCase(
     csbApi: ContractorSecurityChecksApi,

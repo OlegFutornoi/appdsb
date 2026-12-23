@@ -7,6 +7,7 @@ import { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import { seedContractorSecurityChecksContext } from '@shared/helpers/contractorSecurityChecksSetup.js';
 import { acquireSlotLease, defaultLeaseOwner } from '@shared/helpers/slotLease.js';
 import { ContractorSecurityChecksPage } from '@tests/web/ds/crm/pages/ContractorSecurityChecksPage.js';
+import { formatUiDisplayDate, getKyivOffsetIsoDate, isoToUiDate } from '@shared/helpers/kyivDate.js';
 
 test.describe
     .serial('DS CRM Contractor Security Checks Web (Positive) — https://redmine.eco-n-tech.co.uk/issues/23694', () => {
@@ -230,6 +231,84 @@ test.describe
                         expect(afterChecks[0].status).toBe('passed');
                         expect(afterChecks[0].is_valid).toBe(true);
                         expect(afterChecks[0].comment).toBe('AQA renewed from expired UI');
+
+                        ui.assertZeroRuntimeErrors();
+                    } finally {
+                        ui.stopRuntimeGuard();
+                        await cleanup.runAll();
+                    }
+                } finally {
+                    await lease.release();
+                }
+            });
+
+            test('[CRM-CSB-005] Editing only date and comment sends PATCH without status, skips confirm dialog, and preserves pending status', async ({
+                page,
+            }) => {
+                test.setTimeout(120_000);
+                const env = getEnv();
+                const crmUrl = requireDefined(env.CRM_WEB_URL, `Missing CRM_WEB_URL for TEST_ENV=${env.TEST_ENV}`);
+                const email = requireDefined(env.CRM_AGENT_EMAIL, 'Missing CRM_AGENT_EMAIL');
+                const password = requireDefined(env.CRM_AGENT_PASSWORD, 'Missing CRM_AGENT_PASSWORD');
+
+                const lease = await acquireSlotLease('ds-contractor-2', defaultLeaseOwner('[CRM-CSB-005]'));
+                try {
+                    const cleanup = new CleanupRegistry();
+                    const csbApi = new ContractorSecurityChecksApi();
+                    const ui = new ContractorSecurityChecksPage(page, crmUrl);
+                    ui.startRuntimeGuard();
+                    try {
+                        const ctx = await seedContractorSecurityChecksContext({
+                            testId: 'CRM005',
+                            cleanup,
+                        });
+
+                        const initialDateIso = getKyivOffsetIsoDate(-5);
+                        const initialComment = 'AQA initial pending metadata';
+                        const seeded = await csbApi.create(ctx.contractorId, {
+                            client: ctx.companyId,
+                            status: 'pending',
+                            check_date: initialDateIso,
+                            comment: initialComment,
+                        });
+
+                        const newDateIso = getKyivOffsetIsoDate(-1);
+                        const newDateUiInput = isoToUiDate(newDateIso);
+                        const newDateUiDisplay = formatUiDisplayDate(newDateIso);
+                        const newComment = 'AQA updated date and comment only';
+
+                        await ui.loginAs(email, password);
+                        await ui.openContractorSecurityChecksTab(ctx.contractorId);
+                        await ui.openEditModalForCompany(ctx.companyName);
+
+                        await expect(ui.commentInput).toHaveValue(initialComment);
+                        await ui.fillDate(newDateUiInput);
+                        await ui.fillComment(newComment);
+
+                        const { status: patchStatus, payload: patchPayload } = await ui.submitSaveCapturePatchPayload(
+                            ctx.contractorId
+                        );
+                        expect(patchStatus).toBe(200);
+                        expect(
+                            Object.prototype.hasOwnProperty.call(patchPayload, 'status'),
+                            `PATCH editing only date/comment must omit status field, got ${JSON.stringify(patchPayload)}`
+                        ).toBe(false);
+                        expect(patchPayload.check_date).toBe(newDateIso);
+                        expect(patchPayload.comment).toBe(newComment);
+
+                        await ui.assertCardVisible({
+                            companyName: ctx.companyName,
+                            badgeText: 'На перевірці',
+                            comment: newComment,
+                            dateText: newDateUiDisplay,
+                        });
+
+                        const afterChecks = await csbApi.list(ctx.contractorId);
+                        expect(afterChecks).toHaveLength(1);
+                        expect(afterChecks[0].id).toBe(seeded.id);
+                        expect(afterChecks[0].status).toBe('pending');
+                        expect(afterChecks[0].check_date).toBe(newDateIso);
+                        expect(afterChecks[0].comment).toBe(newComment);
 
                         ui.assertZeroRuntimeErrors();
                     } finally {

@@ -4,8 +4,8 @@
 
 ## Статистика покриття
 
-- **Автотестів (DS):** 368
-- **По доменах:** DS API: 243 | DS E2E: 18 | DS: 41 | DS CRM Web: 34 | DS HR Web: 16 | Infra: 16
+- **Автотестів (DS):** 372
+- **По доменах:** DS API: 246 | DS E2E: 18 | DS: 41 | DS CRM Web: 35 | DS HR Web: 16 | Infra: 16
 - **Загальний реєстр тест-кейсів:** [`docs/test-registry.md`](../../docs/test-registry.md)
 
 ## Розділи Wiki
