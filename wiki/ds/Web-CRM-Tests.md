@@ -7,6 +7,7 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
 ## Зміст
 
 - [`company-security`](#company-security)
+- [`contractor-security-checks`](#contractor-security-checks)
 - [`manual-security-check`](#manual-security-check)
 - [`order-cancel-guard`](#order-cancel-guard)
 - [`order-clone`](#order-clone)
@@ -40,6 +41,35 @@ Playwright Web UI тести DS CRM-кабінету менеджера / аге
     - `[CRM-SECCHECK-003]` (`@mutating @smoke`, Hybrid API+UI) Seeds company security check + unverified contractor + HR order via API, approves the order on CRM Moderation UI (`/orders`), applies contractor via API into `security_check`, verifies on `/activeOrders` UI that **`На перевірці СБ`** appears and the main **`Підтвердити`** button is **disabled**, confirms Security Check inside the UI accordion (`POST confirm-security-check` 200), verifies the main **`Підтвердити`** button **unlocks**, and verifies backend status transition + full API cleanup.
 - **`company-security.negative.web.spec.ts`**:
     - `[CRM-SECCHECK-002]` (`@prod_safe @security`, non-`@prod` until Release V23 deploys) Verifies unauthenticated `/companies/{id}` redirects to `/login` hiding the Security block, and clicking `Скасувати` after editing draft fields fires zero `PATCH`/`PUT` requests and leaves company security unchanged.
+
+---
+
+<a id="contractor-security-checks"></a>
+
+## DS CRM Contractor Security Checks Web (`#23694`)
+
+> **Source of Truth:** Redmine [#23694](https://redmine.eco-n-tech.co.uk/issues/23694)
+
+### Run Commands
+
+| Scenario / Suite         | Command                                                                                                                                           |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Full feature (`staging`) | `npm run run:tests -- crm --env=staging --spec=tests/web/ds/crm/specs/contractor-security-checks`                                                 |
+| Positive specs only      | `npm run run:tests -- crm --env=staging --spec=tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts` |
+| Negative spec only       | `npm run run:tests -- crm --env=staging --spec=tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.negative.web.spec.ts` |
+| Single case by ID        | `TEST_ENV=staging npx playwright test --config=config/playwright.config.ts tests/web/ds/crm/specs/contractor-security-checks -g CRM-CSB-002`      |
+
+### Coverage Summary
+
+#### `contractor-security-checks.positive.web.spec.ts`
+
+- `[CRM-CSB-001]` Add `Пройдено` check via modal → `POST` 2xx, card visible, persisted in API.
+- `[CRM-CSB-002]` Click card → edit to `Не пройдено` with confirmation dialog → `PATCH` 200, comment preserved, SB shift refused.
+- `[CRM-CSB-003]` Displays `На перевірці` and `Прострочено` badges (GET mocked once for `AQATEST` with `valid_until=null`) and renews check to `Пройдено` via real `PATCH`.
+
+#### `contractor-security-checks.negative.web.spec.ts`
+
+- `[CRM-CSB-004]` Add modal requires company; edit modal has no delete button; cancelling `Не пройдено` confirmation sends no `PATCH`.
 
 ---
 
