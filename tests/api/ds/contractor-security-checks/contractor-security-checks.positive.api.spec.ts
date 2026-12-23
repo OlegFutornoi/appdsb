@@ -313,6 +313,62 @@ test.describe
                     await lease.release();
                 }
             });
+
+            test('[API-CSB-012] Multi-company isolation: updating Company A to failed leaves Company B check passed and valid', async () => {
+                test.setTimeout(90_000);
+                const lease = await acquireSlotLease('ds-contractor-2', defaultLeaseOwner('[API-CSB-012]'));
+                try {
+                    const cleanup = new CleanupRegistry();
+                    const csbApi = new ContractorSecurityChecksApi();
+                    try {
+                        const ctx = await seedContractorSecurityChecksContext({
+                            testId: '012',
+                            cleanup,
+                        });
+                        const companyB = await csbApi.findSecondCompany(ctx.companyId);
+                        expect(companyB.id, 'Company B must differ from Company A').not.toBe(ctx.companyId);
+
+                        const noteA = 'AQA company A initial passed';
+                        const noteB = 'AQA company B decoy passed';
+                        const checkA = await csbApi.create(ctx.contractorId, {
+                            client: ctx.companyId,
+                            status: 'passed',
+                            comment: noteA,
+                        });
+                        const checkB = await csbApi.create(ctx.contractorId, {
+                            client: companyB.id,
+                            status: 'passed',
+                            comment: noteB,
+                        });
+
+                        const updatedA = await csbApi.patch(ctx.contractorId, checkA.id, {
+                            status: 'failed',
+                            comment: 'AQA company A failed',
+                        });
+                        expect(updatedA.id).toBe(checkA.id);
+                        expect(updatedA.status).toBe('failed');
+                        expect(updatedA.is_valid).toBe(false);
+
+                        const afterList = await csbApi.list(ctx.contractorId);
+                        expect(afterList).toHaveLength(2);
+                        const persistedA = afterList.find((c) => c.company.id === ctx.companyId);
+                        const persistedB = afterList.find((c) => c.company.id === companyB.id);
+                        expect(persistedA, 'Company A check must exist').toBeDefined();
+                        expect(persistedB, 'Company B check must exist').toBeDefined();
+                        expect(persistedA!.id).toBe(checkA.id);
+                        expect(persistedA!.status).toBe('failed');
+                        expect(persistedA!.is_valid).toBe(false);
+                        expect(persistedB!.id).toBe(checkB.id);
+                        expect(persistedB!.status, 'Company B check must remain passed').toBe('passed');
+                        expect(persistedB!.is_valid, 'Company B check must remain valid').toBe(true);
+                        expect(persistedB!.comment, 'Company B comment must remain untouched').toBe(noteB);
+                    } finally {
+                        await cleanup.runAll();
+                    }
+                } finally {
+                    await lease.release();
+                }
+            });
         }
     );
 });

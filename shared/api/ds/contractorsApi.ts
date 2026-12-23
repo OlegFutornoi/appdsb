@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { z } from 'zod';
 import { getEnv } from '@config/env.js';
-import { ToworkAuthApi } from '@shared/api/common/authApi.js';
+import { ToworkAuthApi, type ApiAuthOverrides } from '@shared/api/common/authApi.js';
 import type { CleanupRegistry } from '@shared/helpers/cleanupRegistry.js';
 import type { AuthManager } from '@shared/api/authManager.js';
 import { HttpClient, maskSensitive, type HttpLogHook, type HttpResponse } from '@shared/api/httpClient.js';
@@ -50,13 +50,13 @@ export class ContractorsApi {
     private readonly client: HttpClient;
     private readonly crmAuth: AuthManager;
 
-    constructor(baseUrl?: string, onLog?: HttpLogHook) {
+    constructor(baseUrl?: string, onLog?: HttpLogHook, authOverrides?: ApiAuthOverrides) {
         const apiUrl = baseUrl || getEnv().ADMIN_API_URL;
         if (!apiUrl) {
             throw new Error(`Missing ADMIN_API_URL for TEST_ENV=${getEnv().TEST_ENV}`);
         }
         this.client = new HttpClient(apiUrl, { onLog });
-        this.crmAuth = new ToworkAuthApi(apiUrl, onLog).createRoleAuthManager('agent');
+        this.crmAuth = new ToworkAuthApi(apiUrl, onLog).createRoleAuthManager('agent', authOverrides?.agent);
     }
 
     async checkPhone(phone: string): Promise<z.infer<typeof checkPhoneResponseSchema>> {

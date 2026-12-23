@@ -1,12 +1,12 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 584,
+        "totalTests": 588,
         "byDomain": {
-            "DS API": 243,
+            "DS API": 246,
             "DSB API": 144,
             "Infra": 16,
-            "DS CRM Web": 34,
+            "DS CRM Web": 35,
             "DS": 41,
             "DSB": 26,
             "DSB CRM Web": 42,
@@ -15,15 +15,15 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 219,
+            "@ds_api": 222,
             "@smoke": 166,
-            "@regression": 507,
-            "@positive": 343,
-            "@mutating": 448,
-            "@orders": 437,
-            "@negative": 226,
-            "@boundary": 129,
-            "@security": 143,
+            "@regression": 511,
+            "@positive": 345,
+            "@mutating": 452,
+            "@orders": 441,
+            "@negative": 228,
+            "@boundary": 131,
+            "@security": 144,
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
@@ -31,7 +31,7 @@
             "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
-            "@ds_crm": 34,
+            "@ds_crm": 35,
             "@ds": 59,
             "@launch": 9,
             "@dsb": 26,
@@ -1045,7 +1045,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
-            "line": 29
+            "line": 35
         },
         {
             "id": "API-CSB-008",
@@ -1065,7 +1065,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
-            "line": 61
+            "line": 67
         },
         {
             "id": "API-CSB-009",
@@ -1085,7 +1085,7 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
-            "line": 104
+            "line": 110
         },
         {
             "id": "API-CSB-010",
@@ -1105,7 +1105,64 @@
             ],
             "severity": "normal",
             "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
-            "line": 148
+            "line": 154
+        },
+        {
+            "id": "API-CSB-011",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Duplicate company POST boundary",
+            "title": "Duplicate POST for same (contractor, client) performs HTTP 200 idempotent upsert without duplicate card",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 253
+        },
+        {
+            "id": "API-CSB-012",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Regression comment handling, expiry, and auto-pending on apply",
+            "title": "Multi-company isolation: updating Company A to failed leaves Company B check passed and valid",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.positive.api.spec.ts",
+            "line": 317
+        },
+        {
+            "id": "API-CSB-013",
+            "domain": "DS API",
+            "runner": "playwright-api",
+            "feature": "contractor-security-checks",
+            "suite": "Validation, boundary, method restrictions, and RBAC/BOLA",
+            "title": "Cross-contractor BOLA: PATCH contractor B URL with contractor A check_id returns 404 without mutating check A",
+            "tags": [
+                "@ds_api",
+                "@mutating",
+                "@regression",
+                "@negative",
+                "@boundary",
+                "@security",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/api/ds/contractor-security-checks/contractor-security-checks.negative.api.spec.ts",
+            "line": 189
         },
         {
             "id": "API-DEEPLINK-001",
@@ -5290,7 +5347,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
-            "line": 25
+            "line": 26
         },
         {
             "id": "CRM-CSB-002",
@@ -5308,7 +5365,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
-            "line": 79
+            "line": 80
         },
         {
             "id": "CRM-CSB-003",
@@ -5326,7 +5383,7 @@
             ],
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
-            "line": 157
+            "line": 158
         },
         {
             "id": "CRM-CSB-004",
@@ -5345,6 +5402,24 @@
             "severity": "normal",
             "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.negative.web.spec.ts",
             "line": 24
+        },
+        {
+            "id": "CRM-CSB-005",
+            "domain": "DS CRM Web",
+            "runner": "playwright-crm",
+            "feature": "contractor-security-checks",
+            "suite": "Regression pending and expired badge rendering with renewal",
+            "title": "Editing only date and comment sends PATCH without status, skips confirm dialog, and preserves pending status",
+            "tags": [
+                "@ds_crm",
+                "@mutating",
+                "@regression",
+                "@positive",
+                "@orders"
+            ],
+            "severity": "normal",
+            "file": "tests/web/ds/crm/specs/contractor-security-checks/contractor-security-checks.positive.web.spec.ts",
+            "line": 245
         },
         {
             "id": "CRM-DEEPLINK-001",
