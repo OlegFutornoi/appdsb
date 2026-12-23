@@ -17,9 +17,12 @@ import process from 'node:process';
 
 const repoRoot = process.cwd();
 const historyPath = path.join(repoRoot, 'logs/flake-history.json');
+const registryPath = path.join(repoRoot, 'docs/test-registry.json');
 const allureDir = path.join(repoRoot, 'allure-results');
 const pwReportPath = path.join(repoRoot, 'test-results/report.json');
-const MAX_HISTORY_PER_TEST = 30;
+const MAX_HISTORY_PER_TEST = 20;
+const MAX_HISTORY_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const MAX_HISTORY_BYTES = 450 * 1024; // Keep safe headroom under 500 KB doctor threshold
 
 const command = process.argv[2] || 'report';
 const sourceArg = (process.argv.find((a) => a.startsWith('--source=')) || '--source=auto').split('=')[1];
@@ -47,7 +50,19 @@ function loadHistory() {
 function saveHistory(data) {
     fs.mkdirSync(path.dirname(historyPath), { recursive: true });
     data.updatedAt = new Date().toISOString();
-    fs.writeFileSync(historyPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(historyPath, JSON.stringify(data) + '\n', 'utf8');
+}
+
+function loadRegisteredIds() {
+    if (!fs.existsSync(registryPath)) return null;
+    try {
+        const raw = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.tests) ? raw.tests : [];
+        const ids = new Set(list.map((t) => String(t?.id || '')).filter(Boolean));
+        return ids.size > 0 ? ids : null;
+    } catch {
+        return null;
+    }
 }
 
 function readAllureOutcomes() {
@@ -122,6 +137,61 @@ function readPlaywrightOutcomes() {
     return outcomes;
 }
 
+function pruneHistoryObject(history) {
+    const cutoffMs = Date.now() - MAX_HISTORY_AGE_MS;
+    const registeredIds = loadRegisteredIds();
+    let removedTests = 0;
+    let removedRuns = 0;
+    for (const [id, entry] of Object.entries(history.tests || {})) {
+        if (registeredIds && !registeredIds.has(id)) {
+            delete history.tests[id];
+            removedTests += 1;
+            continue;
+        }
+        const runs = Array.isArray(entry?.runs) ? entry.runs : [];
+        const fresh = runs
+            .filter((r) => {
+                const ts = Date.parse(String(r?.ts || ''));
+                return Number.isNaN(ts) || ts >= cutoffMs;
+            })
+            .slice(-MAX_HISTORY_PER_TEST);
+        removedRuns += Math.max(0, runs.length - fresh.length);
+        if (fresh.length === 0) {
+            delete history.tests[id];
+            removedTests += 1;
+        } else {
+            delete entry.title;
+            entry.runs = fresh;
+        }
+    }
+    // Enforce byte-size ceiling so 500+ tests never push logs/flake-history.json over 500 KB doctor limit
+    for (const cap of [16, 12, 10, 8, 5]) {
+        if (Buffer.byteLength(JSON.stringify(history) + '\n', 'utf8') <= MAX_HISTORY_BYTES) break;
+        for (const entry of Object.values(history.tests || {})) {
+            if (Array.isArray(entry?.runs) && entry.runs.length > cap) {
+                removedRuns += entry.runs.length - cap;
+                entry.runs = entry.runs.slice(-cap);
+            }
+        }
+    }
+
+    return { removedTests, removedRuns };
+}
+
+function pruneHistory() {
+    if (!fs.existsSync(historyPath)) {
+        console.log('No flake history file found. Nothing to prune.');
+        return;
+    }
+    const history = loadHistory();
+    const { removedTests, removedRuns } = pruneHistoryObject(history);
+    saveHistory(history);
+    const sizeKb = (fs.statSync(historyPath).size / 1024).toFixed(1);
+    console.log(
+        `Pruned logs/flake-history.json: removed ${removedRuns} old/excess run(s), ${removedTests} expired test(s) (size=${sizeKb} KB).`
+    );
+}
+
 function recordRun() {
     let outcomes;
     let usedSource = sourceArg;
@@ -145,9 +215,11 @@ function recordRun() {
     }
 
     const history = loadHistory();
+    pruneHistoryObject(history);
+
     for (const item of outcomes) {
-        const entry = history.tests[item.id] || { title: item.title, runs: [] };
-        entry.title = item.title;
+        const entry = history.tests[item.id] || { runs: [] };
+        delete entry.title;
         entry.runs.push({ outcome: item.outcome, durationMs: item.durationMs, ts: item.ts });
         if (entry.runs.length > MAX_HISTORY_PER_TEST) {
             entry.runs = entry.runs.slice(-MAX_HISTORY_PER_TEST);
@@ -221,9 +293,11 @@ if (command === 'record') {
     recordRun();
 } else if (command === 'report') {
     printReport();
+} else if (command === 'prune') {
+    pruneHistory();
 } else {
     console.error(
-        'Usage: node scripts/flake-tracker.mjs <record|report> [--source=auto|allure|playwright] [--min-runs=1] [--top=20]'
+        'Usage: node scripts/flake-tracker.mjs <record|report|prune> [--source=auto|allure|playwright] [--min-runs=1] [--top=20]'
     );
     process.exit(1);
 }

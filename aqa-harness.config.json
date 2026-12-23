@@ -43,11 +43,11 @@
     "models": {
         "grounding": "inherit",
         "author": "inherit",
-        "author_fix": "flash",
+        "author_fix": "inherit",
         "reviewer": "pro"
     },
     "budgets": {
-        "maxWallSeconds": 1200,
+        "maxWallSeconds": 1800,
         "maxEstimatedTokens": 0,
         "maxCostUsd": 0
     },

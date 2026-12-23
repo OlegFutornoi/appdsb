@@ -1,6 +1,11 @@
 ---
 name: qa-reviewer
 description: Stage 4 QA Code Reviewer for APPDS. Performs a strict 5-axis audit across iOS XCUITest, Manager Admin API, Playwright Web, anti-flake isolation, and static checks.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - run_command
 skills:
   - zero-trust-review
   - qa-reviewer

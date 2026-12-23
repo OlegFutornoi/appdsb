@@ -85,6 +85,20 @@ const breakerRuns = runs.filter((r) => r.status === 'CIRCUIT_BREAKER');
 const readonlyViolations = runs.filter((r) => r.status === 'READONLY_VIOLATION');
 const budgetExceededRuns = runs.filter((r) => r.status === 'BUDGET_EXCEEDED');
 
+const HARNESS_SETUP_STATUSES = new Set([
+    'AUTHOR_BLOCKED',
+    'CONFIG_INPUT_ERROR',
+    'INFRA_ENV_ERROR',
+    'READONLY_VIOLATION',
+]);
+const PRODUCT_BUG_STATUSES = new Set(['PRODUCT_BUG_SUSPECTED']);
+const AGENT_QUALITY_STATUSES = new Set(['TEST_DEFECT', 'CIRCUIT_BREAKER', 'TIMEOUT', 'FAILED', 'BUDGET_EXCEEDED']);
+
+const harnessSetupErrorRuns = runs.filter((r) => HARNESS_SETUP_STATUSES.has(String(r.status || '')));
+const productBugRuns = runs.filter((r) => PRODUCT_BUG_STATUSES.has(String(r.status || '')));
+const agentQualityFailureRuns = runs.filter((r) => AGENT_QUALITY_STATUSES.has(String(r.status || '')));
+const effectiveTotalRuns = Math.max(0, totalRuns - harnessSetupErrorRuns.length - productBugRuns.length);
+
 const durations = runs
     .map((r) => Number(r.total_duration_ms) || 0)
     .filter((d) => d > 0)
@@ -94,8 +108,10 @@ const avgRounds =
     totalRuns > 0 ? Number((runs.reduce((acc, r) => acc + (Number(r.rounds_used) || 0), 0) / totalRuns).toFixed(2)) : 0;
 
 let totalTokensSum = 0;
+let totalCacheReadTokensSum = 0;
 let totalCostUsdSum = 0;
 let runsWithUsage = 0;
+let exactUsageRuns = 0;
 
 const phaseBuckets = new Map();
 const blockerCodeCounts = new Map();
@@ -104,8 +120,10 @@ const gateFailureCounts = new Map();
 for (const run of runs) {
     if (run.token_usage && typeof run.token_usage === 'object') {
         totalTokensSum += Number(run.token_usage.total_tokens) || 0;
+        totalCacheReadTokensSum += Number(run.token_usage.cache_read_tokens) || 0;
         totalCostUsdSum += Number(run.token_usage.estimated_cost_usd) || 0;
         runsWithUsage += 1;
+        if (run.token_usage.source === 'exact') exactUsageRuns += 1;
     }
 
     const timings = run.phase_timings_ms && typeof run.phase_timings_ms === 'object' ? run.phase_timings_ms : {};
@@ -160,16 +178,26 @@ const summary = {
     totalRuns,
     passedCount: passedRuns.length,
     passRatePct: totalRuns > 0 ? Number(((passedRuns.length / totalRuns) * 100).toFixed(1)) : 0,
+    effectiveTotalRuns,
+    effectivePassRatePct:
+        effectiveTotalRuns > 0 ? Number(((passedRuns.length / effectiveTotalRuns) * 100).toFixed(1)) : 0,
     passAt1Count: passAt1Runs.length,
     passAt1RatePct: totalRuns > 0 ? Number(((passAt1Runs.length / totalRuns) * 100).toFixed(1)) : 0,
     blockedNoGoCount: noGoRuns.length,
     circuitBreakerCount: breakerRuns.length,
     readonlyViolationCount: readonlyViolations.length,
     budgetExceededCount: budgetExceededRuns.length,
+    failureBreakdown: {
+        harnessSetupErrors: harnessSetupErrorRuns.length,
+        productBugs: productBugRuns.length,
+        agentQualityFailures: agentQualityFailureRuns.length,
+    },
     avgRounds,
     tokenUsage: {
         runsWithUsage,
+        exactUsageRuns,
         totalTokens: totalTokensSum,
+        totalCacheReadTokens: totalCacheReadTokensSum,
         avgTokensPerRun: runsWithUsage > 0 ? Math.round(totalTokensSum / runsWithUsage) : 0,
         totalEstimatedCostUsd: Number(totalCostUsdSum.toFixed(4)),
         avgEstimatedCostUsd: runsWithUsage > 0 ? Number((totalCostUsdSum / runsWithUsage).toFixed(4)) : 0,
@@ -192,15 +220,22 @@ if (outputJson) {
         console.log(`No orchestrator runs recorded yet (${summary.ledgerPath}).`);
     } else {
         console.log(
-            `Runs: ${totalRuns} | Pass Rate: ${summary.passRatePct}% (${summary.passedCount}/${totalRuns}) | Pass@1: ${summary.passAt1RatePct}% (${summary.passAt1Count}/${totalRuns})`
+            `Runs: ${totalRuns} | Pass Rate: ${summary.passRatePct}% (${summary.passedCount}/${totalRuns}) | Effective Pass Rate: ${summary.effectivePassRatePct}% (${summary.passedCount}/${effectiveTotalRuns}) | Pass@1: ${summary.passAt1RatePct}% (${summary.passAt1Count}/${totalRuns})`
+        );
+        console.log(
+            `Failure Breakdown — Harness/Setup: ${summary.failureBreakdown.harnessSetupErrors} | Product Bugs: ${summary.failureBreakdown.productBugs} | Agent Quality: ${summary.failureBreakdown.agentQualityFailures}`
         );
         console.log(
             `Avg Rounds: ${avgRounds} | NO_GO: ${summary.blockedNoGoCount} | Two-Strike Breaker: ${summary.circuitBreakerCount} | RO Violations: ${summary.readonlyViolationCount} | Budget Exceeded: ${summary.budgetExceededCount}`
         );
         console.log(`Duration: p50=${summary.durationMs.p50}ms | p95=${summary.durationMs.p95}ms`);
         if (runsWithUsage > 0) {
+            const cacheNote =
+                exactUsageRuns > 0
+                    ? ` | cacheRead=${totalCacheReadTokensSum} (exact=${exactUsageRuns}/${runsWithUsage})`
+                    : '';
             console.log(
-                `Est. Usage: avg=${summary.tokenUsage.avgTokensPerRun} tok/run | avgCost=$${summary.tokenUsage.avgEstimatedCostUsd.toFixed(4)} | totalCost=$${summary.tokenUsage.totalEstimatedCostUsd.toFixed(4)}`
+                `Usage: avg=${summary.tokenUsage.avgTokensPerRun} tok/run${cacheNote} | avgCost=$${summary.tokenUsage.avgEstimatedCostUsd.toFixed(4)} | totalCost=$${summary.tokenUsage.totalEstimatedCostUsd.toFixed(4)}`
             );
         }
         if (topBlockers.length > 0) {

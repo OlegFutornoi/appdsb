@@ -1,6 +1,14 @@
 ---
 name: qa-planner
 description: Stage 1 QA Planner for APPDS. Designs structured test plans across DS (iOS), DSB (iOS), Manager Admin API/Web, and cross-system E2E flows.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - search_web
 skills:
   - zero-trust-planning
   - writing-plans

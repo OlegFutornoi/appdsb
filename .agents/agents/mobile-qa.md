@@ -1,6 +1,14 @@
 ---
 name: mobile-qa
 description: Stage 2A Mobile iOS QA Engineer for До Справи (DS) and До Справи Бізнес (DSB) on a real iPhone using WebdriverIO, Appium XCUITest, TypeScript, and Allure.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - search_web
 skills:
   - mobile-test-author
   - systematic-debugging

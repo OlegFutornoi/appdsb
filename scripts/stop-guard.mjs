@@ -15,11 +15,68 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_MAX_RETRIES = 2;
 const RETRY_TTL_MS = 5 * 60 * 1000;
+const EDITED_MARKER_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+function normalizeRepoRoot(candidate) {
+    const resolved = path.resolve(candidate);
+    if (path.basename(resolved) === '.agents') {
+        const parent = path.dirname(resolved);
+        if (fs.existsSync(path.join(parent, 'package.json')) || fs.existsSync(path.join(parent, 'scripts'))) {
+            return parent;
+        }
+    }
+    return resolved;
+}
+
+function resolveRepoRoot(payload, options = {}) {
+    if (options.repoRoot) return path.resolve(options.repoRoot);
+    if (typeof payload?.cwd === 'string' && payload.cwd.trim()) return normalizeRepoRoot(payload.cwd.trim());
+    if (
+        Array.isArray(payload?.workspacePaths) &&
+        typeof payload.workspacePaths[0] === 'string' &&
+        payload.workspacePaths[0].trim()
+    ) {
+        return normalizeRepoRoot(payload.workspacePaths[0].trim());
+    }
+    return path.resolve(__dirname, '..');
+}
+
+function getEditedMarkerFile(repoRoot, sessionId) {
+    const key = crypto
+        .createHash('sha256')
+        .update(`${path.resolve(repoRoot)}::${sessionId || 'default'}`)
+        .digest('hex')
+        .slice(0, 14);
+    return path.join(os.tmpdir(), `appds-edited-${key}.json`);
+}
+
+function hasRecentEditedMarker(repoRoot, sessionId) {
+    const markerFile = getEditedMarkerFile(repoRoot, sessionId);
+    if (!fs.existsSync(markerFile)) return false;
+    try {
+        const data = JSON.parse(fs.readFileSync(markerFile, 'utf8'));
+        return Date.now() - (Number(data.updatedAt) || 0) <= EDITED_MARKER_TTL_MS;
+    } catch {
+        return false;
+    }
+}
+
+function clearEditedMarker(repoRoot, sessionId) {
+    const markerFile = getEditedMarkerFile(repoRoot, sessionId);
+    try {
+        if (fs.existsSync(markerFile)) fs.unlinkSync(markerFile);
+    } catch (err) {
+        if (process.env.DEBUG_HOOKS) {
+            process.stderr.write(`[stop-guard] Edited marker cleanup skipped (${String(err)})\n`);
+        }
+    }
+}
 
 function loadStopConfig(repoRoot) {
     const cfgPath = path.join(repoRoot, 'aqa-harness.config.json');
@@ -75,14 +132,22 @@ function clearRetryCount(stateFile) {
 }
 
 export function evaluateStop(payload = {}, options = {}) {
-    const repoRoot = options.repoRoot || process.cwd();
+    const repoRoot = resolveRepoRoot(payload, options);
     const cfg = loadStopConfig(repoRoot);
-    const sessionId = String(payload?.session_id || payload?.conversation_id || 'default');
+    const sessionId = String(payload?.conversationId || payload?.session_id || payload?.conversation_id || 'default');
     const stateFile = options.stateFile || getRetryStateFile(repoRoot, sessionId);
+    const isContinuation = Boolean(payload?.continuationActive ?? payload?.stop_hook_active);
+
+    // Only run AST audit on Stop when the current conversation actually edited .ts/.mjs files
+    const requireEditedMarker = options.requireEditedMarker ?? true;
+    if (requireEditedMarker && !hasRecentEditedMarker(repoRoot, sessionId)) {
+        return { decision: 'allow' };
+    }
 
     const retries = readRetryCount(stateFile);
-    if (payload?.stop_hook_active && retries >= cfg.maxRetries) {
+    if (isContinuation && retries >= cfg.maxRetries) {
         clearRetryCount(stateFile);
+        clearEditedMarker(repoRoot, sessionId);
         return {
             decision: 'allow',
             warning: `Stop guard reached max retries (${cfg.maxRetries}); allowing turn completion to prevent infinite loop.`,
@@ -113,6 +178,7 @@ export function evaluateStop(payload = {}, options = {}) {
 
     if (res.status === 0) {
         clearRetryCount(stateFile);
+        clearEditedMarker(repoRoot, sessionId);
         return { decision: 'allow' };
     }
 
@@ -124,6 +190,7 @@ export function evaluateStop(payload = {}, options = {}) {
 
     if (retries >= cfg.maxRetries) {
         clearRetryCount(stateFile);
+        clearEditedMarker(repoRoot, sessionId);
         return {
             decision: 'allow',
             warning: `Stop guard reached max retries (${cfg.maxRetries}) with remaining violations.`,
@@ -149,7 +216,15 @@ function main() {
     }
 
     const result = evaluateStop(payload);
-    process.stdout.write(`${JSON.stringify(result)}\n`);
+    if (result.warning) {
+        process.stderr.write(`[stop-guard] ${result.warning}\n`);
+    }
+    // Antigravity Stop protojson contract: strictly `decision` (+ optional `reason`), never unknown keys.
+    const protoOutput =
+        result.decision === 'continue'
+            ? { decision: 'continue', reason: result.reason || 'Fix AST guardrail violations before finishing.' }
+            : { decision: 'allow' };
+    process.stdout.write(`${JSON.stringify(protoOutput)}\n`);
     process.exitCode = 0;
 }
 

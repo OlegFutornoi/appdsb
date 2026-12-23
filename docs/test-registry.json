@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "summary": {
-        "totalTests": 592,
+        "totalTests": 593,
         "byDomain": {
             "DS API": 246,
             "DSB API": 144,
-            "Infra": 16,
+            "Infra": 17,
             "DS CRM Web": 35,
             "DS": 41,
             "DSB": 26,
@@ -15,10 +15,10 @@
             "DSB HR Web": 4
         },
         "byTag": {
-            "@ds_api": 222,
-            "@smoke": 166,
+            "@ds_api": 223,
+            "@smoke": 167,
             "@regression": 515,
-            "@positive": 345,
+            "@positive": 346,
             "@mutating": 456,
             "@orders": 445,
             "@negative": 228,
@@ -27,7 +27,7 @@
             "@auth": 43,
             "@ds_crm_api": 52,
             "@prod": 71,
-            "@prod_safe": 136,
+            "@prod_safe": 137,
             "@dsb_api": 67,
             "@dsb_hr_api": 6,
             "@registration": 13,
@@ -2278,6 +2278,23 @@
             "severity": "normal",
             "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
             "line": 326
+        },
+        {
+            "id": "API-INFRA-017",
+            "domain": "Infra",
+            "runner": "playwright-api",
+            "feature": "infra",
+            "suite": "Infra — Enterprise Orchestrator v2 Harness Invariants",
+            "title": "Reverse-import affected selector and v3 metrics failure breakdown work deterministically",
+            "tags": [
+                "@ds_api",
+                "@smoke",
+                "@positive",
+                "@prod_safe"
+            ],
+            "severity": "normal",
+            "file": "tests/api/infra/orchestrator-v2.positive.api.spec.ts",
+            "line": 495
         },
         {
             "id": "API-INVITE-001",

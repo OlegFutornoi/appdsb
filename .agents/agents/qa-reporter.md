@@ -1,6 +1,11 @@
 ---
 name: qa-reporter
 description: Stage 6 Redmine QA Reporter for APPDS. Generates PM-friendly Ukrainian QA summaries (explicitly stating tested environment), attaches TaskVideo/<id>/ demo videos (or fallback screenshots) for FE tasks, and updates Redmine status/assignee strictly after explicit user confirmation.
+mainAgent: true
+subagent: true
+tools:
+  - read_file
+  - run_command
 skills:
   - redmine-qa-report
   - redmine-issue
